@@ -357,6 +357,12 @@ class Sim:
                 if p['short']=='SNG 3':
                     from pis import FIELDS as display_fields
                     self.fields.update(display_fields)
+                # The SNG has a spring-applied brake. Its pushbuttons return
+                # immediately, several seconds before the cylinder settles.
+                self.fields.pop('hand',None)
+                self.fields.update(
+                    parkValve=(ACTOR+'/Simulation/ParkingBrakeApplication.ValvePosition','ValvePosition'),
+                    parkForce=(ACTOR+'/Simulation/ParkingBrakeCylinder.PistonForce','PistonForce'))
                 for k in ('atbspeed','atbhud','atbrun','atbstop','atbcut','atbcab','atbon','atb'):
                     path,field=FIELDS[k]
                     self.fields[k]=(path.replace('/ATB_ServiceV1.','/ATB_Service.'),field)

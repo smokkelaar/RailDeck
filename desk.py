@@ -102,7 +102,7 @@ class Desk:
         self.page=page
         self.alerts.clear()
         if self.sim:
-            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart','safety') or page.startswith('pis')
+            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart','safety','sng') or page.startswith('pis')
             if self.sim.detail_page:self.sim.changed(True)
 
     def keys(self):

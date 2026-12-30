@@ -15,6 +15,18 @@ TSC_MAP={'ack':('safety',10),'release':('safety',11),'override':('safety',12),
          'horn':('rijden',14),'sand':('safety',15),'doors_l':('rijden',8),'doors_r':('rijden',9),
          'lights':('rijden',10),'wiper':('rijden',13),'safety':('safety',8),'emergency':('rijden',31)}
 
+def sng_parking(d):
+    """Return the confirmed state, a transition, or unknown feedback."""
+    if d.get('demo') and 'hand' in d:
+        return 'Vast' if d['hand']>.01 else 'Los'
+    valve,force=d.get('parkValve'),d.get('parkForce')
+    if (type(valve) not in (int,float) or valve not in (1,2)
+            or type(force) not in (int,float) or not isfinite(force) or force<0):
+        return ''
+    if valve==1 and force>0:return 'Vast'
+    if valve==2 and force==0:return 'Los'
+    return '…'
+
 def fleet(region,selection):
     out=[EMPTY]*32
     out[0]=nav('Menu','menu','menu','yellow')
@@ -484,11 +496,14 @@ def build(page,p,d,status='Offline',level=65):
                 detail=f'{value:.0%}' if i!=11 else str(closest(value,values)+1)+' s'
                 out[i]=Key(title,'wiper' if i==11 else 'moon','cyan',('step',name,values,1,True),detail)
         out[12:16]=[wiper,slower,sec[1],nav('Bestemming','map','pis','cyan')]
+        parking=sng_parking(d)
         for i,name,title,icon in [(16,'ParkApply','Parkeer aan','brake'),(17,'ParkRelease','Parkeer los','unlock'),
                                   (18,'BrakeTest','Remproef','gauge'),(19,'Cleaning','Schoonmaak','bulb'),
                                   (20,'Dispatch','Vertrek','bell')]:
-            if available(name):
-                out[i]=hold(title,icon,name,1,0,'orange' if i<19 else 'blue','Druk')
+            if not available(name):continue
+            active=(i==16 and parking=='Vast') or (i==17 and parking=='Los')
+            detail=parking if active or (i in (16,17) and parking=='…') else 'Druk'
+            out[i]=Key(title,icon,'orange' if i<19 else 'blue',('hold',name,1,0),detail,active)
         out[21:24]=[nav('Licht','light','licht'),nav('Cabine','seat','cabine'),nav('Rijden','train','rijden')]
     assert len(out)==32
     return out

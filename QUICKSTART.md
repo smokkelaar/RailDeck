@@ -32,6 +32,8 @@ Open **RailDeck Auto** or select **Auto TSW**. Press **Start TSW** to launch thr
 
 At **Pick service**, choose a run and sit in the driver’s seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings. **Keyboard** means a control uses TSW’s default keys for step-by-step changes.
 
+On the SNG, stop and go to **Menu → SNG extras** to apply or release the parking brake. The highlighted key follows the valve and brake force. **…** means the brake is changing state. If neither key lights up, check the cab.
+
 ## Remove RailDeck
 
 Close RailDeck and uninstall it through Windows Settings under **Apps**. Your calibration and language preference remain in `%LOCALAPPDATA%\RailDeck`.

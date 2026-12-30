@@ -39,6 +39,39 @@ def confirmed(client, p, actor, side):
 
 
 class LivePages(unittest.TestCase):
+    def test_sng_parking_feedback(self):
+        p=next(p for p in CATALOG if p['short']=='SNG 3')
+        with patch.object(simulator,'key_path',return_value=Mock()):
+            client=simulator.Sim()
+        self.addCleanup(client.close)
+        d,_=confirmed(client,p,p['aliases'][0],'F')
+        self.assertIn('parkValve',client.slow)
+        self.assertIn('parkForce',client.slow)
+        for valve,force,details,active in (
+                (1,18064,('Vast','Druk'),(True,False)),
+                (2,0,('Druk','Los'),(False,True)),
+                (2,7887,('…','…'),(False,False)),
+                (1,0,('…','…'),(False,False)),
+                (None,0,('Druk','Druk'),(False,False)),
+                (2,float('nan'),('Druk','Druk'),(False,False))):
+            with self.subTest(valve=valve,force=force):
+                d.update(parkValve=valve,parkForce=force)
+                keys=build('sng',p,d)[16:18]
+                self.assertEqual(tuple(k.active for k in keys),active)
+                self.assertEqual(tuple(k.detail for k in keys),details)
+                self.assertEqual([k.action for k in keys],[('hold',n,1,0) for n in ('ParkApply','ParkRelease')])
+
+    def test_sng_parking_in_practice(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.practice(next(p for p in CATALOG if p['short']=='SNG 3'))
+        desk.goto('sng')
+        for i in (16,17):
+            desk.down(i)
+            desk.up(i)
+            self.assertTrue(desk.keys()[i].active)
+            self.assertFalse(desk.keys()[33-i].active)
+
     def test_confirmed_pages_and_contacts(self):
         faces = set()
         for p in CATALOG:
