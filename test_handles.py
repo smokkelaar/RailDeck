@@ -18,7 +18,7 @@ class HandleTests(unittest.TestCase):
             for cab in ("", "F", "B"):
                 with self.subTest(actor=actor, cab=cab):
                     roles = handles.for_cab(actor, cab)
-                    self.assertLessEqual(roles.keys(), {"Throttle", "TrainBrake", "CombinedHandle"})
+                    self.assertLessEqual(roles.keys(), {"Throttle", "TrainBrake", "CombinedHandle","LocoBrake"})
                     for name, steps in roles.values():
                         self.assertNotIn("{", name)
                         self.assertIsInstance(steps, tuple)
@@ -50,9 +50,9 @@ class HandleTests(unittest.TestCase):
         self.assertEqual(handles.for_cab(actor, ""), {})
         self.assertEqual(handles.for_cab(actor, "B")["Throttle"][0], "Throttle_B")
         self.assertEqual(handles.for_cab(actor, "F")["TrainBrake"][0], "TrainBrake_F")
-        self.assertEqual(handles.for_cab(actor + "_1", "F"), {})
-        self.assertEqual(handles.for_cab("RVM_MRT_NJT_ALP-46_C", "B"), {})
-        self.assertEqual(set(handles.for_cab("AC4400CW_RVM_C", "")), {"TrainBrake"})
+        self.assertEqual(handles.for_cab(actor + "_1", "F"), handles.for_cab(actor, "F"))
+        self.assertEqual(handles.for_cab("RVM_MRT_NJT_ALP-46_C", "B")['LocoBrake'][0], 'IndependentBrake_B')
+        self.assertEqual(set(handles.for_cab("AC4400CW_RVM_C", "")), {"TrainBrake","Throttle","LocoBrake"})
 
 
 if __name__ == "__main__":

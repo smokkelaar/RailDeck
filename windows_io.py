@@ -9,6 +9,10 @@ import psutil
 
 user=C.WinDLL('user32',use_last_error=True)
 user.GetForegroundWindow.restype=W.HWND
+user.WindowFromPoint.argtypes=(W.POINT,)
+user.WindowFromPoint.restype=W.HWND
+user.ClientToScreen.argtypes=(W.HWND,C.POINTER(W.POINT))
+user.GetClientRect.argtypes=(W.HWND,C.POINTER(W.RECT))
 user.GetWindowThreadProcessId.argtypes=(W.HWND,C.POINTER(W.DWORD))
 user.GetWindowThreadProcessId.restype=W.DWORD
 
@@ -71,3 +75,34 @@ def tap(binding):
     finally:
         _send(keys[::-1],True)
     return True
+
+
+def display_press(target, still_open):
+    """Translate a driver's individual SNG display key. Never refocus a window."""
+    from pis import TARGETS
+    hwnd=user.GetForegroundWindow()
+    if not hwnd or not active_game() or target not in TARGETS:return False
+    if user.GetAsyncKeyState(1)&0x8000 or user.GetAsyncKeyState(2)&0x8000:return False
+    bounds=W.RECT()
+    if not user.GetClientRect(hwnd,C.byref(bounds)):return False
+    w,h=bounds.right,bounds.bottom
+    if h<360 or not 1.33<=w/h<=3.6:return False
+    dx,dy=TARGETS[target]
+    point=W.POINT(round(w/2+h*dx),round(h/2+h*dy))
+    if not (0<=point.x<w and 0<=point.y<h):return False
+    if not user.ClientToScreen(hwnd,C.byref(point)) or user.WindowFromPoint(point)!=hwnd:return False
+    if user.GetForegroundWindow()!=hwnd or not user.SetCursorPos(point.x,point.y):return False
+    # Hover for a few frames. Otherwise the game can select the previous item.
+    time.sleep(.105)
+    if not still_open():return False
+    pos=W.POINT()
+    if not user.GetCursorPos(C.byref(pos)) or (pos.x,pos.y)!=(point.x,point.y):return False
+    if user.WindowFromPoint(pos)!=hwnd or user.GetForegroundWindow()!=hwnd or not active_game():return False
+    if user.GetAsyncKeyState(1)&0x8000 or user.GetAsyncKeyState(2)&0x8000:return False
+    def button(flags):
+        evt=Input(0,Event(mouse=Mouse(0,0,0,flags,0,0)))
+        return user.SendInput(1,C.byref(evt),C.sizeof(Input))==1
+    if not button(2):return False
+    try:time.sleep(.065)
+    finally:released=button(4)
+    return released

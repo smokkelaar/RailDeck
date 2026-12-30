@@ -56,7 +56,7 @@ _ALIASES = {
     "MarkerLights": "FrontMarkerLightsSwitch",
     "DitchLights": "DitchLight DitchLightSwitch",
     "StepLights": "StepLightsSwitch",
-    "Wipers": "Wiper WiperSetting WiperSwitch WiperControl EngineerWiperSwitch WindowWiperControl "
+    "Wipers": "Wiper WiperSpeed WiperSetting WiperSwitch WiperControl EngineerWiperSwitch WindowWiperControl "
               "WindshieldWiperControl WindscreenWiper WindscreenWiperSpeed WiperControlOperatorSide",
     "WiperIntervalTime": "WiperIntervalSpeed",
     "Horn": "HornSwitch EngineersHorn WarningHorn",
@@ -98,6 +98,8 @@ _VALID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ ()-]{0,119}")
 _TYPE = re.compile(r"(?: *\((?:(?:simple|irregular) *lever|lever|(?:push|toggle) *button)\)"
                    r"|_(?:SimpleLever|IrregularLever|PushButton|ToggleButton))$", re.I)
 _PREFIX = re.compile(r"^([FB])_", re.I)
+_TFW = re.compile(r"^([LS])_(?:Reverser|TrainBrake|Throttle|Horn|Headlights|CabLights|"
+                  r"AWSAcknowledge)_(?:IrregularLever|PushButton)$", re.I)
 _SUFFIX = re.compile(r"_([FB])$", re.I)
 _ATTACHED = re.compile(r"(?<=[a-z])([FB])$")
 # Exact names may also designate the simulation or sound component. Look
@@ -110,6 +112,11 @@ def _role(name):
         return None, ""
     base = _TYPE.sub("", name)
     side = ""
+    # Class 153 distinguishes large and small cabs. A generic "_L" can
+    # simply mean the left of the desk, so only accept these known forms.
+    tfw = _TFW.fullmatch(name)
+    if tfw:
+        return _ROLES.get(base[2:].lower()), tfw[1].upper()
     for pattern in (_PREFIX, _SUFFIX, _ATTACHED):
         marker = pattern.search(base)
         if marker:
@@ -141,7 +148,7 @@ def cab_from_values(values):
     return ""
 
 
-def get_active_cab(request, cancelled=lambda: False):
+def _reported_cab(request, cancelled):
     for path in CAB_PATHS:
         if cancelled():
             return ""
@@ -151,11 +158,63 @@ def get_active_cab(request, cancelled=lambda: False):
     return ""
 
 
+_CAB_LEVERS = ("Throttle", "TrainBrake", "Reverser", "CombinedHandle",
+               "PowerHandle", "LocoBrake", "DynamicBrake")
+
+
+def _driver_end(names):
+    # DriverInput is scoped to the current desk. On the BR 146.2, both explicit
+    # cab calls can fail while these controls all identify the selected end.
+    # Never infer the seat from a single switch, an exterior light, or the
+    # complete CurrentDrivableActor tree (which contains both ends).
+    levers = []
+    for name in names:
+        role, side = _role(name)
+        if side and role in _CAB_LEVERS:
+            levers.append((_CAB_LEVERS.index(role), side, name))
+    if len({key for key, _, _ in levers}) >= 2 and len({side for _, side, _ in levers}) == 1:
+        _, side, node = min(levers)
+        return side, node
+    return "", ""
+
+
+def driver_cab(request, cancelled=lambda: False, include_node=False):
+    """Return F/B, TfW L/S, or ''. Optionally include a DriverInput check node."""
+    names = () if cancelled() else _nodes(_get(request, "list/DriverInput"))
+    result = _driver_end(names)
+    return result if include_node else result[0]
+
+
+def get_active_cab(request, cancelled=lambda: False, include_node=False):
+    """Direct cab reports have no DriverInput node and use an empty check name."""
+    reported = _reported_cab(request, cancelled)
+    if reported:
+        return (reported, "") if include_node else reported
+    return driver_cab(request, cancelled, include_node)
+
+
+def _listed_name(entry, alternate):
+    """TSW lists children as Name or NodeName. Don't accept conflicting names."""
+    if not isinstance(entry, dict):
+        return None
+    name = entry.get("Name", entry.get(alternate))
+    if isinstance(name, str) and entry.get(alternate, name) == name:
+        return name
+    return None
+
+
 def _listed_writable(endpoints, prop):
     if not isinstance(endpoints, list):
         return False
-    matches = [e for e in endpoints if isinstance(e, dict) and e.get("Name") == prop]
+    matches = [e for e in endpoints if _listed_name(e, "EndpointName") == prop]
     return len(matches) == 1 and matches[0].get("Writable") is True
+
+
+def endpoint_writable(result, node, prop="InputValue"):
+    """Validate metadata for one named child without making another request."""
+    return (isinstance(result, dict) and result.get("Result", "Success") == "Success"
+            and result.get("NodeName", node) == node
+            and _listed_writable(result.get("Endpoints"), prop))
 
 
 def writable(request, node, prop="InputValue"):
@@ -163,32 +222,56 @@ def writable(request, node, prop="InputValue"):
     if prop not in ("InputValue", "Interacting") or not _role(node)[0]:
         return False
     result = _get(request, "list/" + ACTOR + "/" + quote(node, safe=""))
-    if result.get("NodeName", node) != node:
-        return False
-    return _listed_writable(result.get("Endpoints"), prop)
+    return endpoint_writable(result, node, prop)
 
 
 def _nodes(result):
     nodes = result.get("Nodes")
     if isinstance(nodes, list):
         for node in nodes:
-            if isinstance(node, dict) and isinstance(node.get("Name"), str):
-                if "Endpoints" in node and not _listed_writable(node["Endpoints"], "InputValue"):
-                    continue
-                yield node["Name"]
+            name = _listed_name(node, "NodeName")
+            if not name:
+                continue
+            if "Endpoints" in node and not _listed_writable(node["Endpoints"], "InputValue"):
+                continue
+            yield name
 
 
-def discover(request, cancelled=lambda: False, cab=None):
-    """Map unique roles in 1–5 GETs. Supply cab='' to skip automatic cab lookup.
+def canonical_nodes(request, cancelled=lambda: False) -> dict[str, str]:
+    """Index unambiguous actor children by casefolded name in one GET.
 
+    TSW accepts a different case on input but returns its own spelling on
+    reads. Keep that spelling for exact validation of replies and subscriptions.
+    """
+    if cancelled():
+        return {}
+    result = _get(request, "list/" + ACTOR)
+    if cancelled() or result.get("NodeName", ACTOR) != ACTOR:
+        return {}
+    index = {}
+    for name in _nodes(result):
+        if _VALID.fullmatch(name):
+            key = name.casefold()
+            index[key] = name if key not in index else None
+    return {key: name for key, name in index.items() if name is not None}
+
+
+def discover(request, cancelled=lambda: False, cab=None, *, children=None):
+    """Map unique roles in at most 5 GETs. Supply cab='' to skip cab lookup.
+
+    Pass canonical_nodes() or its values as children to reuse an actor list.
     An unqualified actor control takes precedence over a side-specific copy.
     If multiple aliases remain, DriverInput can disambiguate but never create
     an actor child. A missing/ambiguous cab never picks one of two cab ends.
     """
     if cancelled():
         return {}
+    if children is None:
+        children = canonical_nodes(request, cancelled)
+    if isinstance(children, dict):
+        children = children.values()
     grouped, uncertain = {}, set()
-    for name in _nodes(_get(request, "list/" + ACTOR)):
+    for name in children:
         role, side = _role(name)
         if role:
             grouped.setdefault(role, {}).setdefault(side, set()).add(name)
@@ -197,14 +280,17 @@ def discover(request, cancelled=lambda: False, cab=None):
     if cancelled() or not grouped:
         return {}
     sides = {side for group in grouped.values() for side in group if side}
+    drivers = None
     if cab is None and sides:
-        cab = get_active_cab(request, cancelled)
+        cab = _reported_cab(request, cancelled)
+        if not cab and not cancelled():
+            drivers = set(_nodes(_get(request, "list/DriverInput")))
+            cab, _ = _driver_end(drivers)
     if cancelled():
         return {}
     # A single F-only or B-only set is common on single-ended power cars.
-    active = cab if cab in ("F", "B") else next(iter(sides)) if len(sides) == 1 else ""
+    active = cab if cab in ("F", "B", "L", "S") else next(iter(sides)) if len(sides) == 1 else ""
     assigned = {}
-    drivers = None
     for role, group in grouped.items():
         common, sided = group.get("", set()), group.get(active, set())
         options = common | sided

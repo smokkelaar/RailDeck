@@ -1,13 +1,15 @@
 """Translate the key pressed into the selected cab action. All changes are user-driven."""
 import logging
 import queue
+from itertools import count
 import threading
 import time
+import handles
 from simulator import SimError, closest, LAMPS, LIGHTS
-from windows_io import active_game,tap
+from windows_io import active_game,tap,display_press
 
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
-STATIONARY = {'Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
+STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','HandbrakeController'}
 class Control:
     def __init__(self,sim,notice):
@@ -16,15 +18,16 @@ class Control:
         self.active={}
         self.targets={}
         self.pending=queue.PriorityQueue()
+        self.order=count()
         self.stopping=False
         self.cancel_before=0
         self.worker=threading.Thread(target=self.process,daemon=True,name='Bediening')
         self.worker.start()
 
     def queue(self,index,action,identity=None):
-        now=time.monotonic_ns()
+        now=time.perf_counter_ns()
         if action[0]=='emergency':self.cancel_before=now
-        self.pending.put((0 if action[0]=='emergency' else 1,now,index,action,identity or self.sim.snapshot.get('_id')))
+        self.pending.put((0 if action[0]=='emergency' else 1,now,next(self.order),index,action,identity or self.sim.snapshot.get('_id')))
 
     def close(self):
         self.stopping=True
@@ -39,7 +42,7 @@ class Control:
             try:
                 try:self.sim.set(name,rest)
                 finally:
-                    if name in SPRING and self.sim.profile['icm']:self.sim.set(name,0,'Interacting')
+                    if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:self.sim.set(name,0,'Interacting')
                 return
             except SimError:
                 if attempt:
@@ -53,7 +56,7 @@ class Control:
     def process(self):
         while True:
             try:
-                _,stamp,i,action,vehicle=self.pending.get(timeout=.1)
+                _,stamp,_,i,action,vehicle=self.pending.get(timeout=.1)
             except queue.Empty:
                 if self.active and (not self.sim.valid() or not active_game()): self.release_all()
                 continue
@@ -70,7 +73,7 @@ class Control:
                     self.release_all()
                     continue
                 if self.stopping or stamp<self.cancel_before:continue
-                if op!='emergency' and time.monotonic_ns()-stamp>850000000:
+                if op!='emergency' and time.perf_counter_ns()-stamp>850000000:
                     self.notice(i,'Nogmaals')
                     continue
                 if not active_game():
@@ -86,13 +89,45 @@ class Control:
                 if i in self.active:self.release(i)
             finally:self.pending.task_done()
 
+    def position(self,i,name,value,vehicle):
+        """Finish a requested SNG brake movement only at a known intermediate detent."""
+        sim=self.sim
+        start=time.perf_counter_ns()
+        if name=='Throttle':
+            gate=handles.guarded_power(sim.snapshot.get('class'))
+            if gate:
+                if not handles.in_power_range(gate,sim.read('Throttle')):
+                    self.targets.pop(name,None)
+                    self.notice(i,'Dyn. rem')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+        sim.set(name,value)
+        if name=='CombinedHandle' and sim.profile['short']=='SNG 3' and value<=0:
+            time.sleep(.075)
+            actual=sim.read(name)
+            gated=((value==0 and abs(actual+.1)<.021)
+                   or (value<0 and abs(actual)<.021)
+                   or (value<-.1 and abs(actual+.1)<.021))
+            if gated:
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,value)
+                time.sleep(.065)
+                actual=sim.read(name)
+            if abs(value-actual)>.025:
+                self.notice(i,'Controleer')
+                self.targets.pop(name,None)
+                return
+        self.targets[name]=(vehicle,value,time.monotonic())
+
     def perform(self,i,action,vehicle):
         op,*args=action
         sim=self.sim
         d=sim.snapshot
         name=args[0] if args else ''
         if name in STATIONARY or name in ('Y','U','W','S','CTRL+W','CTRL+SHIFT+W',
-            'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op=='setup':
+            'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb'):
             if d.get('speed') is None or abs(d['speed'])>.12:
                 self.notice(i,'Sta stil' if 'speed' in d else 'Geen km/h')
                 return
@@ -104,6 +139,17 @@ class Control:
                 if held=='TrainBrake':self.release(index)
         if op=='key':
             if not tap(name):self.notice(i,'Open TSW')
+        elif op=='pis':
+            from pis import ready, TARGETS
+            start=time.perf_counter_ns()
+            def open_display():
+                return (not self.stopping and self.cancel_before<=start and sim.valid()
+                        and sim.snapshot.get('_id')==vehicle and sim.profile['short']=='SNG 3'
+                        and ready(sim.snapshot) and sim.read('pis_screen') is True
+                        and sim.read('pis_cursor') is True and sim.snapshot.get('_id')==vehicle)
+            if name not in TARGETS or not open_display() or not display_press(name,open_display):
+                self.notice(i,'Check PIS')
+            else:sim.changed(True)
         elif op=='enable_atb':
             # Idempotent. Pressing ATB again should never isolate a working system.
             if d.get('ATBFuse',0)<.5:
@@ -111,8 +157,7 @@ class Control:
             elif not d.get('atbrun') and (d.get('atbon') is False or d.get('atbcab') is False):
                 self.notice(i,'Basis aan')
         elif op=='set':
-            sim.set(*args)
-            self.targets[name]=(vehicle,args[1],time.monotonic())
+            self.position(i,name,args[1],vehicle)
         elif op=='step':
             name,values,delta,wrap=args
             current=d.get(name)
@@ -124,6 +169,8 @@ class Control:
                     or (name not in ('Throttle','TrainBrake','CombinedHandle') and getattr(sim,'slow_sample',0)<target[2])):
                 current=target[1]
             if current is None:current=sim.read(name)
+            # A centre-off rocker has two equivalent on positions.
+            if values==(.5,1) and name in sim.lamps and current<.1:current=1
             if name=='TrainBrake' and sim.profile['icm'] and current>.94:
                 if delta<0:
                     sim.set(name,.8)
@@ -132,8 +179,7 @@ class Control:
             k=closest(current,values)+delta
             k=k%len(values) if wrap else max(0,min(len(values)-1,k))
             if abs(values[k]-current)<.001:return
-            sim.set(name,values[k])
-            self.targets[name]=(vehicle,values[k],time.monotonic())
+            self.position(i,name,values[k],vehicle)
         elif op=='lights':
             sim.group(list(zip(LAMPS,LIGHTS[name])))
         elif op=='night':
@@ -147,7 +193,7 @@ class Control:
             groups=[[('MasterKey',1)],[('MainModeSelector',0)],
                     [('Compressor',1),('TrainVoltageSupply',1),('EPBrakeSwitch',1)],
                     list(zip(LAMPS,LIGHTS['front'])),[('TrainLights',1),('GaugeLights',1)]]
-            started=time.monotonic_ns()
+            started=time.perf_counter_ns()
             for group in groups:
                 if (not active_game() or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                         or self.cancel_before>started or self.stopping):
@@ -162,9 +208,11 @@ class Control:
             self.notice(i,'Basis aan' if ok else 'Controleer')
         elif op=='hold':
             name,down,rest=args
-            if any(current[0]==name for current in self.active.values()):return
+            # Two directions of one cab rocker must not release one another.
+            nodes=getattr(sim,'nodes',{})
+            if any(nodes.get(n,n)==nodes.get(name,name) for n,_,_ in self.active.values()):return
             self.active[i]=(name,rest,vehicle)
-            if name in SPRING and self.sim.profile['icm']:sim.set(name,1,'Interacting')
+            if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:sim.set(name,1,'Interacting')
             sim.set(name,down)
         elif op=='emergency':
             self.targets.clear()

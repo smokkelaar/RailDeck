@@ -25,6 +25,15 @@ class Interaction(unittest.TestCase):
                 if k.action:names.add(k.action[1])
         self.assertEqual(names,set(p['name'] for p in CATALOG))
 
+    def test_inverse_isolator_uses_the_cab_polarity(self):
+        p=next(p for p in CATALOG if p['short']=='BR 185.5')
+        data={'_special':{'PZBSwitch':(1,0)},'PZBSwitch':1}
+        key=build('safety',p,data)[8]
+        self.assertEqual(key.action,('step','PZBSwitch',(1,0),1,True))
+        self.assertEqual(key.detail,'Uit')
+        data['PZBSwitch']=0
+        self.assertEqual(build('safety',p,data)[8].detail,'Aan')
+
     def test_all_live_bindings(self):
         known=set()
         for p in CATALOG:
@@ -87,6 +96,23 @@ class Interaction(unittest.TestCase):
             self.assertIsNone(desk.sim)
             self.assertIsNone(desk.ctrl)
 
+    def test_no_relative_power_commands_in_dynamic_brake_range(self):
+        actor='AC4400CW_RVM_C'
+        p=identify(actor)
+        h=handles.for_cab(actor,'')
+        d={'class':actor,'Throttle':-.2,'_handles':{name:steps for name,(_,steps) in h.items()}}
+        self.assertNotIn('power',normalized(p,d))
+        self.assertFalse(axis_action(p,d,'power',1))
+        self.assertTrue(all(not k.action for k in build('rijden',p,d)[24:27]))
+        self.assertTrue(all(not k.action for k in build('standen',p,d)[8:16]))
+        d.pop('Throttle')
+        d['_handles'].pop('Throttle')
+        self.assertFalse(build('rijden',p,d)[25].action)
+        d['Throttle']=.2
+        d['_handles']['Throttle']=h['Throttle'][1]
+        self.assertEqual(axis_action(p,d,'power',0),('set','Throttle',.2))
+        self.assertEqual(axis_action(p,d,'loco',0),('set','LocoBrake',.2))
+
     def test_shared_levers(self):
         desk=self.desk
         panel=desk.panel
@@ -148,5 +174,74 @@ class Interaction(unittest.TestCase):
         self.assertEqual(desk.d['TrainBrake'],1)
         desk.practice(CATALOG[0])
         self.assertFalse(desk.held or desk.pressed)
+
+    def test_icm_acknowledgement_is_separate_from_isolation(self):
+        desk=self.desk
+        desk.switch('safety',True)
+        desk.switch('safety',False)
+        self.assertTrue(desk.d['ATBFuse'])
+        desk.switch('override',True)
+        self.assertNotIn('override',desk.pressed)
+        desk.switch('override',False)
+        self.assertTrue(desk.d['ATBFuse'])
+        desk.switch('ack',True)
+        self.assertEqual(desk.d['ATBAcknowledge'],1)
+        desk.switch('ack',False)
+        self.assertEqual(desk.d['ATBAcknowledge'],0)
+        controls=build('safety',desk.p,{'speed':0.,'ATBFuse':1.})
+        self.assertFalse(controls[12].action)
+        self.assertEqual(controls[10].action,('hold','ATBAcknowledge',1,0))
+        self.assertEqual(controls[11].action,('hold','ATBRelease',1,0))
+        self.assertEqual(controls[30].action,('key','Q'))
+        self.assertEqual(build('koppelen',desk.p,{'speed':0.})[17].action,('set','ATBFuse',0))
+
+    def test_relative_loco_only_with_live_feedback(self):
+        desk=self.desk
+        desk.p=next(p for p in CATALOG if p['short']=='BR 146.2')
+        desk.d={'speed':0.,'_nodes':{'LocoBrake':'DirectBrake_F'}}
+        cfg={'axes':{'loco':['Z',0,1]},'enabled':True}
+        panel=desk.panel
+        def move(z):
+            panel.sample(('TSC-X',{'Z':z},set()),cfg,1.)
+        with patch.object(desk,'execute') as send:
+            move(0)
+            move(1)
+            self.assertFalse(build('techniek',desk.p,desk.d)[8].action)
+            desk.d['LocoBrake']=0.
+            move(0)
+            send.assert_not_called()
+            self.assertEqual(build('techniek',desk.p,desk.d)[8].action,('key','['))
+            move(1)
+            send.assert_called_once_with(85,('key',']'))
+            self.assertIn('loco',panel.target)
+            del desk.d['LocoBrake']
+            move(1)
+            self.assertNotIn('loco',panel.target)
+            self.assertNotIn('loco',desk.shadow)
+            desk.d['LocoBrake']=.2
+            move(.2)
+            self.assertEqual(send.call_count,1)
+        # A reading by itself is insufficient without a discovered control.
+        desk.d['_nodes'].clear()
+        self.assertFalse(build('techniek',desk.p,desk.d)[9].action)
+
+    def test_notch_labels_match_real_positions(self):
+        for p in CATALOG:
+            if p['icm']:continue
+            for actor in p['aliases']:
+                h=handles.for_cab(actor,'F')
+                d={'class':actor,'_handles':{name:steps for name,(_,steps) in h.items()}}
+                d.update({k:handles.neutral(actor) if k=='CombinedHandle' else v[0]
+                          for k,v in d['_handles'].items()})
+                row=build('standen',p,d)
+                for role,offset in [('power',8),('brake',16)]:
+                    if role not in ranges(p,d):continue
+                    name,steps=ranges(p,d)[role]
+                    keys=[k for k in row[offset:offset+8] if k.action]
+                    self.assertEqual(len(keys),min(len(steps),8))
+                    self.assertEqual(len({k.action for k in keys}),len(keys))
+                    for k in keys:
+                        self.assertEqual(k.action[:2],('set',name))
+                        self.assertEqual(k.detail,f'{steps.index(k.action[2])/(len(steps)-1):.0%}')
 
 if __name__=='__main__':unittest.main()

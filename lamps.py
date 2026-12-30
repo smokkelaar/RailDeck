@@ -59,10 +59,10 @@ def for_cab(actor, cab=''):
     elif train == 'SNG 3':
         rocker('TrainLighting')
         add('Leeslamp', 'ReadingLight')
-        add('Leessterkte', 'ReadingLightDimmer', _DIM)
+        add('Leessterkte', 'ReadingLightDimmer', (0, *_DIM))
         add('Cabine', 'CabLight')
         add('Seinen', 'SignalLights', (.225, .45, .775))
-        add('Sterkte', 'HeadlightIntensity', (0, .333, .666, 1))
+        add('Sterkte', 'HeadLightIntensity', (0, .333, .666, 1))
 
     # Central European passenger units and driving trailers.
     elif train in ('DB 766','766 TTC'):
@@ -85,8 +85,8 @@ def for_cab(actor, cab=''):
         rocker('PassengerLights')
         rocker('CabLight', 'Cabine')
         add('Leeslamp', 'CabSpotLight')
-        add('Leessterkte', 'CabSpotLightDimmer', _DIM)
-        add('Meters', 'GaugeLightsDimmer', _DIM)
+        add('Leessterkte', 'CabSpotLightDimmer', (.2, .32, .5, .8, 1))
+        add('Meters', 'GaugeLightsDimmer', (0, *_DIM))
         add('Seinen', 'Headlights', _THREE)
     elif train in ('ICE T','ICE 3M'):
         add('Cabine', 'CabLights')
@@ -103,9 +103,9 @@ def for_cab(actor, cab=''):
         add('Reizigers', 'TrainLightSwitch', _CENTER_OFF)
         add('Cabine', 'CabLightSwitch', _THREE)
         add('Bureau', 'DeskLightDimmer', _DIM)
-        add('Meters', 'InstrumentLightSwitch', (0, .5))
+        add('Meters', 'InstrumentLightSwitch', _CENTER_OFF)
         add('Metersterk.', 'InstrumentLightDimmer', _DIM)
-        add('Seinen', 'SignalLights', (2/3, 1, 1/3))
+        add('Seinen', 'SignalLights', (2/3, 1, 1/3, 0))
         add('Sein direct', 'SignalLightsDirect', _THREE)
 
     # Double-ended locos. Never fall back to the front cab on a missing end.
@@ -118,12 +118,16 @@ def for_cab(actor, cab=''):
         add('Meters', 'InstrumentLights_'+cab, _CENTER_OFF)
         # Skip unused and hazard positions.
         add('Seinen', 'SignalLights_'+cab, (0, .125, .75))
-        add('Groot licht', 'HighBeamLight_'+cab)
+        if train in ('BR 185.2','BR 185.5'):
+            add('Sterkte', 'HeadlightBrightness_'+cab, (0,.33,.66,1) if train=='BR 185.2' else (.33,.66,1))
+        else:
+            add('Groot licht', 'HighBeamLight_'+cab)
     elif cab and train == 'BR 143':
         rocker('TrainLights_'+cab)
         add('Bureau', 'DeskLight_'+cab, _CENTER_OFF)
         add('Meters', 'InstrumentLights_'+cab, _CENTER_OFF)
-        add('Paneel', 'ConsoleLight_'+cab+'L')
+        if key.startswith('RVM_DRA_'):add('Cabine', 'CabLight_'+cab, _THREE)
+        else:add('Paneel', 'ConsoleLight_'+cab+'L')
         if key.startswith('RVM_DRA_'):
             add('Sein links', 'Headlight_'+cab+'L', _THREE)
             add('Topsein', 'Headlight_'+cab+'C', _CENTER_OFF)
@@ -176,7 +180,7 @@ def for_cab(actor, cab=''):
         if train == 'TfW 150/2':
             add('Sluitsein', 'TailLightSwitch_PushButton')
         else:
-            add('Seinen', 'HeadlightSwitch_IrregularLever', (0,.125,.875,.375))
+            add('Seinen', 'HeadlightSwitch_IrregularLever', (0,.125,.375,.625,.875))
     elif train == 'XC 220':
         add('Bureau', 'ClipboardLight')
         add('Cabine', 'MainCabLight')
@@ -193,7 +197,7 @@ def for_cab(actor, cab=''):
     elif train == 'LU 1972':
         # The set button operates ventilation and heat as well as saloon lights.
         add('Licht+lucht', 'SaloonLightHeatVentSetButton', _PRESS)
-        add('Trein uit', 'SaloonLightsOffButton', _PRESS)
+        add('Trein uit', 'SaloonLightTripButton', _PRESS)
         add('Cabine', 'CabLight', (0,1/3,2/3,1))
     elif train == '323 TTC':
         buttons('AuxLighting_On', 'AuxLighting_Off')
@@ -249,10 +253,10 @@ def for_cab(actor, cab=''):
         add('Merklicht', 'MarkerLights')
     elif train == 'NJT ML':
         add('Leeslamp', 'CabReadingLight')
-        add('Leessterkte', 'ReadingLightDimmer', _DIM)
+        add('Leessterkte', 'ReadingLightDimmer', (.1, *_DIM))
         add('Kaartlamp', 'MapLight')
         add('Cabine', 'CabLight')
-        add('Meters', 'GuageLightDimmer', _DIM)
+        add('Meters', 'GuageLightDimmer', (.1, *_DIM))
         add('Balkon', 'VestibuleLightSwitch')
         add('Seinen', 'Headlights', _THREE)
         add('Merklicht', 'MarkerLight')
@@ -282,7 +286,6 @@ def for_cab(actor, cab=''):
         add('Meters', 'GageLights')
         add('Sein voor', 'HeadlightsFront', (0,.3,.6,1))
         add('Sein achter', 'HeadlightsBack', _THREE)
-        add('Bijlicht', 'DitchLights')
     elif train in ('GP38-2','SD40-2','SD40 TTC'):
         gp = train == 'GP38-2'
         for side in ('R','L'):

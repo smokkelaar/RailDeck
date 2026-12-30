@@ -4,6 +4,12 @@ The caller still checks the exact child, writable endpoint and current value.
 Missing roles use keyboard controls. No emergency or cut-out step is offered.
 """
 
+import re
+
+def _actor_name(actor):
+    name=str(actor or '').rstrip("'").rsplit('.',1)[-1].rsplit('/',1)[-1]
+    return re.sub(r'(_C)_\d+$',r'\1',name)
+
 _profiles = {}
 _coast = {}
 
@@ -96,14 +102,54 @@ _bind("AC4400CW_RVM AC4400CW_YN2",
 _bind("MRT_NJT_ArrowIII_B_Car MRT_NJT_ArrowIII_CabCarBase",
       brake=("AutomaticBrake_26C", _service))
 
+# These throttles also have a dynamic brake area. Never use that area as
+# the service brake. Keep power blocked until the handle is in its power range.
+SHARED_POWER = {
+    'AC4400CW_RVM_C': ('ThrottleAndBrake',tuple(i/10 for i in range(2,11))),
+    'RVM_AC4400CW_YN2_C': ('ThrottleAndBrake',tuple(i/10 for i in range(2,11))),
+    'RVM_MPB_TR_RotemCars_CabCar_C': _master,
+    'RVM_MPB_TR_RotemCars_PalmCloudCabCar_C': _master,
+    'RVM_MRT_NJT_ALP45DP_C': ('MasterController',_steps(10)),
+    'RVM_TTC_NJT_BiLevels_CabCar_C': ('MasterController',_steps(10)),
+}
+for actor,control in SHARED_POWER.items():
+    _profiles.setdefault(actor,{})['Throttle']=control
+
+
+def guarded_power(actor):
+    return SHARED_POWER.get(_actor_name(actor))
+
+
+def in_power_range(control,value):
+    steps=control[1]
+    return type(value) in (float,int) and steps[0]-.001<=value<=steps[-1]+.001
+
+
+def _independent(actors,values,node='IndependentBrake'):
+    for actor in actors.split():
+        _profiles.setdefault(actor,{})['LocoBrake']=(node,values)
+
+
+# Use release as the lower endpoint, excluding bail-off.
+_independent('GP38-2_RVM_C RVM_GP38-2_YN2_C SD40-2_RVM_C RVM_SD40-2_YN2_C RVM_TTC_SD40-2_C',
+             tuple(.25+.75*i/8 for i in range(9)))
+_independent('AC4400CW_RVM_C RVM_AC4400CW_YN2_C',tuple(i/10 for i in range(2,11)))
+_independent('RVM_MRT_NJT_ALP45DP_C',tuple(i/10 for i in range(1,11)))
+_independent('RVM_MRT_NJT_ALP-46_C',tuple(i/10 for i in range(1,11)),'IndependentBrake_{cab}')
+_independent('RVM_BPE_MBTA_HSP46_C RVM_BOW_MBTA_HSP46_C RVM_BOW_MBTA_F40PH-3C_C',
+             (0.,*(.125+.875*i/8 for i in range(1,9))))
+
 
 def for_cab(actor: str, cab: str) -> dict:
     """Return fresh role -> (exact node, ordered input steps) for this cab."""
+    if _actor_name(actor) in ('RVM_TFW_Class153_PRM_C','RVM_TFW_Class153_PRMLite_C') and cab in ('L','S'):
+        return {'Throttle':(cab+'_Throttle_IrregularLever',tuple(round(i/7,4) for i in range(8))),
+                'TrainBrake':(cab+'_TrainBrake_IrregularLever',(0.,.25,.5,.75))}
     return {role: (node.format(cab=cab), steps)
-            for role, (node, steps) in _profiles.get(actor, {}).items()
+            for role, (node, steps) in _profiles.get(_actor_name(actor), {}).items()
             if "{cab}" not in node or cab in ("F", "B")}
 
 
 def neutral(actor: str) -> float:
     """Coasting input for an actor's CombinedHandle, if present."""
-    return _coast.get(actor, 0.)
+    return _coast.get(_actor_name(actor), 0.)

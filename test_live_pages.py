@@ -1,0 +1,155 @@
+"""Exercise confirmed layouts through a memory-only TSW and a synthetic TSC-X."""
+import unittest
+from unittest.mock import Mock, patch
+
+import handles, lamps, protection, signals_cab, simulator
+from cab import PAGES, TSC_MAP, axis_action, build, fleet, ranges
+from calibration import ACTIONS
+from desk import Desk
+from keyart import _COLORS, render
+from profiles import CATALOG, GROUPS
+from test_switch import FakeTSW
+from windows_io import SCAN
+
+
+def confirmed(client, p, actor, side):
+    api = FakeTSW()
+    api.load(actor, 'offline', side)
+    if p['icm']:
+        api.positions.update(dict.fromkeys(simulator.CONTROLS, 0.))
+        api.positions.update(TrainBrake=.3, Reverser=.5)
+        bindings = {}
+    else:
+        special = (simulator.SNG if p['short'] == 'SNG 3' else
+                   {**protection.for_cab(actor, side), **signals_cab.for_cab(actor, side)})
+        bindings = {**handles.for_cab(actor, side), **lamps.for_cab(actor, side), **special}
+        for role, (node, values) in bindings.items():
+            api.positions[node] = (handles.neutral(actor) if role == 'CombinedHandle' else
+                                   values[-1] if role in special and not role.endswith('Switch') else
+                                   lamps.rest(node) if len(values) == 1 else values[0])
+    client._request = api
+    for _ in range(40):
+        client._poll()
+        if client.valid() and not client.pending_checks and set(client.slow) <= client.registered:
+            client._poll()
+            return client.snapshot, bindings
+    raise AssertionError('Mock cab did not become ready')
+
+
+class LivePages(unittest.TestCase):
+    def test_confirmed_pages_and_contacts(self):
+        faces = set()
+        for p in CATALOG:
+            for actor in p['aliases']:
+                for side in ('F', 'B', ''):
+                    with self.subTest(actor=actor, side=side):
+                        with patch.object(simulator, 'key_path', return_value=Mock(read_text=lambda **kw: '')):
+                            client = simulator.Sim()
+                        try:
+                            d, mapped = confirmed(client, p, actor, side)
+                            self.assertEqual(set(mapped), client.confirmed)
+                            self.assertTrue(mapped.keys() <= d.keys(), mapped.keys() - d.keys())
+                            pages = {name:build(name, p, d) for name in PAGES if name != 'fleet'}
+                            reachable = set()
+                            for name, keys in pages.items():
+                                self.assertEqual(len(keys), 32, name)
+                                self.assertEqual(keys[31].action, ('emergency',), name)
+                                for key in keys:
+                                    faces.add(key.artwork())
+                                    a = key.action
+                                    if not a:
+                                        continue
+                                    self.assertTrue(key.label)
+                                    if a[0] == 'page':
+                                        self.assertIn(a[1], PAGES)
+                                    if a[0] == 'key':
+                                        self.assertTrue(set(a[1].split('+')) <= SCAN.keys(), a)
+                                    if a[0] == 'enable_atb':
+                                        reachable.add('ATBFuse')
+                                    if p['icm'] or a[0] not in ('set', 'step', 'hold'):
+                                        continue
+                                    reachable.add(a[1])
+                                    self.assertIn(a[1], mapped)
+                                    node, values = mapped[a[1]]
+                                    self.assertEqual(d['_nodes'][a[1]], node)
+                                    if a[0] == 'hold':
+                                        expected = values if len(values)>1 else (*values, lamps.rest(node))
+                                        self.assertEqual(a[2:], expected)
+                                    else:
+                                        targets = a[2] if a[0] == 'step' else (a[2],)
+                                        self.assertTrue(set(targets) <= set(values), a)
+                            if not p['icm']:
+                                self.assertEqual(reachable, set(mapped))
+                            self.check_tsc(p, d, pages)
+                        finally:
+                            client.close()
+        for region in GROUPS:
+            faces.update(k.artwork() for k in fleet(region, CATALOG[0]))
+        for face in faces:
+            self.assertIn(face[2], _COLORS)
+            bitmap = render(*face)
+            self.assertEqual((bitmap.mode, bitmap.size), ('RGB', (96, 96)))
+            if face[0]:
+                self.assertIsNotNone(bitmap.getbbox(), face)
+
+    def test_key_states(self):
+        for tone in _COLORS:
+            states = [render('Test', 'train', tone, 'Stand', **options) for options in
+                      ({}, {'active':True}, {'pressed':True}, {'disabled':True})]
+            self.assertEqual(len({im.getpixel((0,0)) for im in states}), 4, tone)
+
+    def check_tsc(self, p, d, pages):
+        self.assertEqual(TSC_MAP.keys(), ACTIONS.keys())
+        desk = Desk()
+        desk.demo, desk.p, desk.d = None, p, d
+        emitted = []
+        desk.execute = lambda i, action: emitted.append(action)
+        config = {'enabled': True, 'buttons': {str(i):role for i,role in enumerate(ACTIONS, 1)}}
+        def sample(*buttons):
+            desk.panel.sample(('TSC-X', {}, set(buttons)), config, 1.)
+        sample()
+        for i, role in enumerate(ACTIONS, 1):
+            page, slot = TSC_MAP[role]
+            command = pages[page][slot].action
+            if role in ('doors_l', 'doors_r'):
+                command = () if p['freight'] else ('key', 'Y' if role == 'doors_l' else 'U')
+            elif role == 'emergency':
+                command = ('emergency',)
+            elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):
+                command = ()
+            elif role == 'sand':
+                command = ('key', 'X')
+            elif role == 'safety' and p['safety'] == 'ATB':
+                command = ('enable_atb',)
+            elif role == 'lights':
+                light = next((k for k in ('Sein voor','Seinen') if k in d.get('_lamps',{})), None)
+                command = (('lights', 'front') if p['icm'] else
+                           ('step', light, d['_lamps'][light], 1, True) if light else ('key', 'H'))
+            direct = {'horn':'HornHigh', 'wiper':'Wipers', 'release':'PZBRelease',
+                      'override':'PZBOverride', 'safety':'PZBSwitch',
+                      'ack':{'PZB':'PZBAck', 'AWS':'AWSAck'}.get(p['safety'], 'AlertAck')}.get(role)
+            if direct in d.get('_special', {}):
+                self.assertEqual(command[1], direct, role)
+            emitted.clear()
+            sample(i)
+            sample(i)
+            sample()
+            self.assertEqual(emitted, [command] if command else [], role)
+            self.assertFalse(desk.held or desk.pressed)
+        for role, (name, steps) in ranges(p, d).items():
+            self.assertEqual(axis_action(p, d, role, 0), ('set', name, steps[0]))
+            self.assertEqual(axis_action(p, d, role, 1), ('set', name, steps[-1]))
+            emitted.clear()
+            desk.panel.reset()
+            cfg = {'enabled':True, 'axes':{role:['X', 1., 0.]}}
+            for value in (1., 0., 0.):
+                desk.panel.sample(('TSC-X', {'X':value}, set()), cfg, 1.)
+            self.assertEqual(emitted, [('set', name, steps[-1])])
+        if 'CombinedHandle' in d:
+            braking = dict(d, CombinedHandle=d['_handles']['CombinedHandle'][0])
+            self.assertFalse(axis_action(p, braking, 'power', 0))
+            self.assertFalse(axis_action(p, braking, 'power', 1))
+
+
+if __name__ == '__main__':
+    unittest.main()

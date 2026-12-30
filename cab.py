@@ -1,12 +1,13 @@
 """Shared actions and 8×4 layout for keyboard, calibrated API and practice cabs."""
-from layout import Key,nav,kb,layout,PAGE_TITLES
+from math import isfinite
+from layout import Key,nav,kb,hold,layout,PAGE_TITLES
 from profiles import CATALOG,GROUPS,UNKNOWN
 from simulator import POWER,BRAKE,closest
-import lamps,handles
+import lamps,handles,pis,protection
 
 EMPTY=Key('')
 TONES={'NL':'yellow','DE':'cyan','AT':'red','GB':'purple','US':'green'}
-PAGES={**PAGE_TITLES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging'}
+PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging'}
 LOCO=tuple(i/8 for i in range(9))
 SERVICE=tuple(i/8 for i in range(8))
 TSC_MAP={'ack':('safety',10),'release':('safety',11),'override':('safety',12),
@@ -36,16 +37,31 @@ def ranges(p,d):
         neutral=steps.index(handles.neutral(d['class']))
         return {'power':('CombinedHandle',steps[neutral:]),
                 'brake':('CombinedHandle',steps[:neutral+1][::-1])}
-    return {role:(k,h[k]) for role,k in [('power','Throttle'),('brake','TrainBrake')] if k in h}
+    return {role:(k,h[k]) for role,k in [('power','Throttle'),('brake','TrainBrake'),
+                                          ('loco','LocoBrake')] if k in h}
+
+def has_loco(d):
+    """Require a separately identified brake with feedback before sending [ or ]."""
+    value=d.get('LocoBrake')
+    return bool(d.get('demo') or (d.get('_nodes',{}).get('LocoBrake')
+                and type(value) in (float,int) and isfinite(value)))
+
+def power_blocked(d):
+    if d.get('demo'):return False
+    gate=handles.guarded_power(d.get('class'))
+    return bool(gate and ('Throttle' not in d.get('_handles',{}) or
+                         not handles.in_power_range(gate,d.get('Throttle'))))
 
 def normalized(p,d):
     result={}
     for role,(name,steps) in ranges(p,d).items():
+        if role=='power' and power_blocked(d):continue
         if isinstance(d.get(name),(float,int)):
             result[role]=closest(d[name],steps)/(len(steps)-1)
     return result
 
 def axis_action(p,d,role,amount):
+    if role=='power' and power_blocked(d):return ()
     route=ranges(p,d).get(role)
     if not route:return ()
     name,steps=route
@@ -68,6 +84,8 @@ def drive(p,d):
         icon=('minus','plus','power') if power else ('brake-','brake+','brake')
         label=('Tractie','Tractie','Nul') if power else ('Rem losser','Rem meer','Rem los')
         n={-1:0,1:1,0:2}[i]
+        if power and power_blocked(d):
+            return Key(label[n],icon[n],'gray',(),'Dyn. rem' if 'Throttle' in d else 'Geen stand')
         if role not in routes:
             if not i:return Key('Combi' if p['combined'] else ('Tractie' if power else 'Rem'),'levers','gray',(),'Via toets')
             return kb(label[n],icon[n],relative(p,role,i),color,'Combi' if p['combined'] else 'Toets')
@@ -79,8 +97,12 @@ def drive(p,d):
             if normalized(p,d).get(other,0)>0:
                 if i<=0 or power:cmd=()
         return Key(label[n],icon[n],color,cmd,f'{scale:.0%}',not i and scale==0)
-    return [lever(r,i) for r in ('power','brake') for i in (-1,1,0)]+[
-            kb('Bevestig','check','Q','yellow',active=bool(d.get('warning'))),
+    alerter=d.get('alerter') or {}
+    warning=d.get('warning') or alerter.get('AleterState') or alerter.get('AlerterState')
+    confirm=kb('Bevestig','check','Q','yellow',active=bool(warning))
+    if 'AlertAck' in d.get('_special',{}) and 'AlertAck' in d:
+        confirm=Key('Bevestig','check','yellow',('hold','AlertAck',*d['_special']['AlertAck']),'',bool(warning))
+    return [lever(r,i) for r in ('power','brake') for i in (-1,1,0)]+[confirm,
             Key('Noodrem','emergency','red',('emergency',),'',bool(d.get('demo') and d.get('TrainBrake')==1))]
 
 def security(p,d):
@@ -101,12 +123,44 @@ def security(p,d):
             base=layout('rijden',d)
             switch,free=base[20:22]
             dead=layout('opstart',d)[18]
-            override=layout('koppelen',d)[17]
-        elif not demo:free=EMPTY
+            # ATB has a separate acknowledgement button. An override request
+            # must never operate the isolation switch on the coupling page.
+            ack=hold('ATB kwit','check','ATBAcknowledge',tone='yellow')
+        elif not demo:
+            free=EMPTY
+            if 'ATBFuse' in d.get('_special',{}) and 'ATBFuse' in d:
+                state='Actief' if enabled else 'Sleutel' if not d.get('atbcab') else 'Stand-by' if d['ATBFuse'] else 'Uit'
+                switch=Key('ATB aan','check' if enabled else 'warning','green' if enabled else 'orange',
+                           ('enable_atb',),state,bool(enabled))
     elif not demo:free=EMPTY
+    roles=d.get('_special',{})
+    def guarded(k,title,icon,original):
+        if k not in roles or k not in d:return original
+        positions=roles[k]
+        on=abs(d[k]-positions[1])<.1
+        return Key(title,icon,'green' if on else 'orange',('step',k,positions,1,True),
+                   'Aan' if on else 'Uit',on)
+    def momentary(k,title,icon,original):
+        if k not in roles or k not in d:return original
+        down,rest=roles[k]
+        return hold(title,icon,k,down,rest,'yellow')
+    if s=='PZB':
+        switch=guarded('PZBSwitch','PZB','warning',switch)
+        dead=guarded('SifaSwitch','Sifa','check',dead)
+        ack=momentary('PZBAck','Wachsam','check',ack)
+        free=momentary('PZBRelease','Vrijgeven','unlock',free)
+        override=momentary('PZBOverride','Befehl','warning',override)
+    elif s=='AWS':
+        switch=guarded('AWSSwitch','AWS','warning',switch)
+        ack=momentary('AWSAck','AWS reset','check',ack)
+        dead=guarded('DSDSwitch','DSD','check',dead)
+    elif p['region']=='US':
+        ack=momentary('AlertAck','Bevestig','check',ack)
     if s=='Geen':switch=dead=EMPTY
-    return [switch,dead,ack,free,override,kb('Seinpost','link','CTRL+G'),kb('Bel','bell','B'),kb('Zand','down','X'),
-            kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY,kb('Alert','check','Q','yellow'),
+    bell=momentary('Buzzer','Zoemer','bell',kb('Bel','bell','B'))
+    return [switch,dead,ack,free,override,kb('Seinpost','link','CTRL+G'),bell,kb('Zand','down','X'),
+            kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY,
+            momentary('AlertAck','Sifa kwit' if s=='PZB' else 'Alert','check',kb('Alert','check','Q','yellow')),
             nav('Opstart','key','opstart'),nav('Rijden','train','rijden'),nav('Meters','gauge','meters'),
             nav('Licht','light','licht'),nav('Cabine','seat','cabine'),kb('Pauze','pause','ESC','gray')]
 
@@ -132,10 +186,24 @@ def extra_lights(p,d):
         else:
             cmd=('step',name,steps,1,True)
             desc=f'{value:.0%}' if len(steps)>2 else ('Aan' if value>.5 else 'Uit')
-        result.append(Key(title,'bulb','yellow',cmd,desc,len(steps)>1 and value>.5))
+        active=len(steps)>1 and value>.5
+        if not d.get('demo'):
+            if steps==(.5,1):
+                active=abs(value-.5)>.25
+                desc='Aan' if active else 'Uit'
+            elif p['short']=='XC 220' and title=='Meters':
+                desc='Gedimd' if active else 'Helder'
+            elif p['short'] in ('BR 185.2','BR 185.5') and title=='Sterkte':
+                desc=('Sein dim','Sein','Front dim','Front fel')[closest(value,(0,.33,.66,1))]
+            elif p['short']=='AC4400' and title=='Sein voor':
+                desc=('Uit','Gedimd','Fel','Fel + bij')[closest(value,steps)]
+        result.append(Key(title,'bulb','yellow',cmd,desc,active))
     return (result+[EMPTY]*8)[:8]
 
 def build(page,p,d,status='Offline',level=65):
+    if page in pis.PAGES:
+        if p['short']=='SNG 3':return pis.page(page,d,drive(p,d)[-1])
+        page='menu'
     demo=d.get('demo',False)
     connected=bool(d)
     common=page in ('menu','meters','deck','beeld','hud','rijden')
@@ -156,7 +224,7 @@ def build(page,p,d,status='Offline',level=65):
         out[7]=Key('Opnieuw','reset','blue',('pick',p['name']),'Demo') if demo else (
             Key('Start TSW','play','green',('launch',),'Met API') if not connected else pause)
         out[12]=nav('Beveiliging','warning','safety','orange')
-        out[13]=pause if demo else EMPTY
+        out[13]=nav('Bestemming','map','pis','cyan') if p['short']=='SNG 3' else pause if demo else EMPTY
         out[19]=Key('Afstand','map','green',(),f"{d.get('km',0):.2f} km") if demo else EMPTY
         out[20]=Key('Treintype','train',TONES.get(p['region'],'blue'),(),p['short']) if connected else EMPTY
         out[21]=Key('Maximum','speed','cyan',(),str(p['vmax'])+' km/h') if demo else EMPTY
@@ -187,35 +255,71 @@ def build(page,p,d,status='Offline',level=65):
         return [button(title+' +',icon,inc,'',color,('set',name,1)),
                 button(title+' –',icon,dec,'',color,('set',name,0))]
     def adj(title,name,up,down):
+        if name=='LocoBrake' and not has_loco(d):return [EMPTY,EMPTY]
+        if name=='LocoBrake' and name in d.get('_handles',{}):
+            levels=d['_handles'][name]
+            scale=closest(d[name],levels)/(len(levels)-1)
+            return [Key(title,icon,'orange',('step',name,levels,delta,False),f'{scale:.0%}')
+                    for icon,delta in [('minus',-1),('plus',1)]]
         return [button(title,icon,k,'','orange',('step',name,LOCO,n,False))
                 for icon,k,n in [('minus',down,-1),('plus',up,1)]]
     lamps_row=extra_lights(p,d)
     coach=next((k for k in lamps_row if k.label in ('Reizigers','Treinlicht')),None)
-    cab=toggle('Cabine','cab','L','CabLight')
+    direct={k.label:k for k in lamps_row if k.action and not demo}
+    cab=direct.get('Cabine') or toggle('Cabine','cab','L','CabLight')
     head=kb('Front +','light','H','yellow')
     dim=kb('Front –','moon','SHIFT+H','yellow')
+    # Use the same verified channel on the driving, lighting and TSC-X pages.
+    # Preserve the keyboard shortcut for vehicles with no calibrated switch.
+    def light_pair(title,icon,original,labels):
+        source=next((direct[label] for label in labels if label in direct),None)
+        if not source or source.action[0]!='step':return original
+        return [Key(title+sign,icon,'yellow',(*source.action[:3],delta,True),source.detail,source.active)
+                for sign,delta in ((' +',1),(' –',-1))]
+    head,dim=light_pair('Front','light',(head,dim),('Sein voor','Seinen'))
+    extra=d.get('_special',{})
     steam=p['kind']=='steam'
     wiper=kb('Wissers +','wiper','V')
+    slower=kb('Wissers –','wiper','SHIFT+V')
     horn=kb('Tyfoon','horn','SPACE','cyan')
     door_l=button('Links','doorL','Y','PassengerDoor_FL','green')
     door_r=button('Rechts','doorR','U','PassengerDoor_FR','green')
+    if p['short']=='SNG 3' and not demo:
+        def door(side):
+            values=[d.get('PassengerDoor_'+end+side) for end in 'FB']
+            opened=any(v is not None and v>.15 for v in values)
+            state='Open' if opened else 'Dicht' if None not in values else ''
+            left=side=='L'
+            return kb('Links' if left else 'Rechts','door'+side,'Y' if left else 'U','green',state,opened)
+        door_l,door_r=door('L'),door('R')
     if p['freight']:door_l=door_r=EMPTY
+    if 'Wipers' in extra and 'Wipers' in d:
+        steps=extra['Wipers']
+        labels=protection.wiper_labels(p['short'])
+        index=closest(d['Wipers'],steps)
+        wiper=Key('Wissers +','wiper','cyan',('step','Wipers',steps,1,True),
+                  labels[index] if labels and index<len(labels) else 'Stand '+str(1+index))
+        slower=Key('Wissers –','wiper','cyan',('step','Wipers',steps,-1,True),wiper.detail)
+    if 'HornHigh' in extra and 'HornHigh' in d:
+        horn=hold('Hoog' if 'HornLow' in extra else 'Tyfoon','horn','HornHigh',*extra['HornHigh'])
     if steam:cab=wiper=EMPTY
     if page=='rijden':
         forward=kb('Richting +','up','W','green')
         back=kb('Richting –','down','S','green')
         center=nav('Standen','levers','standen')
-        if demo:
+        if demo or ('Reverser' in extra and 'Reverser' in d):
             forward,center,back=[Key(label,icon,'green',('set','Reverser',v),'',v==d.get('Reverser'))
                                for label,icon,v in [('Vooruit','up',1),('Neutraal','minus',.5),('Achteruit','down',0)]]
         out[8:24]=[door_l,door_r,head,coach or dim,cab,wiper,horn,kb('Bel','bell','B') if steam else kb('Laag','horn','N'),
                    forward,center,back,nav('Beveiliging','warning','safety','orange'),sec[0],sec[2],sec[5],pause]
+        if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
         if p['freight']:out[8:10]=adj('Locrem','LocoBrake',']','[')
     if page=='licht':
-        out[8:24]=[head,dim,*duo('Achter','tail','CTRL+H','CTRL+SHIFT+H','TailLights'),
-                   cab,toggle('Meters','gauge','I','GaugeLights') if not steam else EMPTY,
-                   toggle('Bijlicht','beamL','J','DitchLights') if not steam else EMPTY,
-                   toggle('Treden','bulb','K','StepLights') if not steam else EMPTY,*lamps_row]
+        rear=light_pair('Achter','tail',duo('Achter','tail','CTRL+H','CTRL+SHIFT+H','TailLights'),('Sein achter',))
+        out[8:24]=[head,dim,*rear,cab,
+                   (direct.get('Meters') or toggle('Meters','gauge','I','GaugeLights')) if not steam else EMPTY,
+                   (direct.get('Bijlicht') or toggle('Bijlicht','beamL','J','DitchLights')) if not steam else EMPTY,
+                   (direct.get('Trap') or toggle('Treden','bulb','K','StepLights')) if not steam else EMPTY,*lamps_row]
     if page in ('opstart','techniek'):
         electric=p['kind'] in ('electric','emu','cab') and (p['region']!='US' or p['name'].startswith('NJT'))
         power=[*duo('Panto','pantograph','P','SHIFT+P','Pantograph'),*duo('HS','bolt','CTRL+P','CTRL+SHIFT+P','MCB')]
@@ -231,17 +335,35 @@ def build(page,p,d,status='Offline',level=65):
         elif page=='techniek':
             out[8:16]=[*adj('Locrem','LocoBrake',']','['),*adj('Dyn. rem','DynamicBrake','.',','),
                        *duo('Handrem','brake','\\','SHIFT+\\','hand'),sec[7],sec[6]]
+            if not p['dual']:
+                out[16:20]=[nav('Opstart','key','opstart'),nav('Meters','gauge','meters'),sec[0],sec[1]]
+        if 'MasterKey' in extra and 'MasterKey' in d and page=='opstart':
+            out[8]=Key('Sleutel','key','yellow',('step','MasterKey',(0,1),1,True),
+                       'In' if d['MasterKey'] else 'Uit',bool(d['MasterKey']))
         if demo:out[22]=Key('Rijklaar','play','yellow',('setup',),'Demo')
     if page in ('cabine','koppelen'):
-        out[8:24]=[wiper,kb('Wissers –','wiper','SHIFT+V') if not steam else EMPTY,cab,horn,
+        out[8:24]=[wiper,slower if not steam else EMPTY,cab,horn,
                    sec[6],sec[7],sec[5],pause,door_l,door_r,kb('Conducteur','bell','G'),
                    kb('Koppelen','link','CTRL+C'),kb('Losmaken','unlock','CTRL+SHIFT+C','orange'),
                    nav('Techniek','bolt','techniek'),nav('Meters','gauge','meters'),nav('Rijden','train','rijden')]
+        if page=='cabine':
+            out[19:21]=[nav('Koppelen','link','koppelen'),nav('Opstart','key','opstart')]
+            if p['short']=='SNG 3':out[18]=nav('Bestemming','map','pis','cyan')
+        else:
+            out[8:12]=[nav('Cabine','seat','cabine'),nav('Standen','levers','standen'),
+                       *adj('Locrem','LocoBrake',']','[')]
     if page=='standen':
+        routes=ranges(p,d)
         for offset,role,title,tone in [(8,'power','Tractie','green'),(16,'brake','Rem','orange')]:
-            if role in ranges(p,d):
-                for i in range(8):
-                    amount=i/7
+            if role=='power' and power_blocked(d):
+                out[offset:offset+8]=[Key('Tractie','levers','gray',(),'Geblokkeerd')]+[EMPTY]*7
+            elif role in routes:
+                # Only expose distinct notches and show their actual position.
+                last=len(routes[role][1])-1
+                slots=min(last,7)
+                out[offset:offset+8]=[EMPTY]*8
+                for i in range(slots+1):
+                    amount=round(i*last/slots)/last
                     cmd=axis_action(p,d,role,amount)
                     out[offset+i]=Key(title,'levers',tone,cmd,f'{amount:.0%}',bool(cmd and cmd[2]==d.get(cmd[1])))
             else:

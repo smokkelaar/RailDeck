@@ -1,0 +1,158 @@
+"""Directe InputValue-koppelingen. Controleer schrijfbaarheid in de actieve cabine."""
+
+if __package__:
+    from .profiles import identify
+else:
+    from profiles import identify
+
+
+_SWITCH = (0, 1)
+_INVERTED_SWITCH = (1, 0)
+_BUTTON = (1, 0)
+_ROCKER = (1, .5)
+
+
+def wiper_labels(train):
+    """Nederlandse wisserstanden in toetsvolgorde, per korte profielnaam."""
+    if train in ('ICE 3M', 'ICE T'):
+        return ('Uit', 'Parkeer', 'Interval', 'Aan')
+    if train in ('DB 766', '766 TTC'):
+        return ('Parkeer', 'Uit', 'Interval', 'Aan')
+    if train == 'BR 425':
+        return ('Uit', 'Parkeer', 'Aan', 'Interval')
+    if train == 'BR 111':
+        return ('Parkeer', 'Uit', 'Continu', 'Int. snel', 'Int. traag')
+    if train in ('BR 146.2', '146 TTC', 'BR 185.2', 'BR 185.5'):
+        return ('Uit', 'Interval', 'Aan')
+    if train in ('SNG 3', 'ÖBB 1116', 'ÖBB 4024', 'XC 220', 'ALP-45DP', 'ALP-46'):
+        return ('Uit', 'Interval', 'Langzaam', 'Snel')
+    if train in ('GWR 150/2', 'TfW 150/2', 'HSP46', 'NJT ML'):
+        return ('Uit', 'Langzaam', 'Snel')
+    if train in ('802 ×5', '802 ×9'):
+        return ('Uit', '5', '10', '25', '40', '60')
+    if train == '323 TTC':
+        return ('Uit', 'Interval 1', 'Interval 2', 'Langzaam', 'Snel')
+    if train == 'CTC-5':
+        return ('Uit', 'Int. lang', 'Int. kort', 'Langzaam', 'Snel')
+    if train == 'LU 1972':
+        return ('Parkeer', 'Aan')
+    return ()
+
+
+def for_cab(actor, cab):
+    """Geef per rol de node en standen in de volgorde van de bediening.
+
+    Schakelaars hebben (uit, aan), momentcontacten (ingedrukt, rust).
+    """
+    train = identify(actor)['short']
+    end = '_' + cab if cab in ('F', 'B') else ''
+    controls = {}
+
+    def switches(pzb, sifa, values=_SWITCH):
+        controls['PZBSwitch'] = (pzb, values)
+        controls['SifaSwitch'] = (sifa, values)
+
+    def pzb(suffix='', release=_ROCKER, override=_BUTTON):
+        controls['PZBAck'] = ('PZB_Acknowledge' + suffix, _ROCKER)
+        controls['PZBRelease'] = ('PZB_Release' + suffix, release)
+        if override:
+            controls['PZBOverride'] = ('PZB_Override' + suffix, override)
+
+    if train in ('ICE 3M', 'ICE T'):
+        switches('PZBIsolationSwitch', 'SifaIsolationSwitch')
+        pzb()
+        controls['Wipers'] = ('WiperControl', (0, .33, .66, 1))
+    elif train in ('BR 146.2', '146 TTC', 'BR 185.2', 'BR 185.5'):
+        # Dezelfde zekeringen op de 185 hebben een omgekeerde polariteit.
+        polarity = _INVERTED_SWITCH if train in ('BR 185.2', 'BR 185.5') else _SWITCH
+        switches('PZB_FuseControl', 'Sifa_FuseControl', polarity)
+        if end:
+            pzb(end)
+            controls['Wipers'] = ('WiperSwitch' + end, (0, .5, 1))
+    elif train in ('BR 143', 'BR 111'):
+        if train == 'BR 143':
+            switches('PZB_Switch', 'Sifa_Switch')
+            reset = 'SifaReset'
+        else:
+            switches('PZB_FuseControl', 'Sifa_FuseControl')
+            reset = 'SifaResetPedal'
+        if end:
+            pzb(end, override=_ROCKER)
+            controls['AlertAck'] = (reset + end, _BUTTON)
+            if train == 'BR 111':
+                controls['Wipers'] = ('WiperSwitch' + end + 'R', (0, .25, .5, .75, 1))
+    elif train in ('BR 294', 'BR 363'):
+        # Links/rechts is niet af te leiden uit voor/achter.
+        switches('PZB_Breaker', 'Fuse_Sifa')
+    elif train in ('DB 766', '766 TTC'):
+        switches('PZB_Fuse', 'Sifa_FuseControl')
+        pzb(release=_BUTTON)
+        controls['Wipers'] = ('Wipers', (0, .33, .66, 1))
+    elif train == 'BR 425':
+        switches('Isolate_PZB', 'Isolate_Sifa')
+        pzb()
+        controls['Wipers'] = ('WiperSetting', (0, .33, .66, 1))
+    elif train == 'BR 442':
+        name = str(actor).rstrip("'").rsplit('.', 1)[-1].rsplit('/', 1)[-1].upper()
+        plain = name.startswith('RVM_DLG_')
+        switch = '' if plain else ' (SimpleLever)'
+        lever = '' if plain else ' (IrregularLever)'
+        button = '' if plain else ' (Push Button)'
+        switches('PZBIsolationSwitch' + switch, 'SifaIsolationSwitch' + switch)
+        controls['PZBAck'] = ('PZBAcknowledge' + lever, _BUTTON)
+        controls['PZBRelease'] = ('PZBRelease' + lever, _BUTTON)
+        controls['PZBOverride'] = ('PZBOverride' + button, _BUTTON)
+    elif train == 'ÖBB 1116':
+        # PZB_Switch is inactief en de bevelknop is een tuimelschakelaar.
+        controls['PZBSwitch'] = ('PZBLockSwitch(Isolation)', _INVERTED_SWITCH)
+        controls['SifaSwitch'] = ('SifaSwitch', _SWITCH)
+        if end:
+            pzb(end, override=None)
+            controls['Wipers'] = ('Wiper' + end, (0, .33, .66, 1))
+    elif train == 'ÖBB 4024':
+        switches('PZBFuseControl', 'SifaFuseControl')
+        controls['PZBAck'] = ('PZBAcknowledge', _ROCKER)
+        controls['PZBRelease'] = ('PZBRelease', _ROCKER)
+        controls['PZBOverride'] = ('PZBOverride', _ROCKER)
+        controls['AlertAck'] = ('SifaPedal', _BUTTON)
+        # Bij deze drie typen ligt Uit tussen twee wisstanden.
+        controls['Wipers'] = ('WiperSwitch', (1/3, 0, 2/3, 1))
+    elif train == 'XC 220':
+        controls['AWSSwitch'] = ('AWS_Isolation', _INVERTED_SWITCH)
+        controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)
+        controls['Wipers'] = ('WindscreenWiper', (.333, 0, .666, 1))
+    elif train in ('GWR 150/2', 'TfW 150/2'):
+        controls['AWSAck'] = ('AWS_Reset_PushButton', _BUTTON)
+        dsd = 'DSD_Iso' if train == 'GWR 150/2' else 'DSD_Isolation_PushButton'
+        controls['DSDSwitch'] = (dsd, _SWITCH)
+        controls['Wipers'] = ('Wipers_IrregularLever', (.5, 1, 0))
+    elif train in ('802 ×5', '802 ×9'):
+        controls['AWSAck'] = ('AWS_Acknowledge(PushButton)', _BUTTON)
+        controls['AWSSwitch'] = ('AWSIsolation(SimpleLever)', _INVERTED_SWITCH)
+        controls['DSDSwitch'] = ('DSDIsolation(SimpleLever)', _INVERTED_SWITCH)
+        controls['Wipers'] = ('WindscreenWiperSpeed(IrregularLever)', (0, .2, .4, .6, .8, 1))
+    elif train == '323 TTC':
+        controls['AWSAck'] = ('AWS_Reset', _BUTTON)
+        controls['AWSSwitch'] = ('AWS_Isolation', _INVERTED_SWITCH)
+        controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)
+        controls['Wipers'] = ('WiperControl', (0, .25, .5, .75, 1))
+    elif train == '66 TTC' and end:
+        controls['AWSAck'] = (cab + '_AWS_Acknowledgement (Push Button)', _BUTTON)
+    elif train == 'LU 1972':
+        controls['Wipers'] = ('WindowWiperControl', (0, 1))
+    elif train in ('CTC-3', 'CTC-5', 'F40PH', 'Arrow III', 'AC4400', 'GP38-2',
+                   'SD40-2', 'SD40 TTC', 'Rotem', 'Palm Cloud', 'NJT ML'):
+        controls['AlertAck'] = ('AlerterReset', _BUTTON)
+        if train == 'CTC-5':
+            controls['Wipers'] = ('WindshieldWiperControl', (0, .25, .5, .75, 1))
+        elif train == 'NJT ML':
+            controls['Wipers'] = ('WiperRight', (0, .5, 1))
+    elif train == 'ALP-46' and end:
+        controls['AlertAck'] = ('AlerterAcknowledge' + end, _BUTTON)
+        controls['Wipers'] = ('WindshieldWiperRight' + end, (0, .333, .666, 1))
+    elif train == 'ALP-45DP':
+        controls['Wipers'] = ('WiperControlOperatorSide', (0, .333, .666, 1))
+    elif train == 'HSP46':
+        controls['Wipers'] = ('WiperSwitch', (0, .5, 1))
+
+    return controls

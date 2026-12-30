@@ -2,7 +2,7 @@
 import logging
 import time
 import threading
-from cab import build, fleet, TSC_MAP, normalized, axis_action, relative, ranges
+from cab import build, fleet, TSC_MAP, normalized, axis_action, relative, ranges, has_loco, power_blocked
 from profiles import CATALOG, UNKNOWN, BY_NAME
 from demo import Demo
 from tscx import normalize
@@ -10,6 +10,7 @@ from tscx import normalize
 class Desk:
     def __init__(self,auto=False):
         self.sim=self.ctrl=self.demo=None
+        self.practice_pis=None
         self.closing=[]
         self.alerts={}
         self.held={}
@@ -70,6 +71,11 @@ class Desk:
         self.demo=Demo(p)
         self.p=p
         self.d=self.demo.snapshot
+        self.practice_pis=None
+        if p['short']=='SNG 3':
+            from pis_demo import PracticePIS
+            self.practice_pis=PracticePIS()
+            self.d.update(self.practice_pis.snapshot())
         self.epoch=None
         self.last=time.monotonic()
         self.goto('menu')
@@ -82,6 +88,7 @@ class Desk:
         from controller import Control
         self.drop_inputs()
         self.demo=None
+        self.practice_pis=None
         self.p=UNKNOWN
         self.d={}
         self.epoch=None
@@ -94,7 +101,7 @@ class Desk:
         self.page=page
         self.alerts.clear()
         if self.sim:
-            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart')
+            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart','safety') or page.startswith('pis')
             if self.sim.detail_page:self.sim.changed(True)
 
     def keys(self):
@@ -103,6 +110,7 @@ class Desk:
 
     def execute(self,i,a):
         if not a:return
+        if a[0]=='key' and a[1] in ('[',']') and not has_loco(self.d):return
         if i<80 and len(a)>1 and a[1] in ('Throttle','TrainBrake','CombinedHandle','LocoBrake','A','D',"'",';','[',']'):
             # A stationary lever should pick up the new position before taking over.
             affected={'Throttle':('power',),'TrainBrake':('brake',),'LocoBrake':('loco',)}
@@ -112,7 +120,15 @@ class Desk:
         if a[0]=='emergency':
             for e in self.held.values():e[2]=float('inf')
             self.panel.disarm()
-        if self.demo:
+        if self.demo and a[0]=='pis':
+            if not self.practice_pis:return
+            msg=self.practice_pis.press(a[1])
+            self.d.update(self.practice_pis.snapshot())
+            if self.d['pis_edit']:
+                if a[1]=='edit':self.goto('pis_letters')
+            else:self.goto('pis')
+            self.notify(i,msg)
+        elif self.demo:
             self.notify(i,self.demo.press(i,a))
         elif self.ctrl and self.epoch and self.sim.snapshot.get('_id')==self.epoch:
             self.ctrl.queue(i,a,self.epoch)
@@ -157,9 +173,11 @@ class Desk:
             page,k=TSC_MAP[role]
             key=build(page,self.p,self.d)[k]
             if role in ('doors_l','doors_r') and self.p['freight']:return
+            if not key.action:
+                self.notify(-1,'Niet beschikbaar')
+                return
             self.pressed.add(role)
-            if not key.action:self.notify(-1,'Niet beschikbaar')
-            else:self.down(i,key.action,False)
+            self.down(i,key.action,False)
         else:
             self.pressed.discard(role)
             self.up(i)
@@ -237,11 +255,27 @@ class Physical:
         self.buttons=buttons
         absolute=normalized(desk.p,desk.d)
         linked=ranges(desk.p,desk.d)
+        loco_available=has_loco(desk.d)
+        inhibit=power_blocked(desk.d)
+        if inhibit:
+            self.target.pop('power',None)
+            self.levels.pop('power',None)
+            self.armed.discard('power')
+            desk.shadow.pop('power',None)
+        if not loco_available:
+            # Discard unexecuted steps, including steps still waiting for the
+            # worker. Start with a new baseline when the brake returns.
+            self.target.pop('loco',None)
+            self.levels.pop('loco',None)
+            self.armed.discard('loco')
+            desk.shadow.pop('loco',None)
         for role in self.previous_linked.symmetric_difference(linked):
             self.target.pop(role,None)
             self.armed.discard(role)
         for role,(key,low,high) in config.get('axes',{}).items():
             if key not in axes or role not in ('power','brake','loco'):continue
+            if role=='loco' and not loco_available:continue
+            if role=='power' and inhibit:continue
             value=normalize(axes[key],low,high)
             old=self.levels.get(role)
             if old is not None and abs(value-old)<.014 and value not in (0.,1.):continue

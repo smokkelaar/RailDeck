@@ -5,17 +5,33 @@ import http.client
 import json
 import logging
 import math
+import random
 import os
 from pathlib import Path
 import threading
 import time
 from urllib.parse import quote,unquote
 from profiles import identify, UNKNOWN
-from discover import discover, CAB_PATHS, cab_from_values, get_active_cab
+from discover import discover, CAB_PATHS, cab_from_values, get_active_cab, driver_cab, endpoint_writable, canonical_nodes
 import handles
 import lamps
+import protection
+import signals_cab
 
 ACTOR = 'CurrentDrivableActor'
+
+def api_path(path):
+    # TSW uses / between nodes but also accepts escaped / in a node's name.
+    return quote(path,safe='/.').replace('/ATB/ERTMS_CutOut.', '/ATB%2FERTMS_CutOut.')
+
+SNG={
+    'ATBFuse':('ATB/ERTMS_CutOut',(0,1)),
+    'MasterKey':('MasterKey',(0,1)),
+    'Reverser':('Reverser',(0,.5,1)),
+    'Wipers':('WiperSpeed',(0,.333,.666,1)),
+    'HornHigh':('HornHigh',(1,0)),
+    'HornLow':('HornLow',(1,0)),
+}
 BRAKE = (0,.2,.3,.4,.467,.534,.601,.668,.735,.8,1)
 POWER = tuple(i/11 for i in range(12))
 POWER_TEXT = '0 R S SZ1 SZ2 SZ3 P PZ1 PZ2 PZ3 PZ4 PZ5'.split()
@@ -106,7 +122,7 @@ class Sim:
         self.online=False
         self.status='Offline'
         self.stop=threading.Event()
-        self.query='?Subscription='+str(7000000+time.monotonic_ns()%900000)
+        self.query='?Subscription='+str(7000000+random.randrange(900000))
         self.details='?Subscription='+str(8000000+int(self.query.split('=')[1])%1000000)
         self.detail_at=0
         self.slow_sample=0
@@ -129,12 +145,17 @@ class Sim:
         self.profile=UNKNOWN
         self.nodes={}
         self.handles={}
+        self.special={}
         self.lamps={}
         self.fields=dict(FIELDS)
         self.fast,self.slow=FAST,SLOW
         self.paths=BY_PATH
         self.confirmed=set()
         self.pending_checks=[]
+        self.transient={}
+        self.springs=set()
+        self.cab_node=''
+        self.next_cab_check=0
         self.slow_sample=0
         self.detail_at=0
 
@@ -172,7 +193,7 @@ class Sim:
 
     def read(self,field,timeout=.55):
         path,k=self.fields.get(field,(ACTOR+'/'+self.nodes.get(field,field)+'.InputValue','InputValue'))
-        v=self.request('get/'+quote(path,safe='/.'),timeout=timeout)['Values']
+        v=self.request('get/'+api_path(path),timeout=timeout)['Values']
         if field=='speed':
             return decode([dict(NodeValid=True,Path=path,Values=v)]).get('speed')
         return v[k] if k else v
@@ -182,12 +203,14 @@ class Sim:
         self.wake.set()
 
     def set(self,name,value,prop='InputValue'):
-        if not self.identity or self.snapshot.get('_id')!=self.identity:
+        identity=self.identity
+        if not identity or self.snapshot.get('_id')!=identity:
             raise SimError("Geen actieve cabine")
         if not self.profile['icm']:
-            if name not in self.confirmed or prop!='InputValue':
+            allow_hold=prop=='Interacting' and name in self.springs
+            if name not in self.confirmed or not (allow_hold or prop=='InputValue'):
                 raise SimError("Schakelaar ontbreekt")
-            if value not in self.options(name):
+            if (value not in (0,1) if allow_hold else value not in self.options(name)):
                 raise SimError("Ongeldige stand")
         elif not 0<=value<=1:
             raise ValueError('ongeldige stand')
@@ -196,16 +219,24 @@ class Sim:
         route=(f'set/{ACTOR}/{name}.{prop}?Value={value:.7f}' if prop=='InputValue'
                else f'set/{ACTOR}/{name}.{prop}?Value={int(value)}')
         try:
-            self.request(route,'PATCH',.40)
-        except SimError as exc:
-            if str(exc) not in {'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
-                                'IncompleteRead','JSONDecodeError','TimeoutError'}:raise
-            # The simulator can apply a command and close the socket before its reply.
-            # Check its actual state before resending an absolute switch position.
-            if prop=='InputValue' and abs(self.read(logical,.28)-value)<.025:return
-            if self.profile['icm'] and self.valid() and self.read('vehicle',.28)==self.snapshot.get('vehicle'):
-                self.request(route,'PATCH',.36)
-            else:raise
+            for attempt in range(2):
+                try:
+                    self.request(route,'PATCH',.40)
+                    return
+                except SimError as exc:
+                    if str(exc) not in {'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
+                                        'IncompleteRead','JSONDecodeError','TimeoutError'}:raise
+                    # The simulator may apply even the retry and then drop the response.
+                    # Do not repeat a successful write or send it into a different cab.
+                    if not self.valid() or self.identity!=identity:raise
+                    time.sleep(.025)
+                    if prop=='InputValue':
+                        if abs(self.read(logical,.28)-value)<.025:return
+                    else:
+                        current=self.request('get/'+ACTOR+'/'+name+'.Interacting',timeout=.4)['Values']
+                        if current.get('Interacting')==bool(value):return
+                    if (attempt or self.read('vehicle',.28)!=identity[2] or self.read('class',.28)!=identity[1]
+                            or self.identity!=identity or not self.valid()):raise
         finally:
             # Request feedback only after the write. Events coalesce when
             # several lamps change at once, without an extra polling thread.
@@ -218,13 +249,20 @@ class Sim:
         with cf.ThreadPoolExecutor(4) as pool:
             list(pool.map(lambda p:self.set(*p),items))
 
+    def again(self,key,exc):
+        if str(exc) not in {'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
+                            'IncompleteRead','JSONDecodeError','TimeoutError'}:return False
+        self.transient[key]=self.transient.get(key,0)+1
+        return self.transient[key]<=2
+
     def register(self,names,query):
         def add(name):
             if self.stop.is_set(): return
-            path=quote(self.fields[name][0],safe='/.')
+            path=api_path(self.fields[name][0])
             try:self.request('subscription/'+path+query,'POST',.8)
             except SimError as exc:
-                if name in ('class','vehicle','speed') or 'timeout' in str(exc).lower():raise
+                if name in ('class','vehicle','speed'):raise
+                if self.again(name,exc):return
                 # Unsupported optional channels should not interrupt speed samples.
             self.registered.add(name)
         missing=[n for n in names if n not in self.registered]
@@ -253,6 +291,7 @@ class Sim:
         return bool(self.snapshot.get('_id')) and time.monotonic()-self.last<1.35
 
     def options(self,name):
+        if name in self.special:return self.special[name][1]
         if name in self.handles:return self.handles[name][1]
         if name in self.lamps:
             values=self.lamps[name][1]
@@ -265,29 +304,49 @@ class Sim:
         self.profile=p=identify(actor)
         side=''
         if not p['icm']:
-            side=get_active_cab(self.request,self.stop.is_set)
-            found=discover(self.request,self.stop.is_set,side) if p is not UNKNOWN else {}
+            if p['short'] in ('153 PRM','153 Lite'):
+                side,self.cab_node=driver_cab(self.request,self.stop.is_set,include_node=True)
+                if side not in ('L','S'):side,self.cab_node='',''
+            else:
+                side,self.cab_node=get_active_cab(self.request,self.stop.is_set,include_node=True)
+            self.next_cab_check=time.monotonic()+3
+            children=canonical_nodes(self.request,self.stop.is_set) if p is not UNKNOWN else {}
+            found=discover(self.request,self.stop.is_set,side,children=children)
             self.handles=handles.for_cab(actor,side) if p is not UNKNOWN else {}
             self.lamps=lamps.for_cab(actor,side) if p is not UNKNOWN else {}
+            if p['short']=='SNG 3':self.special=dict(SNG)
+            elif p is not UNKNOWN:
+                self.special={**protection.for_cab(actor,side),**signals_cab.for_cab(actor,side)}
+                if p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
+                    self.special['AWSAck']=(side+'_AWSAcknowledge_PushButton',(1,0))
             monitored=('Reverser','MasterKey','Wipers','CabLight','TrainLights',
                        'GaugeLights','InstrumentLights','Headlights','TailLights',
                        'Pantograph','MCB','DynamicBrake','LocoBrake','Sander')
             self.nodes={k:found[k] for k in monitored if k in found}
-            for k,(node,steps) in {**self.handles,**self.lamps}.items():
-                if any(c in node for c in '/.?#%') or not steps:continue
-                self.nodes[k]=node
+            if p['short']=='SNG 3':
+                for end in ('FL','BL','FR','BR'):
+                    self.nodes['PassengerDoor_'+end]='PassengerDoor_'+end
+            for k,(node,steps) in {**self.handles,**self.lamps,**self.special}.items():
+                if (any(c in node for c in '/.?#%') and node!='ATB/ERTMS_CutOut') or not steps:continue
+                self.nodes[k]=children.get(node.casefold(),node)
                 self.pending_checks.append(k)
             self.fields={k:FIELDS[k] for k in ('class','vehicle','speed','limit','lock',
                            'amps','volts','alerter','BP','MR','BrakeCylinder1','hand')}
             self.fields.update(cab=(CAB_PATHS[0],None),cab2=(CAB_PATHS[1],None))
+            if self.cab_node:self.fields['at_desk']=('DriverInput/'+self.cab_node+'.InputValue','InputValue')
             # Prefer the exact calibrated lever over a discovery alias.
             self.fields.update({k:(ACTOR+'/'+node+'.InputValue','InputValue')
                                 for k,node in self.nodes.items()})
             if p['region']=='NL':
-                self.fields.update({k:FIELDS[k] for k in ('atbspeed','atbhud','atbrun','atbstop')})
+                if p['short']=='SNG 3':
+                    from pis import FIELDS as display_fields
+                    self.fields.update(display_fields)
+                for k in ('atbspeed','atbhud','atbrun','atbstop','atbcut','atbcab','atbon','atb'):
+                    path,field=FIELDS[k]
+                    self.fields[k]=(path.replace('/ATB_ServiceV1.','/ATB_Service.'),field)
             self.paths={path:(k,field) for k,(path,field) in self.fields.items()}
             self.fields={k:t for k,t in self.fields.items() if self.paths[t[0]][0]==k}
-            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle'))
+            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle','at_desk','LocoBrake'))
             self.slow=tuple(k for k in self.fields if k not in self.fast)
         self.identity=(self.sequence,actor,vehicle,side)
         logging.info('Profiel %s, cabine %s',p['short'],side or '-')
@@ -298,10 +357,15 @@ class Sim:
         node=self.nodes[k]
         try:
             meta=self.request('list/'+ACTOR+'/'+quote(node,safe=''),timeout=.46)
-            if meta.get('NodeName',node)!=node:return
-            fields=[f for f in meta.get('Endpoints',[]) if f.get('Name')=='InputValue']
-            if len(fields)==1 and fields[0].get('Writable') is True:self.confirmed.add(k)
-        except (SimError,ValueError,TypeError,AttributeError):pass
+            if endpoint_writable(meta,node):
+                self.confirmed.add(k)
+                if ((k in self.lamps and len(self.lamps[k][1])==1)
+                        or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
+                                 'HornHigh','HornLow','Buzzer')) and endpoint_writable(meta,node,'Interacting'):
+                    self.springs.add(k)
+        except SimError as exc:
+            if self.again('check:'+k,exc):self.pending_checks.append(k)
+        except (ValueError,TypeError,AttributeError):pass
 
     def _poll(self):
         if not self.online:self.connect()
@@ -322,8 +386,26 @@ class Sim:
         data=self.refresh()
         seq,actor,vehicle,side=self.identity
         cab=cab_from_values(data.get('cab')) or cab_from_values(data.get('cab2'))
+        # A Class 153 has a large and a small driving desk, not a reliable
+        # front/back mapping. Use only its live DriverInput controls.
+        tfw=self.profile['short'] in ('153 PRM','153 Lite')
+        if tfw:cab=''
+        # A desk can be occupied with its key out. DriverInput only exposes
+        # that desk, while CurrentDrivableActor may expose both ends.
+        seat_lost=False
+        if self.cab_node:
+            seat_lost='at_desk' not in data
+        elif side and not cab:
+            seat_lost=True
+        elif not side and not cab and not self.profile['icm'] and time.monotonic()>=self.next_cab_check:
+            self.next_cab_check=time.monotonic()+5
+            if tfw:
+                found=driver_cab(self.request,self.stop.is_set)
+                if found in ('L','S'):cab=found
+            elif any(k.endswith(('_F','_B')) for k in self.nodes.values()) or not self.lamps:
+                cab=get_active_cab(self.request,self.stop.is_set)
         if (data.get('class')!=actor or data.get('vehicle')!=vehicle
-                or (cab and cab!=side) or (self.profile['icm'] and 'TrainBrake' not in data)):
+                or seat_lost or (cab and cab!=side) or (self.profile['icm'] and 'TrainBrake' not in data)):
             self.reset_cab()
             self.unsubscribe()
             self.status='Koppelen'
@@ -333,6 +415,7 @@ class Sim:
         data['_handles']={n:t[1] for n,t in self.handles.items() if n in self.confirmed and n in data}
         data['_lamps']={n:t[1] for n,t in self.lamps.items() if n in self.confirmed}
         data['_nodes']=self.nodes
+        data['_special']={k:t[1] for k,t in self.special.items() if k in self.confirmed}
         self.snapshot={**{k:self.snapshot[k] for k in self.slow if k in self.snapshot},**data}
         self.last=time.monotonic()
         self.frame+=1
@@ -346,6 +429,11 @@ class Sim:
                 self.dirty.clear()
                 started=time.monotonic()
                 extra=self.refresh(True)
+                # A dropped registration can still return a successful POST.
+                # Retry confirmed controls only, bounded even for dead nodes.
+                for field in self.slow:
+                    if field in self.confirmed and field not in extra:
+                        if self.again('feedback:'+field,'TimeoutError'):self.registered.discard(field)
                 self.snapshot={**extra,**data}
                 self.slow_sample=started
                 self.detail_at=time.monotonic()+(.55 if self.detail_page else 1.25)

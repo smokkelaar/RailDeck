@@ -23,7 +23,7 @@ De [treinlijst](TRAINS.md) vermeldt alle profielen, gegroepeerde varianten, hend
 
 - **Rijden** groepeert richting, deuren, verlichting en tyfoon. De onderste rij blijft op de bedieningspagina’s beschikbaar voor tractie, rem, bevestiging en noodrem.
 - **Licht** bevat extra schakelaars per cabine. Op de SNG kun je bijvoorbeeld de treinverlichting en leeslamp bedienen. Op de Koploper zijn ook de afzonderlijke seinlampen beschikbaar.
-- **Beveiliging** groepeert functies voor onder meer ATB, PZB en AWS. Bij de ICM schakelt **ATB aan** de zekering in. Controleer in de cabine of ATB ook actief wordt. Op andere profielen kan een veiligheidstoets een schakelaar omzetten.
+- **Beveiliging** groepeert functies voor onder meer ATB, PZB en AWS. Op de Koploper en de SNG vraagt **ATB aan** alleen om inschakelen. De knop geeft pas **Actief** aan als TSW de werking bevestigt. **ATB kwit** op de Koploper bedient het afzonderlijke bevestigingscontact. Bij andere treinen kan de beveiligingstoets een schakelaar omzetten.
 - **Standen** biedt snelle keuzes voor directe hendels. **Meters** toont onder meer snelheid, luchtdruk en de volgende beperking als de gegevens beschikbaar zijn.
 
 De demo gebruikt een fictieve lijn met snelheidswisselingen. De versnelling en remvertraging verschillen per voertuiggroep. De beveiliging is een vereenvoudigd oefenmodel. Camera- en HUD-toetsen tonen alleen feedback. Gebruik **Opnieuw** voor een verse rit.
@@ -36,6 +36,22 @@ RailDeck volgt de klasse, het voertuignummer en waar beschikbaar de actieve cabi
 
 De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDeck directe hendels en extra verlichting zodra de API de benodigde namen, schrijfbaarheid en waarden bevestigt. Per hendel is er een terugval op TSW-toetsen. **Via toets** betekent dat de bediening relatief werkt. De fysieke stand en de stand in het spel kunnen dan verschillen. Een gecombineerde hendel gebruikt dezelfde as voor tractie en remmen. Bij ontbrekende data kunnen meters leeg blijven.
 
+### In de cabine
+
+- **Koploper** — Houd bij stilstand in neutraal **Basis aan** één seconde vast. Schakel **ATB aan** in en controleer de indicatie. Gebruik bij een vergrendelde remhendel **Rempen**. Kies een rijrichting voordat je tractie geeft.
+- **SNG** — Kies **Opstart → Sleutel** en daarna **Beveiliging → ATB aan**. De deurknoppen volgen de terugmelding van de deuren aan elke kant. De gecombineerde hendel kan op de overgang naar de rem blijven steken. RailDeck controleert de stand en herhaalt de gevraagde beweging daar zo nodig één keer.
+- **Duitse treinen** — Waar beschikbaar bedienen **PZB** en **Sifa** de eigen schakelaars van de trein. De stand van een schakelaar is geen controle van de volledige beveiliging. Houd veercontacten als **Wachsam**, **Vrijgeven** en **Befehl** ingedrukt zolang dat nodig is.
+- **Wissers** — Gebruik **Cabine** voor stappen omhoog en omlaag. De parkeerstand staat op een eigen positie bij de ICE T, ICE 3M, BR 425, de 766 en de Londense metro.
+
+### SNG · bestemming kiezen
+
+1. Zet de trein stil. Open op de SNG het **linker scherm met Bestemming** in de vergrote schermweergave van TSW. Vanuit de normale zitplaats kom je er met **1** en driemaal **pijl links**. Klik op het scherm om het uit te vergroten. Gebruik zo nodig de rechtermuisknop voor de muiscursor.
+2. Kies **Menu → Bestemming** op het deck. Controleer zelf dat het juiste scherm voor je staat. TSW meldt dát een digitaal scherm actief is, maar geeft niet door welk scherm dat is.
+3. Kies het stel dat je wilt aanpassen en controleer de gele markering. Druk **Wijzigen → A – Z** en kies een beginletter. Via **Stations** selecteer je de overeenkomstige positie op het scherm van de trein. Tel van links naar rechts, zes per rij. Bij **Z** staat Zwolle op positie **2**. Controleer de nieuwe bestemming op de trein.
+4. Kies opnieuw het betreffende stel en druk **Herstellen** voor de automatische dienstbestemming. De knop **Bron** toont de gemelde handmatige of automatische stand van de huidige cabine.
+
+De stationsnaam is geen schrijfbaar API-veld. Elke schermtoets stuurt één gerichte muisklik in het actieve spelvenster. Houd de muis daarbij stil. De posities zijn afgestemd op het vergrote SNG-scherm bij twee gekoppelde stellen. Controleer de positie bij een andere samenstelling, schermverhouding of spelversie. Het deck voert geen zoekopdrachten zelfstandig uit. In de demo kun je met twee stellen en een oefenlijst werken zonder dat RailDeck muisinvoer verstuurt.
+
 De toetsbediening gaat uit van de standaardindeling. Controleer de remrichting bij stilstand in de TSW-toetsinstellingen. Voor aparte automatische remmen gebruikt de terugval apostrof voor meer en puntkomma voor minder rem. Pas zo nodig `relative()` in `cab.py` aan. Zie ook de [bedieningsgids van Dovetail](https://support.dovetailgames.com/hc/en-us/articles/36105734473234-Train-Sim-World-Controls-Guide).
 
 ## TSC-X
@@ -47,7 +63,7 @@ De virtuele TSC-X heeft drie hendels en elf knoppen. Probeer de twee virtuele pa
 3. Probeer eerst de demo. Na aansluiten en bij een treinwissel neemt RailDeck de eerste asstanden als uitgangspunt. Breng een absolute hendel eerst naar de stand die je op het scherm ziet. Beweeg hem daarna om over te nemen.
 4. Schakel dubbele toewijzingen in andere controllerprogramma’s uit. Laat één toepassing per hendel de opdrachten naar het spel sturen.
 
-De toewijzing is lokaal en gedeeld. RailDeck vertaalt die naar de gekozen trein. De derde as bedient in de demo de locrem. In Auto gebeurt dat met relatieve toetsen en is het effect afhankelijk van de loc. Documentatie van de fabrikant staat bij [Sim Workshop](https://www.simworkshop.net/products/tsc-x-train-simulator-controller).
+De toewijzing is lokaal en gedeeld. RailDeck vertaalt die naar de gekozen trein. De derde as bedient de locrem. In Auto moet TSW een afzonderlijke locrem met een geldige stand melden. Een aantal Amerikaanse locomotieven heeft een directe koppeling. Bij de overige locomotieven werkt de as met relatieve toetsen. Op een gedeelde tractiehendel van de AC4400, ALP-45DP, NJT Multi-Level en Tri-Rail moet de dynamische rem eerst naar de neutrale stand voordat RailDeck tractie overneemt. Documentatie van de fabrikant staat bij [Sim Workshop](https://www.simworkshop.net/products/tsc-x-train-simulator-controller).
 
 ## Stream Deck XL
 
@@ -69,6 +85,8 @@ py -3.12 -m venv .venv
 | `profiles.py`, `inventory.json` | Profielnamen en exacte cabineklassen |
 | `cab.py`, `layout.py`, `keyart.py` | Knopindeling, Koploper en afbeeldingen |
 | `handles.py`, `lamps.py`, `discover.py` | Hendelstanden, lichtschakelaars en API-detectie |
+| `protection.py`, `signals_cab.py` | Beveiliging, wissers, tyfoons en zoemers |
+| `pis.py`, `pis_demo.py` | SNG-bestemmingsscherm en oefenlijst |
 | `simulator.py`, `controller.py`, `windows_io.py` | Aanmelding bij TSW, terugkoppeling en invoer |
 | `desk.py`, `demo.py` | Gedeelde bediening en offline oefenrit |
 | `tscx.py`, `calibration.py`, `device.py` | Fysieke controllers |

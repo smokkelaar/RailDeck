@@ -1,15 +1,16 @@
 """Offline end-to-end checks for simulator polling, cab changes and commands."""
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, unquote
 
-if __package__:
-    from . import discover, handles, lamps, profiles
-    with patch.dict(sys.modules, discover=discover, handles=handles, lamps=lamps, profiles=profiles):
-        from . import simulator as sim
-else:
+# The app uses sibling imports. Support running tests from the project root too.
+with patch.object(sys, "path", [str(Path(__file__).resolve().parent), *sys.path]):
     import simulator as sim
+    import handles, lamps
+    from profiles import CATALOG
+    from cab import PAGES, build
 
 
 ICM = "RVM_ZGN_NS_ICMm3_mBfk_C"
@@ -26,6 +27,8 @@ class FakeTSW:
         self.patches = []
         self.readonly = set()
         self.offline = False
+        self.driver_only = False
+        self.tfw_side = ''
         self.load(None, None)
 
     def load(self, actor, vehicle, cab=""):
@@ -55,7 +58,16 @@ class FakeTSW:
         if path == ROOT + ".Function.IS_GetActiveCab":
             return {"bFront": False, "bBack": False}
         if path == ROOT + ".Function.GetActiveCab":
+            if self.driver_only:
+                return None
             return {"bFront": self.cab == "F", "bBack": self.cab == "B"}
+        if path.startswith("DriverInput/") and path.endswith(".InputValue"):
+            node = path[len("DriverInput/"):-len(".InputValue")]
+            if self.tfw_side and node.startswith(self.tfw_side+'_') and node in self.positions:
+                return {"InputValue": self.positions[node]}
+            if node.endswith("_" + self.cab) and node in self.positions:
+                return {"InputValue": self.positions[node]}
+            return None
         if path.startswith(ROOT + "/") and path.endswith(".InputValue"):
             node = path[len(ROOT)+1:-len(".InputValue")]
             if node in self.positions:
@@ -78,7 +90,11 @@ class FakeTSW:
             if values is None:
                 raise sim.SimError("not found")
             return {"Result": "Success", "Values": values}
-        if verb == "GET" and path in ("list/" + ROOT, "list/DriverInput"):
+        if verb == "GET" and path == "list/DriverInput":
+            if self.tfw_side:
+                return {"Nodes":[{"Name":node} for node in self.positions if node.startswith(self.tfw_side+'_')]}
+            return {"Nodes": [{"Name": node} for node in self.positions if node.endswith("_" + self.cab)]}
+        if verb == "GET" and path == "list/" + ROOT:
             return {"Nodes": [{"Name": node} for node in self.positions]}
         if verb == "GET" and path.startswith("list/" + ROOT + "/"):
             node = path.split("/", 2)[2]
@@ -141,9 +157,6 @@ class SwitchTests(unittest.TestCase):
         self.assertFalse(self.api.subscriptions)
 
     def test_entire_catalog_both_cab_ends(self):
-        import handles, lamps
-        from profiles import CATALOG
-        from cab import PAGES, build
         for profile in CATALOG:
             for actor in profile['aliases']:
                 for side in ('F','B'):
@@ -200,6 +213,19 @@ class SwitchTests(unittest.TestCase):
         with self.assertRaises(sim.SimError):
             self.client.set("Cabine", 0.)
 
+    def test_driver_input_resolves_double_ended_loco(self):
+        # Both explicit cab reports are unusable. Only the current desk's
+        # controls exist under DriverInput, with a genuine zero throttle.
+        self.api.driver_only = True
+        self.api.load(BR146, "both-ends", "B")
+        back = self.ready()
+        self.assertIn(("GET", "list/DriverInput"), self.api.calls)
+        self.assertEqual(back["_nodes"]["Throttle"], "Throttle_B")
+        self.assertEqual(back["_nodes"]["Wipers"], "WiperSwitch_B")
+        self.assertEqual(back["Throttle"], 0.)
+        self.client.set("Cabine", .5)
+        self.assertEqual(self.api.patches, [("CabLights_B", .5)])
+
     def test_signed_combined_and_quoted_node(self):
         self.api.load(TALENT, "three")
         data = self.ready()
@@ -213,16 +239,62 @@ class SwitchTests(unittest.TestCase):
         with self.assertRaises(sim.SimError):
             self.client.set("CombinedHandle", -1.)
 
+    def test_tfw_large_and_small_cabs_ignore_ambiguous_front_back(self):
+        self.api.load('RVM_TFW_Class153_PRM_C','153A','F')
+        for side in ('L','S'):
+            for name in ('Throttle_IrregularLever','TrainBrake_IrregularLever','AWSAcknowledge_PushButton'):
+                self.api.positions[side+'_'+name]=0.
+        self.assertFalse(self.ready()['_handles'])
+        self.api.tfw_side='S'
+        self.client.next_cab_check=0
+        self.assert_reset()
+        self.assertEqual(self.ready()['_nodes']['Throttle'],'S_Throttle_IrregularLever')
+        self.client.set('Throttle',.1429)
+        self.api.tfw_side='L'
+        self.assert_reset()
+        self.assertEqual(self.ready()['_nodes']['TrainBrake'],'L_TrainBrake_IrregularLever')
+        self.client.set('TrainBrake',.5)
+        self.assertEqual(self.api.patches,[('S_Throttle_IrregularLever',.1429),('L_TrainBrake_IrregularLever',.5)])
+
     def test_readonly_and_unavailable(self):
         self.api.load(BR146, "four", "F")
-        self.api.readonly.update(("Throttle_F", "CabLights_F"))
+        self.api.readonly.update(("Throttle_F", "CabLights_F", "WiperSwitch_F"))
         data = self.ready()
         self.assertNotIn("Throttle", data["_handles"])
         self.assertNotIn("Cabine", data["_lamps"])
+        self.assertNotIn("Wipers", data["_special"])
         for key in ("Throttle", "Cabine", "Bureau", "Wipers"):
             with self.assertRaises(sim.SimError):
                 self.client.set(key, 1.)
         self.assertEqual(self.api.patches, [])
+
+    def test_patch_reply_lost_before_and_after_write(self):
+        self.api.load(BR146, "four", "F")
+        self.ready()
+        attempts=[]
+        def disconnected(route, verb, timeout):
+            if verb == 'PATCH':
+                attempts.append(route)
+                if len(attempts)==2:self.api(route,verb,timeout)
+                raise sim.SimError('ConnectionAbortedError')
+            return self.api(route,verb,timeout)
+        self.client._request=disconnected
+        self.client.set("Cabine", .5)
+        self.assertEqual(len(attempts),2)
+        self.assertEqual(self.api.patches,[("CabLights_F",.5)])
+
+    def test_no_retry_after_cab_change(self):
+        self.api.load(BR146,"four","F")
+        self.ready()
+        def change(route,verb,timeout):
+            if verb=='PATCH':
+                self.api.load(BR146,"five","F")
+                raise sim.SimError('ConnectionAbortedError')
+            return self.api(route,verb,timeout)
+        self.client._request=change
+        with self.assertRaises(sim.SimError):
+            self.client.set("Cabine",.5)
+        self.assertEqual(self.api.patches,[])
 
     def test_same_class_different_vehicle_then_unknown(self):
         self.api.load(BR146, "first", "F")
