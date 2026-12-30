@@ -302,6 +302,11 @@ class Sim:
 
     def options(self,name):
         if name in self.special:return self.special[name][1]
+        if name=='TrainBrake' and name in self.handles:
+            if self.profile['short'] in handles.LAP_BRAKES:return self.handles[name][1]+(.8,)
+            return self.handles[name][1]+handles.VALVE_STOPS.get(self.profile['short'],())
+        if name=='CombinedHandle' and name in self.handles and self.profile['short']=='LU 1972':
+            return handles.TUBE_BRAKES[:-1]+self.handles[name][1]
         if name in self.handles:return self.handles[name][1]
         if name in self.lamps:
             values=self.lamps[name][1]

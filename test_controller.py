@@ -6,6 +6,88 @@ from controller import Control
 
 
 class CabCommands(unittest.TestCase):
+    def test_arrow_iii_keeps_the_selected_direction(self):
+        from cab import axis_action
+        from profiles import CATALOG
+        import handles
+        p=next(x for x in CATALOG if x['short']=='Arrow III')
+        self.sim.profile=p
+        d=self.sim.snapshot
+        d.update(_profile=p,ArrowPlug=1,ArrowHandle=0,
+                 _special={k:v[1] for k,v in handles.direction_controls(p['short'],'').items()})
+        self.assertFalse(axis_action(p,d,'power',1))
+        for sign in (-1,1):
+            d['ArrowHandle']=.2*sign
+            self.assertEqual(axis_action(p,d,'power',1),('set','ArrowHandle',sign))
+            self.assertEqual(axis_action(p,d,'power',0),('set','ArrowHandle',.2*sign))
+        self.sim.read.side_effect=[.2,1,-.2,1,-.2,1,0.,1]
+        self.ctrl.perform(25,('set','ArrowHandle',-.8),42)
+        self.ctrl.perform(16,('arrow','ArrowHandle',.2),42)
+        self.sim.set.assert_not_called()
+        self.ctrl.perform(17,('arrow','ArrowHandle',0),42)
+        self.ctrl.perform(16,('arrow','ArrowHandle',.2),42)
+        self.assertEqual(self.sim.set.call_args_list,[call('ArrowHandle',0),call('ArrowHandle',.2)])
+
+    def test_ctc_brake_moves_through_suppression_at_rest(self):
+        self.sim.profile={'short':'CTC-5','icm':False}
+        self.sim.snapshot.update(TrainBrake=.85,_handles={'TrainBrake':(0,.65)})
+        self.sim.read.side_effect=[.7,0.,.65]
+        self.ctrl.position(16,'TrainBrake',.65,42)
+        self.assertEqual(self.sim.set.call_args_list,[call('TrainBrake',.65)]*2)
+        self.notice.assert_not_called()
+        self.sim.read.side_effect=[.85]
+        self.sim.set.reset_mock()
+        self.ctrl.position(16,'TrainBrake',.65,42)
+        self.sim.set.assert_called_once_with('TrainBrake',.65)
+        self.notice.assert_called_once_with(16,'Controleer')
+
+    def test_ctc_key_out_to_neutral_only(self):
+        stops=(0,.333,.667,1)
+        self.sim.profile={'short':'CTC-3','icm':False}
+        self.sim.snapshot.update(Reverser=1,_special={'Reverser':stops})
+        self.sim.read.side_effect=[.667,0.,0.,.333]
+        self.ctrl.position(17,'Reverser',.333,42)
+        self.assertEqual(self.sim.set.call_args_list,[call('Reverser',.333)]*2)
+        self.notice.assert_not_called()
+        self.sim.read.side_effect=[.667,1.]
+        self.sim.set.reset_mock()
+        self.ctrl.position(17,'Reverser',.333,42)
+        self.sim.set.assert_called_once_with('Reverser',.333)
+        self.sim.snapshot.update(Reverser=.667)
+        self.sim.read.reset_mock()
+        self.ctrl.position(17,'Reverser',.333,42)
+        self.sim.read.assert_not_called()
+
+    def test_handle_off_is_not_full_service(self):
+        from profiles import CATALOG
+        import handles
+        from cab import build,axis_action
+        for p in CATALOG:
+            if p['short'] not in handles.VALVE_STOPS:continue
+            with self.subTest(p=p['short']):
+                self.sim.profile=p
+                actor=p['aliases'][0]
+                steps=handles.for_cab(actor,'F')['TrainBrake'][1]
+                sup,off=handles.VALVE_STOPS[p['short']]
+                d=self.sim.snapshot
+                d.update(_profile=p,TrainBrake=off,_handles={'TrainBrake':steps},speed=0.)
+                d['class']=actor
+                self.assertFalse(axis_action(p,d,'brake',0))
+                keys=build('opstart',p,d)
+                self.assertEqual(keys[16].action,('set','TrainBrake',steps[-1]))
+                self.assertTrue(keys[18].active)
+                self.assertFalse(keys[17].active)
+                self.assertEqual(build('rijden',p,d)[27].action,keys[16].action)
+                self.sim.set.reset_mock()
+                d['speed']=1.
+                self.ctrl.perform(17,keys[17].action,42)
+                self.sim.set.assert_not_called()
+                d['speed']=0.
+                self.ctrl.perform(17,keys[17].action,42)
+                self.sim.set.assert_called_once_with('TrainBrake',sup)
+                d['TrainBrake']=steps[-1]
+                self.assertEqual(axis_action(p,d,'brake',1),('set','TrainBrake',steps[-1]))
+
     def test_voyager_key_and_keyboard_direction(self):
         from profiles import CATALOG
         from handles import direction_controls

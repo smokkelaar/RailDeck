@@ -48,7 +48,21 @@ _talent = (-.95, -.85, -.75, -.65, -.55, -.45, -.35, -.2,
 _bind("DLG_DB_BR442_T1 DLG_DB_BR442_T2", combined=("ThrottleAndBrake", _talent))
 _bind("DRA_DB_BR442_T1 DRA_DB_BR442_T2 KAH_DB_BR442_T1 KAH_DB_BR442_T2",
       combined=("ThrottleAndBrake (Irregular Lever)", _talent))
-# Normal EP range only. Avoid the separate lap / pneumatic application positions.
+# Keep shutdown, emergency, pneumatic service and lap off the physical axes.
+TUBE_BRAKES=(-1.,-.7777,-.6666,-.5555,-.4444)
+TUBE_SWITCHES={
+    'TubeKey':('ControlSwitchKey',(0,1)),
+    'TubeControl':('ControlSwitch',(0,1)),
+    'TubeDirKey':('DirectionSelectorKey',(0,1)),
+    'TubeDirection':('DirectionSelectorSwitch',(-.3333,0,.3333,.66,1)),
+    'TubeDeadman':('DeadmansHandleButton',(0,1)),
+}
+
+
+def tube_parked(p,d):
+    return p.get('short')=='LU 1972' and d.get('TubeBrake' if d.get('demo') else 'CombinedHandle',0)<-.46
+
+
 _bind("BKR_LUL_72Stock_DM_Mk2_32 BKR_LUL_72Stock_DM_Mk2_35",
       combined=("TractionBrakeController", tuple(i * .1111 for i in range(-4, 4))))
 
@@ -85,6 +99,13 @@ _bind("TTC_8F_Engine", power=("Regulator", _steps(10)), brake=("VacuumBrake", _s
 _diesel = ("Throttle", _steps(8))
 _master = ("MasterController", _steps(8))
 _service = (0., .125, .23, .3, .38, .46, .53, .59, .65)
+# Discrete brake-valve detents beyond full service, never on a controller axis.
+# Some consists spawn between detents. Retain the actual rest value for readback.
+VALVE_STOPS={
+    'HSP46':(.8,.9), 'CTC-3':(.7,.85), 'CTC-5':(.7,.85), 'F40PH':(.7,.85),
+    'Arrow III':(.7,.85), 'AC4400':(.7,.8), 'GP38-2':(.7,.9), 'SD40-2':(.7,.9),
+    'Rotem':(.55,.9), 'Palm Cloud':(.55,.9), 'SD40 TTC':(.7,.8),
+}
 _bind("BPE_MBTA_SingleDeck_V2_CabCar BOW_MBTA_SingleDeck_CabCar",
       power=_diesel, brake=("AutomaticBrake_26C", _service))
 _bind("BPE_MBTA_DoubleDeckCars_CabCar BOW_MBTA_DoubleDeckCars_CabCar",
@@ -101,10 +122,15 @@ _bind("AC4400CW_RVM AC4400CW_YN2",
       brake=("AutomaticBrake", (0., .2, .25, .3, .35, .4, .45, .5, .55, .6)))
 _bind("MRT_NJT_ArrowIII_B_Car MRT_NJT_ArrowIII_CabCarBase",
       brake=("AutomaticBrake_26C", _service))
+LAP_BRAKES={'ALP-46','ALP-45DP','NJT ML'}
+_bind("MRT_NJT_ALP45DP TTC_NJT_BiLevels_CabCar",
+      brake=("AutomaticBrake",(0,.2,.4,.6)))
+_bind("MRT_NJT_ALP-46",brake=("AutomaticBrake_{cab}",(0,.2,.4,.6)))
 
 # These throttles also have a dynamic brake area. Never use that area as
 # the service brake. Keep power blocked until the handle is in its power range.
 SHARED_POWER = {
+    'RVM_MRT_NJT_ALP-46_C':('PowerHandle_{cab}',(.515,.555,.61,.665,.72,.775,.83,.885,.94,.995,1.)),
     'AC4400CW_RVM_C': ('ThrottleAndBrake',tuple(i/10 for i in range(2,11))),
     'RVM_AC4400CW_YN2_C': ('ThrottleAndBrake',tuple(i/10 for i in range(2,11))),
     'RVM_MPB_TR_RotemCars_CabCar_C': _master,
@@ -122,7 +148,8 @@ def guarded_power(actor):
 
 def in_power_range(control,value):
     steps=control[1]
-    return type(value) in (float,int) and steps[0]-.001<=value<=steps[-1]+.001
+    tolerance=.006 if control[0]=='PowerHandle_{cab}' else .001
+    return type(value) in (float,int) and steps[0]-tolerance<=value<=steps[-1]+.001
 
 
 def _independent(actors,values,node='IndependentBrake'):
@@ -166,6 +193,10 @@ def direction_controls(train, cab):
         if key:controls['MasterKey']=(key,(0,1))
         return controls
 
+    if train=='LU 1972':return dict(TUBE_SWITCHES)
+    if train=='Arrow III':
+        return {'ArrowPlug':('ControlPlug',(0,1)),
+                'ArrowHandle':('Throttle',tuple(n/5 for n in range(-5,6)))}
     if train in ('ÖBB 1116','BR 146.2','BR 185.2','BR 185.5','146 TTC') and cab in ('F','B'):
         return pair('Reverser_'+cab,'ReverserHandle_'+cab,(0,.66,1,.33))
     if train in ('DB 766','766 TTC'):
@@ -193,6 +224,8 @@ def direction_controls(train, cab):
         return pair('Reverser','ReverserHandle',(-1,0,1))
     if train=='AC4400':
         return pair('Reverser',None,(-1,0,1))
+    if train=='ALP-46' and cab in ('F','B'):
+        return pair('Reverser_'+cab,'ReverserHandle_'+cab,(.333,.666,1,0))
     if train in ('ALP-45DP','NJT ML'):
         return pair('Reverser','ReverserHandle',(.33,.66,1,0))
     return {}

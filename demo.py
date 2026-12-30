@@ -13,7 +13,8 @@ _ICM_BRAKE = (.3, .4, .467, .534, .601, .668, .735, .8)
 _SERVICE = tuple(n / 8 for n in range(8))
 _PARKED = {'Reverser', 'MasterKey', 'MainModeSelector', 'CabDoorExt',
            'PassengerDoorsSelector', 'ATBFuse', 'UncoupleValve', 'UncouplePedal',
-           'BrakeKey', 'HandbrakeController'}
+           'BrakeKey', 'HandbrakeController','TubeKey','TubeControl','TubeDirKey',
+           'TubeDirection','TubeDeadman'}
 _CONTROLS = """CabLight CabLightDoor TrainHeating Wipers WiperIntervalTime
 IndicatorBrightness PantographSelector PantographCompressor Lijnstoom
 BlindLeft BlindFront BlindRight BlindTop CabDoorInt CabDoorExt SecondmanSeat
@@ -74,6 +75,9 @@ class Demo:
                  HornHigh=0., HornLow=0., BrakeKey=0., ATBRelease=0.)
         for side in ('FL', 'FR', 'BL', 'BR'):
             d['PassengerDoor_' + side] = 0.
+        if self.profile.get('short')=='LU 1972':
+            d.update(TubeKey=1.,TubeControl=1.,TubeDirKey=1.,TubeDeadman=1.,
+                     TubeDirection=.3333,TubeBrake=0.)
         self._lights('front')
 
     def _lights(self, mode):
@@ -106,6 +110,10 @@ class Demo:
         powered = not self.electric or min(d['Pantograph'], d['MCB']) > .5
         supply = powered and d['TrainVoltageSupply'] > .5
         cab = d['MasterKey'] > .5 and d['MainModeSelector'] < .1
+        if 'TubeKey' in d:
+            cab=cab and all(d[n]>.5 for n in ('TubeKey','TubeControl','TubeDirKey','TubeDeadman'))
+            if d['TrainBrake']>=.98:d['TubeBrake']=-.7777
+            elif d['TubeBrake']>=-.46:d['TubeBrake']=-.4444*d['TrainBrake']/self.brakes[-1]
         d['lit'] = supply and d['TrainLights'] > .5
         d['doors'] = any(d['PassengerDoor_'+k] > .15 for k in ('FL','FR','BL','BR'))
         d['lock'] = bool(d['doors'] or d['CabDoorExt'] or d['hand'] > .01
@@ -211,10 +219,14 @@ class Demo:
         if name in _PARKED and abs(d['speed']) > .02:
             return 'Sta stil'
         if name == 'TrainBrake':
+            if d.get('TubeBrake',0)<-.46 and value<.98:
+                if d['TubeBrake']!=-.7777:return 'Opstart'
+                if abs(d['speed'])>.02:return 'Sta stil'
             if d['pin']:
                 return 'Rempen'
             if d['atbstop'] and value < self.brakes[-1]:
                 return 'ATB vrij' if self.icm else 'Ontgrendel'
+            if d.get('TubeBrake')==-.7777 and value<.98:d['TubeBrake']=0.
             self._cancel_fill()
             if value >= .98:
                 self._emergency()
@@ -229,8 +241,10 @@ class Demo:
             if d['TrainBrake'] > self.brakes[0] or d['BrakeCylinder1'] > .1:return 'Rem vast'
             if not d['atbcab']:return 'Sleutel'
             return 'Geen stroom'
-        if name == 'Reverser' and d['Throttle'] > 0:
+        if name in ('Reverser','TubeDirection') and d['Throttle'] > 0:
             return 'Eerst nul'
+        if name=='TubeDirection':
+            d['Reverser']={-.3333:0., .3333:1., .66:1.}.get(value,.5)
         d[name] = value
         if name == 'Headlights':
             self._lights('front' if value > .75 else 'top' if value > .1 else 'donker')
@@ -342,6 +356,11 @@ class Demo:
         elif op == 'enable_atb':result = self._safety('on')
         elif op == 'safety':result = self._safety(args[0])
         elif op == 'brake_release':result = self._set('TrainBrake',self.brakes[0])
+        elif op == 'tube_brake' and 'TubeBrake' in d:
+            if abs(d['speed'])>.02:return 'Sta stil'
+            if args[1]!=-1 and not d['TubeDeadman']:return 'Dodeman'
+            d.update(TubeBrake=args[1],TrainBrake=self.brakes[-1],Throttle=0.)
+            if args[1]==-.7777:self._emergency()
         elif op == 'emergency':self._emergency()
         elif op == 'setup':
             if abs(d['speed']) > .02:return 'Sta stil'

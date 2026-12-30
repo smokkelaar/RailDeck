@@ -112,7 +112,7 @@ class Desk:
     def execute(self,i,a):
         if not a:return
         if a[0]=='key' and a[1] in ('[',']') and not has_loco(self.d):return
-        if i<80 and len(a)>1 and a[1] in ('Throttle','TrainBrake','CombinedHandle','LocoBrake','A','D',"'",';','[',']'):
+        if i<80 and len(a)>1 and a[1] in ('Throttle','TrainBrake','CombinedHandle','LocoBrake','ArrowHandle','A','D',"'",';','[',']'):
             # A stationary lever should pick up the new position before taking over.
             affected={'Throttle':('power',),'TrainBrake':('brake',),'LocoBrake':('loco',)}
             for role in affected.get(a[1],('power','brake','loco')):

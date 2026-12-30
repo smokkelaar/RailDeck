@@ -26,6 +26,7 @@ def confirmed(client, p, actor, side):
         bindings = {**handles.for_cab(actor, side), **lamps.for_cab(actor, side), **special}
         for role, (node, values) in bindings.items():
             api.positions[node] = (handles.neutral(actor) if role == 'CombinedHandle' else
+                                   .2 if role=='ArrowHandle' else
                                    values[-1] if role in special and not role.endswith('Switch') else
                                    lamps.rest(node) if len(values) == 1 else values[0])
     client._request = api

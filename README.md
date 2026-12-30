@@ -2,11 +2,11 @@
 
 Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
 
-**[Download RailDeck 0.1.1 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1.1/RailDeck-0.1.1-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1.1) · [First release 0.1](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
+**[Download RailDeck 0.1.2 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1.2/RailDeck-0.1.2-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1.2) · [First release 0.1](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
 
 **English** · Run the installer on 64-bit Windows 10 or 11. No separate Python installation is needed. Open **RailDeck Demo** from Start to practise or **RailDeck Auto** for live play. Use **Language** in the window or **Menu → Deck → Language** on the XL. The TSC-X needs one-time calibration. [Train list](TRAINS.md) · [Hardware setup](#tsc-x)
 
-Nederlands · English · Deutsch · Français · Español · 简体中文 · 日本語
+[English quick start](QUICKSTART.md) · Nederlands · English · Deutsch · Français · Español · 简体中文 · 日本語
 
 ![Virtueel Stream Deck en TSC-X met een oefenrit in de Koploper](preview.png)
 
@@ -55,6 +55,10 @@ De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDec
 - **Rijrichting** — Bij onder meer de Class 150, 153 en 802 is uit een aparte stand naast neutraal. Zet de tractie op nul en kies de rijrichting bij stilstand. Waar TSW de standen doorgeeft, zie je de actieve keuze op het deck. Met **Richting +** en **Richting –** ga je per stap door de standen van het spel. Bij de Class 220 bleef de rijrichting in de proef op uit staan. Controleer bij die trein de sleutel en de rijrichting in de cabine.
 - **Duitse treinen** — Waar beschikbaar bedienen **PZB** en **Sifa** de eigen schakelaars van de trein. De stand van een schakelaar is geen controle van de volledige beveiliging. Houd veercontacten als **Wachsam**, **Vrijgeven** en **Befehl** ingedrukt zolang dat nodig is.
 - **Wissers** — Gebruik **Cabine** voor stappen omhoog en omlaag. De parkeerstand staat op een eigen positie bij de ICE T, ICE 3M, BR 425, de 766 en de Londense metro.
+- **Londense metro uit 1972** — Open **Opstart**. Zet bij stilstand de stuursleutel, stuurstroom en rijsleutel aan. Kies **Inter** en activeer de dodemansknop. Vanuit **Afsluiten** bereik je via **Noodstand → Dienstrem → EP max** het gewone rembereik. Controleer elke stand in de cabine. Bij de speciale remstanden blijft de fysieke as buiten gebruik. De rode **Noodrem** rechtsonder blijft altijd bereikbaar.
+- **Amerikaanse remhendels** — Bij een ondersteunde automatische rem toont **Opstart** de standen **Dienstrem**, **Suppression** en **Handle off** apart. De fysieke remas gebruikt alleen het normale rembereik. Kies bij stilstand eerst **Dienstrem** als de hendel in Handle off staat.
+- **NJT ALP-46, ALP-45DP en Multi-Level** — De remas kiest een klepstand. Van laag naar hoog zijn dat lossen, vasthouden, lap en dienstrem. De druk hangt af van de tijd in de gekozen stand. Op de ALP-46 deelt de tractiehendel zijn bereik met de dynamische rem.
+- **NJT Arrow III** — De rijrichting en tractie delen één hendel. Gebruik in de neutrale stand **Opstart → Sleutel** om de bedieningsstekker te plaatsen. Kies bij stilstand de richting onder **Rijden**. De tractieas blijft aan die kant van de hendel. Zet voor een richtingswissel eerst de tractie op nul en kies dan neutraal.
 
 ### SNG · bestemming kiezen
 

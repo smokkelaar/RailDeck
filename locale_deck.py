@@ -7,6 +7,9 @@ ATB uit|ATB off|ATB aus|ATB arrêt|ATB no|关闭ATB|ATB切
 ATB vrij|ATB reset|ATB frei|Réarm. ATB|Rearm. ATB|解除ATB|ATB解除
 AWS reset|AWS reset|AWS quitt.|Réarm. AWS|Rearm. AWS|重置AWS|AWS復帰
 Aan|On|Ein|Marche|Sí|开|入
+Alarmsein|Hazard|Warnsignal|Alerte|Alarma|警示灯|警戒灯
+Alarm alle|Hazard all|Warn. alle|Alerte tous|Alarma todo|全灯警示|全灯警戒
+Alarm merk|Haz. marker|Warn. Mark.|Alerte pos.|Alarma pos.|标志灯警示|標識灯警戒
 Achter|Rear|Hinten|Arrière|Trasera|后部|後部
 Achter L|Rear L|Hinten L|Arrière G|Tras. izq.|左后|後部左
 Achter R|Rear R|Hinten R|Arrière D|Tras. der.|右后|後部右
@@ -60,6 +63,7 @@ Compressor|Compressor|Kompressor|Compresseur|Compresor|空压机|圧縮機
 Conducteur|Guard|Zugbegl.|Contrôleur|Revisor|列车员|車掌
 Contact|Contact|Kontakt|Contact|Contacto|联络|連絡
 Cursor|Cursor|Cursor|Curseur|Cursor|光标|カーソル
+Dag|Day|Tag|Jour|Día|日间|昼間
 Deck|Deck|Deck|Deck|Deck|控制面板|デッキ
 Deck uit|Quit deck|Beenden|Quitter|Cerrar|退出|終了
 Demo|Demo|Demo|Démo|Demo|演示|デモ
@@ -82,18 +86,21 @@ Ejector|Ejector|Ejektor|Éjecteur|Eyector|喷射器|エゼクタ
 Fel + bij|High + aux|Fern + Zus.|Fort + aux.|Larga+aux.|强光和辅助|強＋補助
 Fotomodus|Photo mode|Fotomodus|Photo|Foto|拍照|撮影
 Front|Front|Front|Avant|Frontal|前灯|前照灯
+Front beide|Both ends|Beide Enden|Deux bouts|Ambos lados|两端前灯|両端前照灯
 Front dim|Low beam|Abblend.|Feux croisés|Luz corta|近光|下向き
 Front fel|High beam|Fernlicht|Plein phare|Luz larga|远光|上向き
 Frontsein|Headlights|Spitzenlicht|Feux avant|Faro|前照灯|前照灯
 Gedimd|Dimmed|Gedimmt|Atténué|Atenuado|调暗|減光
 Geen|None|Keine|Aucun|Ninguno|无|なし
 Groot licht|High beam|Fernlicht|Pleins feux|Luz larga|远光灯|上向き
+Groot dim|Dim high|Fern ged.|Route att.|Larga aten.|远光减弱|上向き減光
 HS|Breaker|Hauptsch.|Disjonct.|Disyuntor|主断路器|主遮断器
 HS dicht|Close CB|HS ein|Fermer DJ|Cerrar DJ|合闸|投入
 HS open|Open CB|HS aus|Ouvrir DJ|Abrir DJ|分闸|開放
 HUD opties|HUD options|HUD-Option|Options HUD|Opc. HUD|界面选项|HUD設定
 HUD-opties|HUD options|HUD-Option|Options HUD|Opc. HUD|界面选项|HUD設定
 Hand|Manual|Manuell|Manuel|Manual|手动|手動
+Handle off|Handle off|Abziehen|Retrait|Extracción|取柄位|ハンドル抜取
 Handrem|Handbrake|Handbremse|Frein main|Freno mano|手制动|手ブレーキ
 Helder|Bright|Hell|Clair|Brillante|明亮|明
 Helderder|Brighter|Heller|Plus clair|Más brillo|调亮|明るく
@@ -136,11 +143,22 @@ Licht+lucht|Light + air|Licht+Luft|Lumière+air|Luz+aire|照明通风|照明換�
 Lijnstroom|Line current|Fahrstrom|Courant|Corriente|线路电流|架線電流
 Limiet|Limit|Limit|Limite|Límite|限速|制限
 Links|Left|Links|Gauche|Izquierda|左|左
+Beide|Both|Beide|Les deux|Ambas|两侧|両方
+Stuursleutel|Control key|Steuerschl.|Clé commande|Llave mando|控制钥匙|制御キー
+Stuurstroom|Control|Steuerstrom|Commande|Mando|控制电源|制御電源
+Rijsleutel|Reverser key|Fahrschlüssel|Clé marche|Llave marcha|方向钥匙|逆転キー
+Inter|Inter|Zwischenst.|Interméd.|Intermedio|中间位|中間
+Afsluiten|Shutdown|Abschalten|Arrêt total|Apagado|关闭|遮断
+Noodstand|Emer. notch|Notstellung|Cran urg.|Pos. emerg.|紧急位|非常位置
+Dienstrem|Service|Betriebsbr.|Service|Servicio|常用制动|常用ブレーキ
+Lap|Lap|Abschluss|Maintien|Retención|保压|保ち
+EP max|EP max|EP max|EP maxi|EP máx.|EP 最大|EP 最大
 Locrem|Loco brake|Lokbremse|Frein loco|Freno loco|单独制动|単弁
 Los|Released|Gelöst|Desserré|Suelto|缓解|緩解
 Losmaken|Uncouple|Abkuppeln|Dételer|Desacoplar|解挂|解放
 Markering|Markers|Markierung|Repères|Marcadores|标记|マーカー
 Maximum|Maximum|Maximum|Maximum|Máximo|最高|最高
+Max|Max|Max|Max|Máx.|最大|最大
 Melders|Indicators|Melder|Voyants|Testigos|指示灯|表示灯
 Menu|Menu|Menü|Menu|Menú|菜单|メニュー
 Merk achter|Rear marker|Mark. hi.|Marq. AR|Marca tras.|后标志灯|後部標識
@@ -149,8 +167,10 @@ Merklicht|Markers|Markierlicht|Position|Posición|标志灯|標識灯
 Meters|Gauges|Instrumente|Cadrans|Indicadores|仪表|計器
 Metersterk.|Gauge dim|Instr. dim|Lum. cadran|Luz instr.|仪表亮度|計器調光
 Midden|Centre|Mitte|Centre|Centro|中央|中央
+Middel|Medium|Mittel|Moyen|Medio|中档|中
 Motor|Engine|Motor|Moteur|Motor|发动机|エンジン
 Nachtrit|Night|Nachtfahrt|Nuit|Noche|夜行|夜間
+Nacht|Night|Nacht|Nuit|Noche|夜间|夜間
 Nederland|Netherlands|Niederlande|Pays-Bas|Países Bajos|荷兰|オランダ
 Neutraal|Neutral|Neutral|Neutre|Neutro|空档|中立
 Niet inst.|No boarding|Nicht einst.|Sans voy.|No subir|请勿上车|回送
@@ -161,6 +181,7 @@ Nummer|Number|Nummer|Numéro|Número|编号|番号
 Omhoog|Up|Hoch|Monter|Subir|向上|上
 Omlaag|Down|Runter|Descendre|Bajar|向下|下
 Onbekend|Unknown|Unbekannt|Inconnu|Desconoc.|未知|不明
+Ongebruikt|Unused|Unbelegt|Inutilisé|Sin uso|未使用|未使用
 Ontkoppel\nkraan|Uncouple\nvalve|Trennventil|Vanne de\ndételage|Válvula de\ndesacople|解钩阀|解放弁
 Oostenrijk|Austria|Österreich|Autriche|Austria|奥地利|オーストリア
 Op|Up|Oben|Levée|Arriba|升起|上昇
@@ -232,6 +253,7 @@ Start TSW|Start TSW|TSW starten|Lancer TSW|Abrir TSW|启动TSW|TSW起動
 Stations|Stations|Bahnhöfe|Gares|Estaciones|车站|駅
 Stel|Unit|Einheit|Rame|Unidad|车组|編成
 Sterkte|Intensity|Stärke|Intensité|Intensidad|亮度|明るさ
+Suppression|Suppression|Unterdrück.|Inhibition|Supresión|抑制位|抑制
 Stopplek|Stop point|Haltepunkt|Point arrêt|Parada|停车点|停車位置
 Stroom|Current|Strom|Courant|Corriente|电流|電流
 Stroomafn.|Pantograph|Stromabn.|Pantographe|Pantógrafo|受电弓|パンタグラフ
@@ -257,6 +279,7 @@ Treintype|Train type|Zugtyp|Type|Tipo tren|车型|車種
 Tripcock|Tripcock|Fahrsperre|Tripcock|Tripcock|自动停车|打子装置
 Tyfoon|Horn|Horn|Avertisseur|Bocina|鸣笛|警笛
 Uit|Off|Aus|Arrêt|No|关|切
+Uit/sluit|Off/tail|Aus/Schluss|Arrêt/AR|Apag./cola|关或尾灯|切・尾灯
 Vertrek|Departure|Abfahrt|Départ|Salida|发车|発車
 Verwarming|Heating|Heizung|Chauffage|Calefacción|暖气|暖房
 Via toets|Keyboard|Tastatur|Clavier|Teclado|键盘|キーボード

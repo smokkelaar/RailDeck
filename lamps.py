@@ -3,6 +3,7 @@
 All names are local to the current vehicle. Look up writability before use.
 Two or more values describe a cycle. A single value is held only until release.
 """
+from math import isfinite
 import re
 
 if __package__:
@@ -25,6 +26,115 @@ def rest(node):
                 'TrainLights_B', 'CabLight'):
         return .5
     return 0
+
+
+def state(train, actor, title, steps, value):
+    """Dutch position and illumination for a selector, or None for generic feedback.
+
+    The value is a switch position, not necessarily a brightness. A few rotaries
+    have extra positions reachable from the cab but not in the deck cycle.
+    """
+    if len(steps) < 2 or not isinstance(value, (int, float)) or not isfinite(value):
+        return None
+
+    def position(*names, values=steps):
+        if len(values) != len(names):
+            return None
+        index = min(range(len(values)), key=lambda i: abs(values[i] - value))
+        name = names[index]
+        return name, name not in ('Uit', 'Uit/sluit', 'Ongebruikt')
+
+    if tuple(steps) == _CENTER_OFF:
+        # A manual switch can be on at either end.
+        return position('Aan', 'Uit', 'Aan', values=_THREE)
+
+    traxx = train in ('BR 146.2', '146 TTC', 'BR 185.2', 'BR 185.5')
+    if title == 'Cabine':
+        if train == 'LU 1972':
+            return position('Uit', 'Links', 'Beide', 'Rechts')
+        if train in ('DB 766', '766 TTC', 'ÖBB 4024'):
+            return position('Bureau', 'Uit', 'Cabine')
+        if traxx or train == 'BR 111':
+            return position('Cabine', 'Uit', 'Bureau')
+        if train == 'BR 442':
+            first = 'Cabine' if 'RVM_KAH_' in str(actor).upper() else 'Aan'
+            return position(first, 'Uit', 'Leeslamp')
+        if train == 'BR 143':
+            return position('Helder', 'Uit', 'Gedimd')
+
+    if title == 'Seinen':
+        if train == 'SNG 3':
+            return position('Uit', 'Aan', 'Merklicht', 'Alarmsein',
+                            values=(.225, .45, .775, 1))
+        if train in ('DB 766', '766 TTC'):
+            return position('Sluitsein', 'Uit', 'Frontsein')
+        if traxx:
+            return position('Frontsein', 'Sluitsein', 'Ongebruikt', 'Alarm alle',
+                            'Alarm merk', 'Ongebruikt', 'Merklicht', 'Ongebruikt',
+                            'Frontsein', values=(0, .125, .25, .375, .5, .625, .75, .875, 1))
+        if train == 'ICE T':
+            return position('Uit', 'Gedimd', 'Normaal', 'Groot licht', 'Groot dim')
+        if train == 'ICE 3M':
+            return position('Uit', 'Gedimd', 'Normaal', 'Groot dim', 'Groot licht')
+        if train == 'BR 425':
+            return position('Uit/sluit', 'Merklicht', 'Groot licht')
+        if train == 'ÖBB 4024':
+            return position('Uit', 'Frontsein', 'Sluitsein', 'Front beide')
+        if train in ('802 ×5', '802 ×9'):
+            return position('Uit', 'Gedimd', 'Helder', 'Uit', 'Merklicht', 'Sluitsein',
+                            'Uit', values=(0, .125, .375, .5, .625, .875, 1))
+        if train == 'GWR 150/2':
+            return position('Uit', 'Dag', 'Uit', 'Sluitsein', 'Uit', 'Merklicht',
+                            'Alarmsein', 'Nacht', 'Uit',
+                            values=(0, .125, .25, .375, .5, .625, .75, .875, 1))
+        if train == '323 TTC':
+            return position('Merklicht', 'Nacht', 'Uit', 'Dag', 'Merklicht',
+                            values=(0, .25, .5, .75, 1))
+        if train == 'CTC-3':
+            return position('Helder', 'Uit', 'Gedimd')
+        if train == 'CTC-5':
+            return position('Uit', 'Gedimd', 'Fel + bij', 'Merklicht')
+        if train in ('Rotem', 'Palm Cloud'):
+            return position('Uit', 'Gedimd', 'Fel', 'Fel + bij')
+        if train in ('Arrow III', 'NJT ML'):
+            return position('Uit', 'Gedimd', 'Helder')
+
+    if title == 'Sterkte':
+        if train == 'SNG 3':
+            return position('Gedimd', 'Normaal', 'Groot dim', 'Groot licht')
+        if train in ('BR 185.2', 'BR 185.5'):
+            return position('Sein dim', 'Sein', 'Front dim', 'Front fel',
+                            values=(0, .33, .66, 1))
+    if title in ('Sein links', 'Sein rechts') and train in ('ICMm 3', 'BR 143'):
+        return position('Rood', 'Uit', 'Wit')
+    if train == 'BR 294' and title in ('Voor L', 'Voor R', 'Achter L', 'Achter R'):
+        return position('Sluitsein', 'Uit', 'Frontsein')
+    if train == 'ÖBB 4024' and title == 'Sein direct':
+        return position('Wit', 'Normaal', 'Rood')
+    if train in ('802 ×5', '802 ×9'):
+        if title in ('Leeslamp L', 'Leeslamp R'):
+            return position('Uit', 'Gedimd', 'Helder')
+        if title == 'Bureau':
+            return position('Gedimd', 'Middel', 'Helder')
+    if train == 'Arrow III' and title == 'Bijlicht':
+        return position('Uit', 'Hand', 'Auto')
+    if title == 'Meters':
+        if train == 'XC 220':
+            return position('Helder', 'Gedimd')
+        if train in ('ALP-46', 'ALP-45DP'):
+            return position('Uit', 'Gedimd', 'Helder')
+    if title in ('Sein voor', 'Sein achter'):
+        if train in ('GP38-2', 'SD40-2'):
+            return position('Uit', 'Gedimd', 'Middel', 'Fel')
+        if train == 'SD40 TTC':
+            return position('Uit', 'Gedimd', 'Middel', 'Fel', 'Fel + bij')
+        if train == 'AC4400' and title == 'Sein voor':
+            return position('Uit', 'Gedimd', 'Fel', 'Fel + bij')
+        if train in ('HSP46', 'F40PH') and title == 'Sein voor':
+            return position('Uit', 'Gedimd', 'Fel + bij')
+        if train in ('HSP46', 'F40PH', 'AC4400', 'ALP-46', 'ALP-45DP'):
+            return position('Uit', 'Gedimd', 'Helder')
+    return None
 
 
 def for_cab(actor, cab=''):
@@ -198,12 +308,14 @@ def for_cab(actor, cab=''):
         # The set button operates ventilation and heat as well as saloon lights.
         add('Licht+lucht', 'SaloonLightHeatVentSetButton', _PRESS)
         add('Trein uit', 'SaloonLightTripButton', _PRESS)
-        add('Cabine', 'CabLight', (0,1/3,2/3,1))
+        # Live InputValue differs from the generic four-notch definition.
+        add('Cabine', 'CabLight', (0,-.5,-1,.5))
     elif train == '323 TTC':
         buttons('AuxLighting_On', 'AuxLighting_Off')
         add('Bureau', 'ClipBoardLight')
         add('Cabine', 'CabLights')
-        add('Seinen', 'HeadlightsMarkerLights', (.5,.75,.25,1))
+        # Both endpoints are markers. TSW reports 0 even after writing 1.
+        add('Seinen', 'HeadlightsMarkerLights', (0,.25,.5,.75))
         add('Sluitsein', 'TailLights')
     elif train == '66 TTC' and cab:
         for label, stem in (('Bureau','Desk'),('Cabine','Cab'),('Meters','Instrument'),('Sluitsein','Tail')):

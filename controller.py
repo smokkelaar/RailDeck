@@ -11,7 +11,7 @@ from windows_io import active_game,tap,display_press
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','HandbrakeController',
-              'ParkApply','ParkRelease','BrakeTest','Cleaning','Dispatch'}
+              'ParkApply','ParkRelease','BrakeTest','Cleaning','Dispatch','ArrowPlug',*handles.TUBE_SWITCHES}
 class Control:
     def __init__(self,sim,notice):
         self.sim=sim
@@ -90,10 +90,24 @@ class Control:
                 if i in self.active:self.release(i)
             finally:self.pending.task_done()
 
-    def position(self,i,name,value,vehicle):
-        """Finish a requested SNG brake movement only at a known intermediate detent."""
+    def position(self,i,name,value,vehicle,direction=False):
+        """Retry a control once only when TSW reports a known intermediate detent."""
         sim=self.sim
         start=time.perf_counter_ns()
+        if name=='ArrowHandle':
+            current=sim.read('ArrowHandle')
+            if not sim.read('ArrowPlug'):
+                self.notice(i,'Sleutel')
+                return
+            if direction:
+                if abs(current)>.21 or value not in (-.2,0,.2) or current*value<0:
+                    self.notice(i,'Eerst nul')
+                    return
+            elif abs(current)<.15 or current*value<=0:
+                self.notice(i,'Richting')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         if name=='Throttle':
             gate=handles.guarded_power(sim.snapshot.get('class'))
             if gate:
@@ -103,7 +117,36 @@ class Control:
                     return
                 if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                         or self.cancel_before>start or not active_game()):return
+        initial=sim.snapshot.get(name)
+        train=sim.profile['short']
+        intermediate=None
+        if name=='TrainBrake' and train in handles.VALVE_STOPS:
+            # The CTC-5 can stop at Suppression when leaving Handle Off.
+            sup,off=handles.VALVE_STOPS[train]
+            levels=sim.snapshot.get('_handles',{}).get(name,())
+            if levels and value==levels[-1] and initial is not None and abs(initial-off)<.061:
+                intermediate=sup
+        if name=='Reverser' and train in ('CTC-3','CTC-5') and initial==1:
+            # Key Out to Neutral may stop at Forward on the way.
+            levels=sim.snapshot.get('_special',{}).get(name,())
+            if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
+        if intermediate is not None:
+            time.sleep(.09)
+            actual=sim.read(name)
+            if abs(actual-intermediate)<.015:
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()
+                        or abs(sim.read('speed'))>.08
+                        or (name=='Reverser' and abs(sim.read('Throttle'))>.01)
+                        or sim.snapshot.get('_id')!=vehicle or self.cancel_before>start):return
+                sim.set(name,value)
+                time.sleep(.09)
+                actual=sim.read(name)
+            if abs(actual-value)>.02:
+                self.notice(i,'Controleer')
+                self.targets.pop(name,None)
+                return
         if name=='CombinedHandle' and sim.profile['short']=='SNG 3' and value<=0:
             time.sleep(.075)
             actual=sim.read(name)
@@ -128,7 +171,7 @@ class Control:
         d=sim.snapshot
         name=args[0] if args else ''
         if name in STATIONARY or name in ('Y','U','W','S','CTRL+W','CTRL+SHIFT+W',
-            'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb'):
+            'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb','tube_brake','valve','arrow'):
             if d.get('speed') is None or abs(d['speed'])>.12:
                 self.notice(i,'Sta stil' if 'speed' in d else 'Geen km/h')
                 return
@@ -149,6 +192,12 @@ class Control:
             if name=='MasterKey' and (parked is None or abs(d.get('Reverser',99)-parked)>.02):
                 self.notice(i,'Richting')
                 return
+        if name=='ArrowPlug' and abs(d.get('ArrowHandle',1))>.02:
+            self.notice(i,'Eerst nul')
+            return
+        if name=='CombinedHandle' and handles.tube_parked(d.get('_profile',{}),d) and op!='tube_brake':
+            self.notice(i,'Opstart')
+            return
         if name=='TrainBrake' and d.get('pin'):
             self.notice(i,'Rempen')
             return
@@ -174,6 +223,24 @@ class Control:
                 sim.set('ATBFuse',1)
             elif not d.get('atbrun') and (d.get('atbon') is False or d.get('atbcab') is False):
                 self.notice(i,'Basis aan')
+        elif op=='arrow':
+            if name=='ArrowHandle':self.position(i,name,args[1],vehicle,direction=True)
+        elif op=='valve':
+            value=args[1]
+            stops=(.8,) if sim.profile['short'] in handles.LAP_BRAKES else handles.VALVE_STOPS.get(sim.profile['short'],())
+            if (name!='TrainBrake' or name not in d.get('_handles',{}) or
+                value not in stops):return
+            self.position(i,name,value,vehicle)
+        elif op=='tube_brake':
+            value=args[1]
+            if (sim.profile['short']!='LU 1972' or value not in handles.TUBE_BRAKES
+                    or name!='CombinedHandle' or name not in d.get('_handles',{})):return
+            if value!=-1 and not d.get('TubeDeadman'):
+                self.notice(i,'Dodeman')
+                return
+            self.position(i,name,value,vehicle)
+            time.sleep(.09)
+            if abs(sim.read(name)-value)>.02:self.notice(i,'Controleer')
         elif op=='set':
             self.position(i,name,args[1],vehicle)
         elif op=='step':

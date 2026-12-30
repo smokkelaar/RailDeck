@@ -10,6 +10,18 @@ else:
 
 
 class HandleTests(unittest.TestCase):
+    def test_njt_lap_and_power(self):
+        alp='RVM_MRT_NJT_ALP-46_C'
+        for actor in (alp,'RVM_MRT_NJT_ALP45DP_C','RVM_TTC_NJT_BiLevels_CabCar_C'):
+            for side in ('F','B'):
+                data=handles.for_cab(actor,side)
+                self.assertEqual(data['TrainBrake'][1],(0,.2,.4,.6))
+                self.assertNotIn(.8,data['TrainBrake'][1])
+                self.assertTrue(handles.in_power_range(handles.guarded_power(actor),data['Throttle'][1][0]))
+        self.assertEqual(handles.for_cab(alp,'B')['Throttle'][0],'PowerHandle_B')
+        self.assertFalse(handles.in_power_range(handles.guarded_power(alp),.475))
+        self.assertTrue(handles.in_power_range(handles.guarded_power(alp),.51))
+
     def test_inventory(self):
         inventory = json.loads(Path(__file__).with_name("inventory.json").read_text("utf-8"))
         actors = {a for profile in inventory for a in profile["aliases"] if a.endswith("_C")}

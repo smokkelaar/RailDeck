@@ -26,7 +26,7 @@ def wiper_labels(train):
         return ('Uit', 'Interval', 'Aan')
     if train in ('SNG 3', 'ÖBB 1116', 'ÖBB 4024', 'XC 220', 'ALP-45DP', 'ALP-46'):
         return ('Uit', 'Interval', 'Langzaam', 'Snel')
-    if train in ('GWR 150/2', 'TfW 150/2', 'HSP46', 'NJT ML'):
+    if train in ('GWR 150/2', 'TfW 150/2', 'HSP46', 'NJT ML','153 PRM','153 Lite'):
         return ('Uit', 'Langzaam', 'Snel')
     if train in ('802 ×5', '802 ×9'):
         return ('Uit', '5', '10', '25', '40', '60')
@@ -121,6 +121,8 @@ def for_cab(actor, cab):
         controls['AWSSwitch'] = ('AWS_Isolation', _INVERTED_SWITCH)
         controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)
         controls['Wipers'] = ('WindscreenWiper', (.333, 0, .666, 1))
+    elif train in ('153 PRM','153 Lite') and cab in ('L','S'):
+        controls['Wipers'] = (cab+'_DriverWasher_IrregularLever', (.5, 0, 1))
     elif train in ('GWR 150/2', 'TfW 150/2'):
         controls['AWSAck'] = ('AWS_Reset_PushButton', _BUTTON)
         dsd = 'DSD_Iso' if train == 'GWR 150/2' else 'DSD_Isolation_PushButton'

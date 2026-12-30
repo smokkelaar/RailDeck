@@ -38,8 +38,14 @@ def ranges(p,d):
         neutral=steps.index(handles.neutral(d['class']))
         return {'power':('CombinedHandle',steps[neutral:]),
                 'brake':('CombinedHandle',steps[:neutral+1][::-1])}
-    return {role:(k,h[k]) for role,k in [('power','Throttle'),('brake','TrainBrake'),
+    result={role:(k,h[k]) for role,k in [('power','Throttle'),('brake','TrainBrake'),
                                           ('loco','LocoBrake')] if k in h}
+    if p['short']=='Arrow III' and 'ArrowHandle' in d.get('_special',{}):
+        state=d.get('ArrowHandle',0)
+        if abs(state)>.15 and d.get('ArrowPlug'):
+            sign=1 if state>0 else -1
+            result['power']=('ArrowHandle',tuple(sign*i/5 for i in range(1,6)))
+    return result
 
 def has_loco(d):
     """Require a separately identified brake with feedback before sending [ or ]."""
@@ -49,6 +55,10 @@ def has_loco(d):
 
 def power_blocked(d):
     if d.get('demo'):return False
+    if (d.get('_profile',{}).get('short') in ('SD40-2','SD40 TTC') and 'MasterKey' in d.get('_special',{})
+            and d.get('MasterKey')==0 and d.get('Throttle')==0):return True
+    if 'ArrowHandle' in d.get('_special',{}):
+        return not d.get('ArrowPlug') or abs(d.get('ArrowHandle',0))<.15
     gate=handles.guarded_power(d.get('class'))
     return bool(gate and ('Throttle' not in d.get('_handles',{}) or
                          not handles.in_power_range(gate,d.get('Throttle'))))
@@ -62,10 +72,13 @@ def normalized(p,d):
     return result
 
 def axis_action(p,d,role,amount):
+    if handles.tube_parked(p,d):return ()
     if role=='power' and power_blocked(d):return ()
     route=ranges(p,d).get(role)
     if not route:return ()
     name,steps=route
+    if (name=='TrainBrake' and (p['short'] in handles.VALVE_STOPS or p['short'] in handles.LAP_BRAKES)
+            and d.get(name,0)>steps[-1]+.02 and not d.get('demo')):return ()
     pos=round(max(0,min(1,amount))*(len(steps)-1))
     if name=='CombinedHandle':
         # Returning an unused lever to zero must never release the other one.
@@ -80,12 +93,20 @@ def relative(p,role,delta):
 def drive(p,d):
     routes=ranges(p,d)
     def lever(role,i):
+        if handles.tube_parked(p,d):
+            if d.get('demo') and d.get('TubeBrake')==-.7777 and role=='brake' and not i:
+                return Key('Rem los','brake','orange',('set','TrainBrake',0),'Noodrem')
+            return nav('Opstart','key','opstart','orange') if i==0 else EMPTY
         power=role=='power'
         color='green' if power else 'orange'
         icon=('minus','plus','power') if power else ('brake-','brake+','brake')
         label=('Tractie','Tractie','Nul') if power else ('Rem losser','Rem meer','Rem los')
         n={-1:0,1:1,0:2}[i]
         if power and power_blocked(d):
+            if p['short'] in ('SD40-2','SD40 TTC'):
+                return Key(label[n],icon[n],'gray',(),'Sleutel')
+            if p['short']=='Arrow III':
+                return Key(label[n],icon[n],'gray',(),'Richting' if d.get('ArrowPlug') else 'Sleutel')
             return Key(label[n],icon[n],'gray',(),'Dyn. rem' if 'Throttle' in d else 'Geen stand')
         if role not in routes:
             if not i:return Key('Combi' if p['combined'] else ('Tractie' if power else 'Rem'),'levers','gray',(),'Via toets')
@@ -93,6 +114,18 @@ def drive(p,d):
         name,steps=routes[role]
         scale=normalized(p,d).get(role,0.)
         cmd=('step',name,steps,i,False) if i else ('set',name,steps[0])
+        if name=='TrainBrake' and p['short'] in handles.LAP_BRAKES and not d.get('demo'):
+            value=d.get(name,0.)
+            if value>.62:
+                return Key(label[n],icon[n],color,('set',name,.6) if i<0 else (),
+                           'Noodrem' if value>.9 else 'Handle off')
+            position=closest(value,steps)
+            return Key(label[n],icon[n],color,cmd,('Los','Vast','Lap','Dienstrem')[position],not i and position==0)
+        if name=='TrainBrake' and not d.get('demo') and p['short'] in handles.VALVE_STOPS and d.get(name,0)>steps[-1]+.02:
+            sup,off=handles.VALVE_STOPS[p['short']]
+            detail='Handle off' if d[name]>(sup+off)/2 else 'Suppression'
+            if d[name]>.94:detail='Noodrem'
+            return Key(label[n],icon[n],color,('set',name,steps[-1]) if i<0 else (),detail)
         if name=='CombinedHandle' and scale==0:
             other='brake' if power else 'power'
             if normalized(p,d).get(other,0)>0:
@@ -190,18 +223,33 @@ def extra_lights(p,d):
             cmd=('step',name,steps,1,True)
             desc=f'{value:.0%}' if len(steps)>2 else ('Aan' if value>.5 else 'Uit')
         active=len(steps)>1 and value>.5
-        if not d.get('demo'):
-            if steps==(.5,1):
-                active=abs(value-.5)>.25
-                desc='Aan' if active else 'Uit'
-            elif p['short']=='XC 220' and title=='Meters':
-                desc='Gedimd' if active else 'Helder'
-            elif p['short'] in ('BR 185.2','BR 185.5') and title=='Sterkte':
-                desc=('Sein dim','Sein','Front dim','Front fel')[closest(value,(0,.33,.66,1))]
-            elif p['short']=='AC4400' and title=='Sein voor':
-                desc=('Uit','Gedimd','Fel','Fel + bij')[closest(value,steps)]
+        actor=p['aliases'][0] if d.get('demo') else d.get('class')
+        specific=lamps.state(p['short'],actor,title,steps,value)
+        if specific is not None:desc,active=specific
         result.append(Key(title,'bulb','yellow',cmd,desc,active))
     return (result+[EMPTY]*8)[:8]
+
+def tube_start(d):
+    """Keep the operational EP range separate from the locked positions."""
+    demo=d.get('demo')
+    controls=d.get('_special',{})
+    def switch(name,title,icon):
+        if not demo and (name not in controls or name not in d):return EMPTY
+        on=bool(d.get(name))
+        return Key(title,icon,'yellow',('step',name,(0,1),1,True),'Aan' if on else 'Uit',on)
+    keys=[switch('TubeKey','Stuursleutel','key'),switch('TubeControl','Stuurstroom','power'),
+          switch('TubeDirKey','Rijsleutel','key'),switch('TubeDeadman','Dodeman','check')]
+    for label,value in zip(('Achteruit','Inter','Vooruit','Auto','Uit'),handles.TUBE_SWITCHES['TubeDirection'][1]):
+        available=demo or ('TubeDirection' in controls and 'TubeDirection' in d)
+        keys.append(Key(label,'levers','green',('set','TubeDirection',value),'Richting',
+                        abs(d.get('TubeDirection',99)-value)<.02) if available else EMPTY)
+    for label,value in zip(('Afsluiten','Noodstand','Dienstrem','Lap','EP max'),handles.TUBE_BRAKES):
+        available=demo or 'CombinedHandle' in d.get('_handles',{})
+        active=abs(d.get('TubeBrake' if demo else 'CombinedHandle',99)-value)<.02
+        keys.append(Key(label,'brake','orange',('tube_brake','CombinedHandle',value),
+                        'Opstart' if value==-.7777 else 'Rem',active) if available else EMPTY)
+    return keys+[Key('Rijklaar','play','yellow',('setup',),'Demo') if demo else nav('Meters','gauge','meters'),
+                 nav('Rijden','train','rijden')]
 
 def build(page,p,d,status='Offline',level=65):
     if page=='lang':
@@ -284,6 +332,8 @@ def build(page,p,d,status='Offline',level=65):
     coach=next((k for k in lamps_row if k.label in ('Reizigers','Treinlicht')),None)
     direct={k.label:k for k in lamps_row if k.action and not demo}
     cab=direct.get('Cabine') or toggle('Cabine','cab','L','CabLight')
+    if demo and p['short']=='LU 1972':
+        cab=next(k for k in lamps_row if k.label=='Cabine')
     head=kb('Front +','light','H','yellow')
     dim=kb('Front –','moon','SHIFT+H','yellow')
     # Use the same verified channel on the driving, lighting and TSC-X pages.
@@ -329,6 +379,13 @@ def build(page,p,d,status='Offline',level=65):
             reverse,neutral,ahead=(0,.5,1) if demo else direction[:3]
             forward,center,back=[Key(label,icon,'green',('set','Reverser',v),'',abs(v-d.get('Reverser',-1))<.02)
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
+        if p['short']=='LU 1972' and (demo or ('TubeDirection' in extra and 'TubeDirection' in d)):
+            selections=tube_start(d)
+            forward,center,back=selections[6],selections[5],selections[4]
+        if 'ArrowHandle' in extra and 'ArrowHandle' in d:
+            forward,center,back=[Key(label,icon,'green',('arrow','ArrowHandle',v),'',
+                                     abs(d['ArrowHandle']-v)<.02)
+                                 for label,icon,v in [('Vooruit','up',.2),('Neutraal','minus',0),('Achteruit','down',-.2)]]
         out[8:24]=[door_l,door_r,head,coach or dim,cab,wiper,horn,kb('Bel','bell','B') if steam else kb('Laag','horn','N'),
                    forward,center,back,nav('Beveiliging','warning','safety','orange'),sec[0],sec[2],sec[5],pause]
         if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
@@ -368,6 +425,25 @@ def build(page,p,d,status='Offline',level=65):
             else:
                 out[21]=Key('Richting','minus','yellow',('set','Reverser',off),'Uit',is_off)
         if demo:out[22]=Key('Rijklaar','play','yellow',('setup',),'Demo')
+        if p['short']=='LU 1972' and page=='opstart':
+            out[8:24]=tube_start(d)
+        if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
+            out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
+                       'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
+        if (page=='opstart' and p['short'] in handles.VALVE_STOPS and not demo
+                and 'TrainBrake' in d and 'TrainBrake' in d.get('_handles',{})):
+            full=d['_handles']['TrainBrake'][-1]
+            out[16]=Key('Dienstrem','brake','orange',('set','TrainBrake',full),'Max',abs(d['TrainBrake']-full)<.02)
+            sup,off=handles.VALVE_STOPS[p['short']]
+            for index,(title,v) in enumerate(zip(('Suppression','Handle off'),(sup,off)),17):
+                active=full+.02<d['TrainBrake']<.94 and (d['TrainBrake']>(sup+off)/2)==(index==18)
+                out[index]=Key(title,'brake','orange',('valve','TrainBrake',v),'Rem',active)
+            out[19]=nav('Techniek','bolt','techniek')
+        if (page=='opstart' and p['short'] in handles.LAP_BRAKES and not demo
+                and 'TrainBrake' in d and 'TrainBrake' in d.get('_handles',{})):
+            for j,(title,v) in enumerate(zip(('Dienstrem','Lap','Vast','Handle off'),(.6,.4,.2,.8)),16):
+                out[j]=Key(title,'brake','orange',('valve' if v==.8 else 'set','TrainBrake',v),
+                           'Rem',abs(d['TrainBrake']-v)<.02)
     if page in ('cabine','koppelen'):
         out[8:24]=[wiper,slower if not steam else EMPTY,cab,horn,
                    sec[6],sec[7],sec[5],pause,door_l,door_r,kb('Conducteur','bell','G'),
@@ -383,7 +459,8 @@ def build(page,p,d,status='Offline',level=65):
         routes=ranges(p,d)
         for offset,role,title,tone in [(8,'power','Tractie','green'),(16,'brake','Rem','orange')]:
             if role=='power' and power_blocked(d):
-                out[offset:offset+8]=[Key('Tractie','levers','gray',(),'Geblokkeerd')]+[EMPTY]*7
+                reason='Sleutel' if d.get('MasterKey')==0 or d.get('ArrowPlug')==0 else 'Geblokkeerd'
+                out[offset:offset+8]=[Key('Tractie','levers','gray',(),reason)]+[EMPTY]*7
             elif role in routes:
                 # Only expose distinct notches and show their actual position.
                 last=len(routes[role][1])-1

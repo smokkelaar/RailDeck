@@ -9,6 +9,15 @@ else:
 
 
 class ProtectionTests(unittest.TestCase):
+    def test_driver_wiper_on_both_153_desks(self):
+        for p in CATALOG:
+            if p['short'] not in ('153 PRM','153 Lite'):continue
+            actor=p['aliases'][0]
+            self.assertNotIn('Wipers',for_cab(actor,''))
+            for side in ('L','S'):
+                self.assertEqual(for_cab(actor,side)['Wipers'],(side+'_DriverWasher_IrregularLever',(.5,0,1)))
+            self.assertEqual(wiper_labels(p['short']),('Uit','Langzaam','Snel'))
+
     def test_taurus_insert_and_off_are_separate_from_neutral(self):
         from cab import build
         from handles import direction_controls

@@ -113,6 +113,17 @@ class Interaction(unittest.TestCase):
         self.assertEqual(axis_action(p,d,'power',0),('set','Throttle',.2))
         self.assertEqual(axis_action(p,d,'loco',0),('set','LocoBrake',.2))
 
+    def test_sd40_shows_the_missing_reverser_handle(self):
+        actor='SD40-2_RVM_C'
+        p=identify(actor)
+        h=handles.for_cab(actor,'')
+        d={'_profile':p,'class':actor,'Throttle':0,'MasterKey':0,'_special':{'MasterKey':(0,1)},
+           '_handles':{'Throttle':h['Throttle'][1]}}
+        self.assertFalse(axis_action(p,d,'power',1))
+        self.assertEqual(build('rijden',p,d)[25].detail,'Sleutel')
+        d['MasterKey']=1
+        self.assertEqual(axis_action(p,d,'power',.125),('set','Throttle',.125))
+
     def test_shared_levers(self):
         desk=self.desk
         panel=desk.panel

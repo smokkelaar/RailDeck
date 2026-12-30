@@ -32,10 +32,10 @@ De kolom **Hendels** geeft de kandidaat voor de directe TSW-koppeling aan. Bij s
 | MBTA HSP46 | US | 2 | Tractie + Rem + Locrem | 8 |
 | MBTA Rotem CTC-5 | US | 2 | Tractie + Rem | 6 |
 | MBTA F40PH-3C | US | 1 | Tractie + Rem + Locrem | 8 |
-| NJT ALP-46 | US | 1 | Locrem | 7 |
-| NJT Arrow III | US | 2 | Rem | 8 |
-| NJT ALP-45DP | US | 1 | Tractie + Locrem | 8 |
-| NJT Multi-Level Cab Car | US | 1 | Tractie | 8 |
+| NJT ALP-46 | US | 1 | Tractie + Rem + Locrem | 7 |
+| NJT Arrow III | US | 2 | Tractie per richting + Rem | 8 |
+| NJT ALP-45DP | US | 1 | Tractie + Rem + Locrem | 8 |
+| NJT Multi-Level Cab Car | US | 1 | Tractie + Rem | 8 |
 | CSX AC4400CW YN3b | US | 1 | Tractie + Rem + Locrem | 7 |
 | CSX AC4400CW YN2 | US | 1 | Tractie + Rem + Locrem | 7 |
 | CSX GP38-2 YN3b | US | 1 | Tractie + Rem + Locrem | 8 |

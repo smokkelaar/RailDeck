@@ -35,8 +35,8 @@ def prepare_payload(work):
     shutil.copyfile(Path(sys.base_prefix)/'LICENSE.txt',notices/'Python.txt')
     for license_path in (Path(sys.base_prefix)/'tcl').glob('*/license.terms'):
         shutil.copyfile(license_path,notices/(license_path.parent.name+'.txt'))
-    shutil.copyfile(ROOT/'README.md',payload/'_internal'/'README.md')
-    shutil.copyfile(ROOT/'TRAINS.md',payload/'_internal'/'TRAINS.md')
+    for guide in ('README.md','TRAINS.md','QUICKSTART.md'):
+        shutil.copyfile(ROOT/guide,payload/'_internal'/guide)
     # Avoid including any local settings, game files, logs or credentials.
     for path in payload.rglob('*'):
         if path.name.lower().endswith(('.local.json','.log','.key','.sav','.pak')) or path.name in (
