@@ -20,6 +20,7 @@ class Desk:
         self.pick=CATALOG[0]
         self.level=65
         self.quit=self.configure=False
+        self.language_request=None
         self.d={}
         self.epoch=None
         self.generation=0
@@ -142,6 +143,7 @@ class Desk:
         self.held[i]=[a,now,now+.52 if repeat else float('inf')]
         op=a[0]
         if op=='page':self.goto(a[1])
+        elif op=='language':self.language_request=a[1]
         elif op=='region':self.region=a[1]
         elif op=='fleet':self.goto('fleet')
         elif op=='pick':self.practice(BY_NAME[a[1]])

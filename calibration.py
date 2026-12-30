@@ -4,8 +4,12 @@ import tkinter as tk
 
 if __package__:
     from .tscx import normalize
+    from .keyart import ui_family
+    from .locale_tsc import tr
 else:
     from tscx import normalize
+    from keyart import ui_family
+    from locale_tsc import tr
 
 
 ACTIONS = {'ack': 'Bevestig', 'release': 'Vrijgeven', 'override': 'Bevel',
@@ -20,32 +24,43 @@ _AUTO, _OFF = 'Automatisch', 'Geen'
 
 
 def _label(parent, text='', color=_TEXT, size=10, bold=False, **kw):
+    text = tr(text)
     return tk.Label(parent, text=text, fg=color, bg=parent['bg'], anchor='w',
-                    font=('Segoe UI', size, 'bold' if bold else 'normal'), **kw)
+                    font=(ui_family(text), size, 'bold' if bold else 'normal'), **kw)
 
 
 def _button(parent, text, callback, color=_FIELD, **kw):
+    text = tr(text)
     fg = _BG if color in (_GOLD, _CYAN) else _TEXT
     return tk.Button(parent, text=text, command=callback, fg=fg, bg=color,
                      activebackground=_CYAN, activeforeground=_BG, bd=0, relief='flat',
-                     font=('Segoe UI', 9, 'bold'), padx=8, pady=4, cursor='hand2', **kw)
+                     font=(ui_family(text), 9, 'bold'), padx=8, pady=4, cursor='hand2', **kw)
 
 
-def _choice(parent, variable, width):
+def _choice(parent, variable, width, placeholder):
+    # The variable contains only the original name or ''. A real controller
+    # may itself be named Automatic, so never compare translated values.
     control = tk.OptionMenu(parent, variable, variable.get())
-    control.configure(width=width, bg=_FIELD, fg=_TEXT, anchor='w',
+    control.placeholder = tr(placeholder)
+    control.configure(textvariable='', text=variable.get() or control.placeholder,
+                      width=width, bg=_FIELD, fg=_TEXT, anchor='w',
                       activebackground=_FIELD, activeforeground=_CYAN,
-                      highlightthickness=0, relief='flat', font=('Segoe UI', 10))
+                      highlightthickness=0, relief='flat', font=(ui_family(), 10))
     control['menu'].configure(bg=_FIELD, fg=_TEXT, activebackground=_CYAN,
-                              activeforeground=_BG, bd=0, font=('Segoe UI', 10))
+                              activeforeground=_BG, bd=0, font=(ui_family(), 10))
     return control
 
 
 def _options(control, variable, choices, callback):
+    def select(choice):
+        variable.set(choice)
+        control.configure(text=choice or control.placeholder)
+        callback(choice)
+
     menu = control['menu']
     menu.delete(0, 'end')
     for choice in dict.fromkeys(choices):
-        menu.add_command(label=choice, command=tk._setit(variable, choice, callback))
+        menu.add_command(label=choice or control.placeholder, command=lambda c=choice: select(c))
 
 
 class Calibration:
@@ -56,18 +71,18 @@ class Calibration:
         self.learning = self.timer = self.last_axes = None
         self.connected = self.ready = False
         w = self.window = tk.Toplevel(parent, bg=_BG)
-        w.title('RailDeck · TSC-X kalibreren')
+        w.title(tr('RailDeck · TSC-X kalibreren'))
         w.transient(parent)
         w.protocol('WM_DELETE_WINDOW', self._cancel)
         w.bind('<Escape>', lambda e: self._learn(None) if self.learning else self._cancel())
-        self.device = tk.StringVar(w, self.original or _AUTO)
+        self.device = tk.StringVar(w, self.original)
         self.enabled = tk.BooleanVar(w, bool(config.get('enabled', False)))
 
         header = tk.Frame(w, bg=_BG)
         header.pack(fill='x', padx=18, pady=(13, 5))
         _label(header, 'TSC-X', _CYAN, 17, True).pack(side='left')
-        _label(header, '  Kalibreren', _TEXT, 15, True).pack(side='left')
-        self.selector = _choice(header, self.device, 32)
+        _label(header, 'Kalibreren', _TEXT, 15, True).pack(side='left', padx=8)
+        self.selector = _choice(header, self.device, 32, _AUTO)
         _button(header, 'Vernieuwen', self._refresh).pack(side='right')
         self.selector.pack(side='right', padx=8)
         self.status = _label(w, color=_CYAN, size=9)
@@ -80,12 +95,12 @@ class Calibration:
             _label(card, caption, _MUTED, 9).grid(row=0, column=i, sticky='w', padx=5)
         card.columnconfigure(2, weight=1)
         for row, (key, title) in enumerate(_LEVERS.items(), 1):
-            name, low, high = config.get('axes', {}).get(key, [_OFF, 0., 1.])
-            var = tk.StringVar(w, name or _OFF)
-            drop = _choice(card, var, 7)
+            name, low, high = config.get('axes', {}).get(key, ['', 0., 1.])
+            var = tk.StringVar(w, name or '')
+            drop = _choice(card, var, 8, _OFF)
             meter = tk.Canvas(card, width=138, height=20, bg=_BG, highlightthickness=0)
-            zero = _button(card, '', lambda k=key: self._capture(k, 0), width=9)
-            full = _button(card, '', lambda k=key: self._capture(k, 1), width=9)
+            zero = _button(card, '', lambda k=key: self._capture(k, 0), width=11)
+            full = _button(card, '', lambda k=key: self._capture(k, 1), width=11)
             flip = _button(card, 'Omkeren', lambda k=key: self._flip(k))
             result = _label(card, '—', _CYAN, 10, True, width=6)
             self.axes[key] = (var, [float(low), float(high)], drop, meter, zero, full, result)
@@ -102,18 +117,18 @@ class Calibration:
             _label(card, title, color).grid(row=row, column=col, sticky='w', padx=5)
             num = tk.StringVar(w, assigned.get(action, ''))
             entry = tk.Entry(card, textvariable=num, width=5, justify='center', bd=0,
-                             fg=_TEXT, insertbackground=_CYAN, bg=_BG, font=('Consolas', 11))
+                             fg=_TEXT, insertbackground=_CYAN, bg=_BG, font=(ui_family('1', 'Consolas'), 11))
             entry.grid(row=row, column=col+1, ipady=3, padx=5)
-            learn = _button(card, 'Leer', lambda a=action: self._learn(a), width=7)
+            learn = _button(card, 'Leer', lambda a=action: self._learn(a), width=8)
             learn.grid(row=row, column=col+2, padx=4, pady=1)
             _button(card, 'Wis', lambda a=action: self._clear(a)).grid(row=row, column=col+3, padx=(0, 12))
             self.buttons[action] = num, learn
 
         footer = tk.Frame(w, bg=_BG)
         footer.pack(side='bottom', fill='x', padx=18, pady=(4, 14))
-        tk.Checkbutton(footer, text='TSC-X inschakelen', variable=self.enabled,
+        tk.Checkbutton(footer, text=tr('TSC-X inschakelen'), variable=self.enabled,
                        bg=_BG, selectcolor=_FIELD, activebackground=_BG, activeforeground=_CYAN,
-                       fg=_TEXT, font=('Segoe UI', 10, 'bold')).pack(side='left')
+                       fg=_TEXT, font=(ui_family(), 10, 'bold')).pack(side='left')
         _button(footer, 'Opslaan', self._save, _CYAN, width=12).pack(side='right')
         _button(footer, 'Annuleren', self._cancel).pack(side='right', padx=8)
         self.note = _label(w, color=_GOLD, size=9)
@@ -141,14 +156,14 @@ class Calibration:
         return frame
 
     def _selected(self):
-        return '' if self.device.get() == _AUTO else self.device.get()
+        return self.device.get()
 
     def _refresh(self):
         try:
             devices = self.reader.devices()
         except Exception:
             devices = []
-        _options(self.selector, self.device, [_AUTO, *devices, self.device.get()], self._select)
+        _options(self.selector, self.device, ['', *devices, self.device.get()], self._select)
         self._select()
 
     def _select(self, choice=None):
@@ -159,7 +174,7 @@ class Calibration:
         try:
             self.reader.select(self._selected())
         except Exception:
-            self.note['text'] = 'Apparaat niet beschikbaar. Sluit het aan en klik op Vernieuwen.'
+            self.note['text'] = tr('Apparaat niet beschikbaar. Sluit het aan en klik op Vernieuwen.')
 
     def _axis_changed(self, key):
         self.axes[key][1][:] = [0., 1.]
@@ -167,18 +182,18 @@ class Calibration:
 
     def _values(self, key):
         _, ends, _, _, low, high, _ = self.axes[key]
-        low['text'] = f'Los {ends[0]:.1%}'
-        high['text'] = f'Vol {ends[1]:.1%}'
+        low['text'] = f"{tr('Los')} {ends[0]:.1%}"
+        high['text'] = f"{tr('Vol')} {ends[1]:.1%}"
 
     def _capture(self, key, index):
         var, ends, *_ = self.axes[key]
         value = self.live.get(var.get())
         if value is None:
-            self.note['text'] = 'Kies eerst een beschikbare as.'
+            self.note['text'] = tr('Kies eerst een beschikbare as.')
             return
         ends[index] = value
         self._values(key)
-        self.note['text'] = f'{_LEVERS[key]} vastgelegd op {value:.1%}.'
+        self.note['text'] = tr('{lever} vastgelegd op {value}.', lever=tr(_LEVERS[key]), value=f'{value:.1%}')
 
     def _flip(self, key):
         self.axes[key][1].reverse()
@@ -186,13 +201,14 @@ class Calibration:
 
     def _learn(self, action):
         if self.learning:
-            self.buttons[self.learning][1].configure(text='Leer', bg=_FIELD, fg=_TEXT)
+            self.buttons[self.learning][1].configure(text=tr('Leer'), bg=_FIELD, fg=_TEXT)
         self.learning = action if action != self.learning else None
         self.ready = False
         self.note['text'] = ''
         if self.learning:
-            self.buttons[action][1].configure(text='Stop', bg=_GOLD, fg=_BG)
-            self.note['text'] = f'{ACTIONS[action]} · Laat alle knoppen los en druk daarna op één knop.'
+            self.buttons[action][1].configure(text=tr('Stop'), bg=_GOLD, fg=_BG)
+            self.note['text'] = tr('{action} · Laat alle knoppen los en druk daarna op één knop.',
+                                   action=tr(ACTIONS[action]))
 
     def _clear(self, action):
         self._learn(None)
@@ -208,10 +224,10 @@ class Calibration:
         if not self.connected:
             self.ready = False
             axes, pressed = {}, set()
-            self.status.configure(text='Geen TSC-X verbonden. Sluit het apparaat aan en klik op Vernieuwen.', fg=_GOLD)
+            self.status.configure(text=tr('Geen TSC-X verbonden. Sluit het apparaat aan en klik op Vernieuwen.'), fg=_GOLD)
         else:
             keys = ', '.join(map(str, sorted(pressed))) or '—'
-            self.status.configure(text=f'{name}    ·    Ingedrukt   {keys}', fg=_CYAN)
+            self.status.configure(text=f"{name}    ·    {tr('Ingedrukt')}   {keys}", fg=_CYAN)
             if self.learning and not pressed:
                 self.ready = True
             elif self.learning and self.ready:
@@ -220,7 +236,8 @@ class Calibration:
                     action, number = self.learning, next(iter(pressed))
                     self.buttons[action][0].set(str(number))
                     self._learn(None)
-                    self.note['text'] = f'Knop {number} gekoppeld aan {ACTIONS[action]}.'
+                    self.note['text'] = tr('Knop {number} gekoppeld aan {action}.',
+                                           number=number, action=tr(ACTIONS[action]))
 
         self.live = {n: v for n, v in axes.items() if math.isfinite(v) and 0 <= v <= 1}
         self.raw['text'] = '     '.join(f'{axis}   {value:.1%}' for axis, value in self.live.items())
@@ -228,13 +245,13 @@ class Calibration:
         self.last_axes = tuple(self.live)
         for key, (var, ends, drop, meter, _, _, result) in self.axes.items():
             if changed:
-                _options(drop, var, [_OFF, *self.live, var.get()], lambda _, k=key: self._axis_changed(k))
+                _options(drop, var, ['', *self.live, var.get()], lambda _, k=key: self._axis_changed(k))
             v = self.live.get(var.get())
             meter.delete('all')
             result['text'] = '—'
             if v is not None:
                 meter.create_rectangle(0, 0, v*meter.winfo_width(), 20, fill='#14677b', width=0)
-                meter.create_text(8, 10, anchor='w', text=f'{v:.1%}', fill=_TEXT, font=('Consolas', 10))
+                meter.create_text(8, 10, anchor='w', text=f'{v:.1%}', fill=_TEXT, font=(ui_family('0', 'Consolas'), 10))
                 span = ends[1] - ends[0]
                 result['text'] = f'{normalize(v, *ends):.0%}' if abs(span) >= .05 else '!'
         self.timer = self.window.after(45, self._poll)
@@ -242,18 +259,18 @@ class Calibration:
     def _config(self):
         enabled = self.enabled.get()
         if enabled and not self.connected:
-            raise ValueError('Sluit de TSC-X aan voordat je hem inschakelt.')
+            raise ValueError(tr('Sluit de TSC-X aan voordat je hem inschakelt.'))
         axes, buttons, used = {}, {}, set()
         for key, (var, ends, *_) in self.axes.items():
             name = var.get()
-            if name == _OFF:
+            if not name:
                 continue
             if name in used:
-                raise ValueError(f'As {name} is dubbel toegewezen.')
+                raise ValueError(tr('As {name} is dubbel toegewezen.', name=name))
             if enabled and name not in self.live:
-                raise ValueError(f'As {name} ontbreekt. Kies een beschikbare as of Geen.')
+                raise ValueError(tr('As {name} ontbreekt. Kies een beschikbare as of Geen.', name=name))
             if not all(0 <= v <= 1 for v in ends) or abs(ends[1]-ends[0]) < .05:
-                raise ValueError(f'{_LEVERS[key]} · Leg Los en Vol verder uit elkaar vast.')
+                raise ValueError(tr('{lever} · Leg Los en Vol verder uit elkaar vast.', lever=tr(_LEVERS[key])))
             used.add(name)
             axes[key] = [name, *ends]
         for action, (var, _) in self.buttons.items():
@@ -261,21 +278,25 @@ class Calibration:
             if not text:
                 continue
             if not text.isdecimal() or len(text) > 2 or not 1 <= int(text) <= 32:
-                raise ValueError(f'{ACTIONS[action]} · Gebruik een knopnummer van 1 t/m 32.')
+                raise ValueError(tr('{action} · Gebruik een knopnummer van 1 t/m 32.', action=tr(ACTIONS[action])))
             number = str(int(text))
             if number in buttons:
-                raise ValueError(f'Knop {number} is dubbel toegewezen.')
+                raise ValueError(tr('Knop {number} is dubbel toegewezen.', number=number))
             buttons[number] = action
         if enabled and not (axes or buttons):
-            raise ValueError('Koppel eerst een as of knop.')
+            raise ValueError(tr('Koppel eerst een as of knop.'))
         return dict(device=self._selected(), enabled=enabled, axes=axes, buttons=buttons)
 
     def _save(self):
         try:
             config = self._config()
-            self.on_save(config)
-        except (ValueError, OSError) as exc:
+        except ValueError as exc:
             self.note['text'] = str(exc)
+            return
+        try:
+            self.on_save(config)
+        except (ValueError, OSError):
+            self.note['text'] = tr('Opslaan mislukt. Controleer de instellingen en probeer opnieuw.')
             return
         self._close()
 

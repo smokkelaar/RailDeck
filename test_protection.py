@@ -9,6 +9,23 @@ else:
 
 
 class ProtectionTests(unittest.TestCase):
+    def test_taurus_insert_and_off_are_separate_from_neutral(self):
+        from cab import build
+        from simulator import taurus_controls
+        self.assertEqual(taurus_controls(''),{})
+        train=next(p for p in CATALOG if p['short']=='ÖBB 1116')
+        for side in ('F','B'):
+            controls=taurus_controls(side)
+            self.assertEqual(controls['MasterKey'],('ReverserHandle_'+side,(0,1)))
+            self.assertEqual(controls['Reverser'],('Reverser_'+side,(0,.33,.66,1)))
+            d=dict(_special={k:v[1] for k,v in controls.items()},MasterKey=1,Reverser=.660000026)
+            start=build('opstart',train,d)
+            self.assertEqual(start[8].action[:2],('step','MasterKey'))
+            self.assertEqual(start[21].action,('set','Reverser',.33))
+            ride=build('rijden',train,d)
+            self.assertEqual(ride[17].action,('set','Reverser',.66))
+            self.assertTrue(ride[17].active)
+
     def test_all_ice_cabs(self):
         expected = {
             'PZBSwitch': ('PZBIsolationSwitch', (0, 1)),

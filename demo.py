@@ -260,6 +260,13 @@ class Demo:
             return ''
         if name in ('Pantograph','MCB'):
             return self._set(name,down)
+        if name in ('ParkApply','ParkRelease','BrakeTest','Cleaning','Dispatch'):
+            if abs(self._s['speed'])>.02:return 'Sta stil'
+            if name in ('ParkApply','ParkRelease'):
+                parked=name=='ParkApply'
+                self._s['hand']=float(parked)
+                return 'Vast' if parked else 'Los'
+            return {'BrakeTest':'Remproef','Cleaning':'Schoonmaak','Dispatch':'Vertrek'}[name]
         message = self._set(name,down)
         if message:
             return message

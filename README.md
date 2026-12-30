@@ -1,12 +1,23 @@
 # RailDeck
 
-Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo. De knoppen zijn Nederlandstalig.
+Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
 
-**English** · Download the repository as a ZIP and extract it. Install 64-bit Python 3.12 for Windows, then double-click `Start.cmd`. The app opens in offline practice mode. Click **Treinen** to pick a train or **Auto TSW** for live use. The TSC-X needs one-time calibration. All controls are labelled in Dutch. [Train list](TRAINS.md) · [Hardware setup](#tsc-x)
+**[Download RailDeck 0.1 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1/RailDeck-0.1-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
+
+**English** · Run the installer on 64-bit Windows 10 or 11. No separate Python installation is needed. Open **RailDeck Demo** from Start to practise or **RailDeck Auto** for live play. Use **Language** in the window or **Menu → Deck → Language** on the XL. The TSC-X needs one-time calibration. [Train list](TRAINS.md) · [Hardware setup](#tsc-x)
+
+Nederlands · English · Deutsch · Français · Español · 简体中文 · 日本語
 
 ![Virtueel Stream Deck en TSC-X met een oefenrit in de Koploper](preview.png)
 
 ## Beginnen
+
+1. Download de installer hierboven en kies de taal. Het bestand is niet digitaal ondertekend. De release bevat een SHA-256-controlebestand.
+2. De installer plaatst de app voor de huidige gebruiker in `%LOCALAPPDATA%\Programs\RailDeck`. Gebruik **RailDeck Demo** in het startmenu om te oefenen. **RailDeck Auto** en de bureaubladsnelkoppeling volgen TSW.
+3. Via **Taal** in het venster of **Menu → Deck → Taal** op de XL wissel je zonder herstart. RailDeck bewaart je voorkeur. De taal van TSW zelf blijft gelijk. Voor Chinese en Japanse tekst gebruikt RailDeck de bijbehorende Windows-lettertypen.
+4. Verwijderen kan via de geïnstalleerde apps van Windows. De kalibratie en taalkeuze blijven bewaard in `%LOCALAPPDATA%\RailDeck`.
+
+### Vanuit de broncode starten
 
 1. Installeer [Python voor Windows](https://www.python.org/downloads/windows/) met de Python Launcher en Tcl/Tk. Getest met Python 3.12 x64.
 2. Kies op GitHub **Code → Download ZIP** en pak het bestand uit. Open de uitgepakte map en dubbelklik op **Start.cmd**. Bij de eerste start installeert het script de pakketten uit `requirements.txt` in een aparte map `.venv`. Hiervoor is internet nodig.
@@ -40,6 +51,7 @@ De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDec
 
 - **Koploper** — Houd bij stilstand in neutraal **Basis aan** één seconde vast. Schakel **ATB aan** in en controleer de indicatie. Gebruik bij een vergrendelde remhendel **Rempen**. Kies een rijrichting voordat je tractie geeft.
 - **SNG** — Kies **Opstart → Sleutel** en daarna **Beveiliging → ATB aan**. De deurknoppen volgen de terugmelding van de deuren aan elke kant. De gecombineerde hendel kan op de overgang naar de rem blijven steken. RailDeck controleert de stand en herhaalt de gevraagde beweging daar zo nodig één keer.
+- **ÖBB 1116 Taurus** — Zet bij stilstand de tractie op nul. Steek de rijrichtingshendel in via **Opstart → Sleutel**. Kies onder **Rijden** voor vooruit, neutraal of achteruit. Voor het uitnemen zet je de hendel eerst op **Opstart → Richting → Uit** en druk je nogmaals op **Sleutel**.
 - **Duitse treinen** — Waar beschikbaar bedienen **PZB** en **Sifa** de eigen schakelaars van de trein. De stand van een schakelaar is geen controle van de volledige beveiliging. Houd veercontacten als **Wachsam**, **Vrijgeven** en **Befehl** ingedrukt zolang dat nodig is.
 - **Wissers** — Gebruik **Cabine** voor stappen omhoog en omlaag. De parkeerstand staat op een eigen positie bij de ICE T, ICE 3M, BR 425, de 766 en de Londense metro.
 
@@ -87,6 +99,8 @@ py -3.12 -m venv .venv
 | `handles.py`, `lamps.py`, `discover.py` | Hendelstanden, lichtschakelaars en API-detectie |
 | `protection.py`, `signals_cab.py` | Beveiliging, wissers, tyfoons en zoemers |
 | `pis.py`, `pis_demo.py` | SNG-bestemmingsscherm en oefenlijst |
+| `i18n.py`, `locale_*.py` | Taalkeuze en vertalingen |
+| `installer/build.py`, `installer/RailDeck.nsi` | Windows-build en installatie |
 | `simulator.py`, `controller.py`, `windows_io.py` | Aanmelding bij TSW, terugkoppeling en invoer |
 | `desk.py`, `demo.py` | Gedeelde bediening en offline oefenrit |
 | `tscx.py`, `calibration.py`, `device.py` | Fysieke controllers |

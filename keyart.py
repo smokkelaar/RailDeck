@@ -2,8 +2,20 @@
 
 from functools import lru_cache
 from math import cos, radians, sin
+import re
+from unicodedata import normalize
 
 from PIL import Image, ImageDraw, ImageFont
+
+try:
+    if __package__:
+        from .i18n import get_language
+    else:
+        from i18n import get_language
+except ImportError:
+    # Also allow a standalone preview before the translation module is loaded.
+    def get_language():
+        return 'nl'
 
 
 # Tinted enamel and signal colours. Inverting a lit key keeps text legible.
@@ -20,6 +32,47 @@ _COLORS = {
 _S = 4
 _DARK = '#061934'
 _WHITE = '#FAFCFF'
+_CJK = re.compile(r'[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uffef]')
+_KANA = re.compile(r'[\u3041-\u3096\u30a1-\u30fa\uff66-\uff9f]')
+_UI_FONTS = {
+    'zh': ('msyhbd.ttc', 'msyh.ttc', 'simsun.ttc', 'NotoSansCJKsc-Bold.otf'),
+    'ja': ('YuGothB.ttc', 'YuGothM.ttc', 'msgothic.ttc', 'NotoSansCJKjp-Bold.otf',
+           'msyhbd.ttc'),
+}
+
+
+def _script(text):
+    """Language choices display their own names regardless of the active locale."""
+    if not text:
+        language = get_language()
+        return language if language in _UI_FONTS else ''
+    if not _CJK.search(text):
+        return ''
+    if '简体中文' in text:
+        return 'zh'
+    if '日本語' in text or _KANA.search(text):
+        return 'ja'
+    return 'ja' if get_language() == 'ja' else 'zh'
+
+
+def ui_family(text='', default='Segoe UI'):
+    """Choose a Tk family for a caption or, without text, the current language."""
+    return {'zh': 'Microsoft YaHei UI', 'ja': 'Yu Gothic UI'}.get(_script(text), default)
+
+
+@lru_cache(maxsize=64)
+def _ui_font(script, size, default):
+    for path in (*_UI_FONTS.get(script, ()), default, 'arialbd.ttf', 'DejaVuSans-Bold.ttf'):
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def ui_font(text, size, default='segoeuib.ttf'):
+    """Pillow font at the caller's pixel size, including any supersampling."""
+    return _ui_font(_script(text), size, default)
 
 
 @lru_cache(maxsize=84)
@@ -38,22 +91,68 @@ def _font(size, width):
 
 
 @lru_cache(maxsize=512)
-def _fit(lines, size, limit):
+def _fit(lines, size, limit, script=''):
     """Keep the point size consistent across lines, condense before scaling."""
-    for points in range(size, 8, -1):
-        for width in (100, 88, 75):
-            font = _font(points, width)
-            if max(font.getlength(line) for line in lines) <= limit * _S:
+    # Bahnschrift lacks the mathematical minus and the direction arrows.
+    use_ui = bool(script) or any(c in '−←↑→↓' for line in lines for c in line)
+    if use_ui:
+        # CJK characters use a full em. Estimate first to avoid loading a whole
+        # series of large font collections for longer strings.
+        sample = _ui_font(script, size * _S, 'arialbd.ttf')
+        width = max(sample.getlength(line) for line in lines)
+        if width:
+            size = max(11, min(size, round(size * limit * _S / width)))
+    for points in range(size, min(size, 11) - 1, -1):
+        for width in ((100,) if use_ui else (100, 88, 75)):
+            font = _ui_font(script, points * _S, 'arialbd.ttf') if use_ui else _font(points, width)
+            if all(font.getlength(line) <= limit * _S for line in lines):
                 return font
     return font
 
 
-def _text(draw, lines, centers, size, color, limit=86):
-    font = _fit(tuple(lines), size, limit)
+def _text(draw, lines, centers, size, color, limit=86, script='', max_height=21):
+    font = _fit(tuple(lines), size, limit, script)
     for line, mid in zip(lines, centers):
         x0, y0, x1, y1 = font.getbbox(line)
-        draw.text((48 * _S - (x1 + x0) / 2, mid * _S - (y1 + y0) / 2),
-                  line, fill=color, font=font)
+        width, height = x1 - x0, y1 - y0
+        if not width or not height:
+            continue
+        if width > limit * _S or height > max_height * _S:
+            # Fit even an unusually long translation or an accented capital.
+            mask = Image.new('L', (width, height))
+            ImageDraw.Draw(mask).text((-x0, -y0), line, fill=255, font=font)
+            mask = mask.resize((min(width, limit * _S), min(height, max_height * _S)),
+                               Image.Resampling.LANCZOS)
+            draw.bitmap((round(48 * _S - mask.width / 2), round(mid * _S - mask.height / 2)),
+                        mask, fill=color)
+        else:
+            draw.text((48 * _S - (x1 + x0) / 2, mid * _S - (y1 + y0) / 2),
+                      line, fill=color, font=font)
+
+
+def _lines(label, script):
+    """Respect explicit breaks, otherwise balance long captions over two rows."""
+    lines = label.splitlines()
+    if len(lines) > 1:
+        return [lines[0], ' '.join(lines[1:])]
+    if not lines or len(label) <= (5 if script else 10):
+        return lines
+    if script:
+        font = _ui_font(script, 16 * _S, 'arialbd.ttf')
+        if font.getlength(label) <= 86 * _S:
+            return lines
+    cuts = [i for i in range(2, len(label)-1) if label[i].isspace()]
+    if not cuts and script == 'ja':
+        # Keep a katakana word such as ブレーキ together after its kanji prefix.
+        cuts = [i for i in range(2, len(label)-1)
+                if '\u30a1' <= label[i] <= '\u30fa' and not _KANA.match(label[i-1])]
+    if not cuts and script:
+        cuts = [i for i in range(2, len(label)-1)
+                if _CJK.search(label[i-1:i+1]) and label[i] not in '、。）」ー＋−']
+    if not cuts:
+        return lines
+    cut = min(cuts, key=lambda i: abs(2*i - len(label)))
+    return [label[:cut].rstrip(), label[cut:].lstrip()]
 
 
 def _draw_icon(d, name, cx, cy, size, ink, bg, white):
@@ -319,18 +418,19 @@ def _digit(char, condensed):
 
 
 @lru_cache(maxsize=96)
-def _strip(detail, ink, bg):
+def _strip(detail, ink, bg, script=''):
     out = Image.new('RGB', (96 * _S, 25 * _S), ink)
-    _text(ImageDraw.Draw(out), [detail], [12], 21, bg, limit=82)
+    _text(ImageDraw.Draw(out), [detail], [12], 20 if script else 21, bg,
+          limit=82, script=script, max_height=20)
     return out.resize((96, 25), Image.Resampling.LANCZOS)
 
 
 @lru_cache(maxsize=96)
-def _face(label, icon, bg, ink, fg, detail):
+def _face(label, icon, bg, ink, fg, detail, script=''):
     """Reuse the pictogram and caption when only a gauge value changes."""
     out = Image.new('RGB', (96 * _S, 96 * _S), bg)
     d = ImageDraw.Draw(out)
-    lines = label.splitlines()[:2]
+    lines = _lines(label, script)
     if not lines and not icon and not detail:
         return out.resize((96, 96))
     if not detail:
@@ -349,7 +449,9 @@ def _face(label, icon, bg, ink, fg, detail):
         size = 31 if detail else 36
     if lines:
         centers = [mid + (idx - (len(lines)-1)/2) * gap for idx in range(len(lines))]
-        _text(d, lines, centers, size, fg)
+        max_height = gap - 2 if len(lines) > 1 else size
+        _text(d, lines, centers, min(size, max_height) if script else size, fg,
+              script=script, max_height=max_height)
     return out.resize((96, 96), Image.Resampling.LANCZOS)
 
 
@@ -366,10 +468,10 @@ def render(label, icon='', tone='blue', detail='', active=False,
         bg, ink, fg = _WHITE, _DARK, _DARK
     elif active:
         bg, ink, fg = ink, _DARK, _DARK
-    label = str(label).strip().upper()
-    detail = str(detail).strip().upper() if detail is not None else ''
+    label = normalize('NFC', str(label).strip().upper())
+    detail = normalize('NFC', str(detail).strip().upper()) if detail is not None else ''
     digits = label.replace(',', '.').replace('.', '', 1)
-    if (not icon and detail in ('KM/H', 'LIMIET', 'ATB') and digits.isascii()
+    if (not icon and detail and digits.isascii()
             and digits.isdigit() and len(digits) <= 3):
         out = Image.new('RGB', (96, 96), bg)
         glyphs = [_digit(ch, len(digits) == 3) for ch in label]
@@ -379,10 +481,16 @@ def render(label, icon='', tone='blue', detail='', active=False,
             out.paste(fg, (left, 0, left + mask.width, 71), mask)
             x += cell
     else:
-        out = _face(label, icon, bg, ink, fg, bool(detail)).copy()
+        out = _face(label, icon, bg, ink, fg, bool(detail), _script(label)).copy()
     if detail:
-        out.paste(_strip(detail, ink, bg), (0, 71))
+        out.paste(_strip(detail, ink, bg, _script(detail)), (0, 71))
     return out
+
+
+def clear_cache():
+    """Release cached bitmaps and typefaces, for example after a language change."""
+    for cached in (_face, _strip, _digit, _fit, _font, _ui_font):
+        cached.cache_clear()
 
 
 def logo():

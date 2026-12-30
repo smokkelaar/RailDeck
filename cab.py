@@ -2,12 +2,13 @@
 from math import isfinite
 from layout import Key,nav,kb,hold,layout,PAGE_TITLES
 from profiles import CATALOG,GROUPS,UNKNOWN
-from simulator import POWER,BRAKE,closest
+from i18n import LANGUAGES, get_language
+from simulator import POWER,BRAKE,closest,SNG
 import lamps,handles,pis,protection
 
 EMPTY=Key('')
 TONES={'NL':'yellow','DE':'cyan','AT':'red','GB':'purple','US':'green'}
-PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging'}
+PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging','sng':'SNG extra','lang':'Taal kiezen'}
 LOCO=tuple(i/8 for i in range(9))
 SERVICE=tuple(i/8 for i in range(8))
 TSC_MAP={'ack':('safety',10),'release':('safety',11),'override':('safety',12),
@@ -154,6 +155,8 @@ def security(p,d):
         switch=guarded('AWSSwitch','AWS','warning',switch)
         ack=momentary('AWSAck','AWS reset','check',ack)
         dead=guarded('DSDSwitch','DSD','check',dead)
+    elif s=='ATB' and not p['icm']:
+        dead=guarded('DeadManFuse','Dodeman','check',dead)
     elif p['region']=='US':
         ack=momentary('AlertAck','Bevestig','check',ack)
     if s=='Geen':switch=dead=EMPTY
@@ -201,6 +204,17 @@ def extra_lights(p,d):
     return (result+[EMPTY]*8)[:8]
 
 def build(page,p,d,status='Offline',level=65):
+    if page=='lang':
+        keys=[EMPTY]*32
+        keys[0]=nav('Menu','menu','menu','yellow')
+        keys[1]=Key('Taal','map','cyan',(),get_language().upper())
+        for i,(code,name) in enumerate(LANGUAGES.items(),8):
+            current=code==get_language()
+            keys[i]=Key(name,'check' if current else '','green' if current else 'blue',
+                        ('language',code),code.upper(),current)
+        keys[31]=Key('Noodrem','emergency','red',('emergency',))
+        return keys
+    if page=='sng' and p['short']!='SNG 3':page='menu'
     if page in pis.PAGES:
         if p['short']=='SNG 3':return pis.page(page,d,drive(p,d)[-1])
         page='menu'
@@ -226,12 +240,14 @@ def build(page,p,d,status='Offline',level=65):
         out[12]=nav('Beveiliging','warning','safety','orange')
         out[13]=nav('Bestemming','map','pis','cyan') if p['short']=='SNG 3' else pause if demo else EMPTY
         out[19]=Key('Afstand','map','green',(),f"{d.get('km',0):.2f} km") if demo else EMPTY
+        if p['short']=='SNG 3':out[19]=nav('SNG extra','levers','sng','purple')
         out[20]=Key('Treintype','train',TONES.get(p['region'],'blue'),(),p['short']) if connected else EMPTY
         out[21]=Key('Maximum','speed','cyan',(),str(p['vmax'])+' km/h') if demo else EMPTY
     elif page=='deck':
         out[8]=demo_key
         out[9]=auto
         out[12]=cfg
+        out[14]=nav('Taal','map','lang','cyan',detail=get_language().upper())
         out[13]=Key('Opnieuw','reset','yellow',('pick',p['name']),'Demo') if demo else Key('Start TSW','play','green',('launch',))
     elif page=='safety':out[8:24]=sec
     if p['icm']:
@@ -308,8 +324,9 @@ def build(page,p,d,status='Offline',level=65):
         back=kb('Richting –','down','S','green')
         center=nav('Standen','levers','standen')
         if demo or ('Reverser' in extra and 'Reverser' in d):
-            forward,center,back=[Key(label,icon,'green',('set','Reverser',v),'',v==d.get('Reverser'))
-                               for label,icon,v in [('Vooruit','up',1),('Neutraal','minus',.5),('Achteruit','down',0)]]
+            neutral=.66 if not demo and p['short']=='ÖBB 1116' else .5
+            forward,center,back=[Key(label,icon,'green',('set','Reverser',v),'',abs(v-d.get('Reverser',-1))<.02)
+                               for label,icon,v in [('Vooruit','up',1),('Neutraal','minus',neutral),('Achteruit','down',0)]]
         out[8:24]=[door_l,door_r,head,coach or dim,cab,wiper,horn,kb('Bel','bell','B') if steam else kb('Laag','horn','N'),
                    forward,center,back,nav('Beveiliging','warning','safety','orange'),sec[0],sec[2],sec[5],pause]
         if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
@@ -340,6 +357,9 @@ def build(page,p,d,status='Offline',level=65):
         if 'MasterKey' in extra and 'MasterKey' in d and page=='opstart':
             out[8]=Key('Sleutel','key','yellow',('step','MasterKey',(0,1),1,True),
                        'In' if d['MasterKey'] else 'Uit',bool(d['MasterKey']))
+        if (p['short']=='ÖBB 1116' and page=='opstart' and not demo
+                and 'Reverser' in extra and 'Reverser' in d):
+            out[21]=Key('Richting','minus','yellow',('set','Reverser',.33),'Uit',abs(d['Reverser']-.33)<.02)
         if demo:out[22]=Key('Rijklaar','play','yellow',('setup',),'Demo')
     if page in ('cabine','koppelen'):
         out[8:24]=[wiper,slower if not steam else EMPTY,cab,horn,
@@ -369,5 +389,22 @@ def build(page,p,d,status='Offline',level=65):
             else:
                 out[offset:offset+8]=[kb(title+' –','minus',relative(p,role,-1)),kb(title+' +','plus',relative(p,role,1)),
                                       Key('Stappen','levers','gray',(),'Via toets')]+[EMPTY]*5
+    if page=='sng' and p['short']=='SNG 3':
+        out[8:24]=[EMPTY]*16
+        def available(name):return demo or (name in extra and name in d)
+        for i,name,title in [(8,'BlindLeft','Scherm L'),(9,'BlindFront','Scherm M'),
+                             (10,'BlindRight','Scherm R'),(11,'SNGInterval','Interval')]:
+            if available(name):
+                values=SNG[name][1]
+                value=d.get(name,0.)
+                detail=f'{value:.0%}' if i!=11 else str(closest(value,values)+1)+' s'
+                out[i]=Key(title,'wiper' if i==11 else 'moon','cyan',('step',name,values,1,True),detail)
+        out[12:16]=[wiper,slower,sec[1],nav('Bestemming','map','pis','cyan')]
+        for i,name,title,icon in [(16,'ParkApply','Parkeer aan','brake'),(17,'ParkRelease','Parkeer los','unlock'),
+                                  (18,'BrakeTest','Remproef','gauge'),(19,'Cleaning','Schoonmaak','bulb'),
+                                  (20,'Dispatch','Vertrek','bell')]:
+            if available(name):
+                out[i]=hold(title,icon,name,1,0,'orange' if i<19 else 'blue','Druk')
+        out[21:24]=[nav('Licht','light','licht'),nav('Cabine','seat','cabine'),nav('Rijden','train','rijden')]
     assert len(out)==32
     return out

@@ -10,7 +10,8 @@ from windows_io import active_game,tap,display_press
 
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
-              'UncoupleValve','UncouplePedal','BrakeKey','HandbrakeController'}
+              'UncoupleValve','UncouplePedal','BrakeKey','HandbrakeController',
+              'ParkApply','ParkRelease','BrakeTest','Cleaning','Dispatch'}
 class Control:
     def __init__(self,sim,notice):
         self.sim=sim
@@ -130,6 +131,16 @@ class Control:
             'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb'):
             if d.get('speed') is None or abs(d['speed'])>.12:
                 self.notice(i,'Sta stil' if 'speed' in d else 'Geen km/h')
+                return
+        if name in ('Reverser','MasterKey') and d.get('_profile',{}).get('short')=='ÖBB 1116':
+            if abs(d.get('Throttle',1))>.01:
+                self.notice(i,'Eerst nul')
+                return
+            if name=='Reverser' and not d.get('MasterKey'):
+                self.notice(i,'Sleutel')
+                return
+            if name=='MasterKey' and abs(d.get('Reverser',-1)-.33)>.02:
+                self.notice(i,'Richting')
                 return
         if name=='TrainBrake' and d.get('pin'):
             self.notice(i,'Rempen')

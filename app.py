@@ -21,7 +21,8 @@ from cab import PAGES,normalized,Key
 from calibration import Calibration
 from tscx import Reader
 from virtual import Virtual
-from keyart import render
+from keyart import render,ui_family,clear_cache
+from i18n import tr, set_language, get_language, initial_language
 from profiles import CATALOG,UNKNOWN
 
 draw=lru_cache(550)(render)
@@ -81,7 +82,7 @@ class App:
     def __init__(self,auto=False,screen=False):
         self.screen=screen
         self.win=w=tk.Tk()
-        w.title('RailDeck    •    TSW 7')
+        w.title('RailDeck    •    TSW 7    •    0.1')
         w.configure(background=BG)
         w.resizable(False,False)
         if (ROOT/'RailDeck.ico').exists():w.iconbitmap(str(ROOT/'RailDeck.ico'))
@@ -130,11 +131,14 @@ class App:
         self.type=label(header,'',166,31,16,GOLD)
         self.train=label(header,'',18,62,18 if s>72 else 15,WHITE)
         self.live=label(header,'',width-18,62,13,MUTED,right=True)
-        for i,(name,fn) in enumerate([('Menu',lambda:self.go('menu')),('Treinen',lambda:self.go('fleet')),
+        self.navigation={}
+        for i,(name,fn) in enumerate([('Taal',lambda:self.go('lang')),('Menu',lambda:self.go('menu')),('Treinen',lambda:self.go('fleet')),
                                        ('Demo',self.restart),('Auto TSW',self.connect)]):
             b=tk.Button(header,text=name,command=fn,bg='#11304a',fg=WHITE,relief='flat',
                         activebackground=CYAN,activeforeground=BG,bd=0,cursor='hand2',font=('Segoe UI Semibold',-14))
-            b.place(x=width-18-94*(4-i),y=14,width=86,height=33)
+            self.navigation[name]=b
+            b.place(x=width-18-94*(5-i),y=14,width=86,height=33)
+        self.header_language()
         self.canvas=c=tk.Canvas(w,width=dw,height=dh,bg='#0c2032',highlightthickness=0)
         c.grid(row=1,column=0,padx=(18,16))
         self.items=[]
@@ -142,6 +146,7 @@ class App:
             x,y=13+p*(i%8),13+p*(i//8)
             c.create_rectangle(x-4,y-4,x+s+3,y+s+3,outline='#030812',width=4)
             self.items.append(c.create_image(x,y,anchor='nw'))
+        self.panel_size=(vw,dh)
         self.v=Virtual(w,vw,dh,self.desk.axis,self.desk.switch,self.configure)
         self.v.canvas.grid(row=1,column=1,padx=(0,18))
         footer=tk.Frame(w,width=width,height=82,bg=BG)
@@ -163,6 +168,28 @@ class App:
     def go(self,page):
         self.desk.goto(page)
         self.lastdraw=0
+
+    def header_language(self):
+        for name,b in self.navigation.items():
+            text=tr(name)
+            b.configure(text=text,font=(ui_family(text,'Segoe UI Semibold'),-14))
+
+    def change_language(self,lang):
+        self.desk.language_request=None
+        self.desk.drop_inputs()
+        try:set_language(lang,save=True)
+        except OSError:
+            set_language(lang)
+            logging.warning('Cannot save language setting')
+        draw.cache_clear()
+        clear_cache()
+        self.header_language()
+        self.v.canvas.destroy()
+        self.v=Virtual(self.win,*self.panel_size,self.desk.axis,self.desk.switch,self.configure)
+        self.v.canvas.grid(row=1,column=1,padx=(0,18))
+        self.laststatus=None
+        self.prev=[None]*32
+        self.go('menu')
 
     def restart(self):
         self.desk.practice(self.desk.pick)
@@ -225,17 +252,17 @@ class App:
         title=p['name'] if d else 'Kies een rit in TSW 7'
         if desk.page=='fleet':title='Trein kiezen    /    Start een nieuwe demo'
         xl='XL verbonden' if self.linked else 'Virtueel XL'
-        status=f'{xl}    •    TSC-X  {self.tsc_status}'
+        status=f'{tr(xl)}    •    TSC-X  {tr(self.tsc_status)}'
         speed=f"{abs(d['speed']*3.6):.1f} km/h" if 'speed' in d else '– km/h'
         distance=f"{d.get('km',0):.2f} km    /    " if demo else ''
         signal='Gepauzeerd' if d.get('paused') else 'Ingreep' if d.get('atbstop') else 'Deuren open' if d.get('doors') else ''
         if d.get('warning'):signal='Bevestig de waarschuwing'
-        if not demo and not d:signal=desk.sim.status
+        if not demo and not d:signal='Verbinden' if desk.sim.status=='Koppelen' else desk.sim.status
         if desk.until>now:signal=desk.tip
-        info=PAGES[desk.page]+'     '+signal
+        info=tr(PAGES[desk.page])+'     '+tr(signal)
         if self.cursor is not None and self.cursor<len(self.display):
             key=self.display[self.cursor]
-            if key.action and key.action[0]=='pick':info=key.action[1]
+            if key.action and key.action[0]=='pick':info=tr(key.action[1])
         note={
             'fleet':'Kies bovenaan een land en klik op een trein. De demo start rijklaar. Auto TSW volgt het spel.',
             'menu':'Sleep de hendels rechts of houd Tractie + ingedrukt. Via Treinen wissel je van demo.',
@@ -249,10 +276,17 @@ class App:
             note=('Gebruik de fysieke bediening met TSW op de voorgrond. De virtuele hendels volgen het spel.'
                   if d else 'Start TSW via Start TSW of voeg -HTTPAPI toe aan de startopties. Kies Demo om offline te oefenen.')
             if d and p is UNKNOWN:note='Onbekend type. Basisbediening via standaardtoetsen. Controleer de indeling in TSW.'
-        values=(mode,title,status,info,distance+speed,note)
+        if desk.page=='lang':note='Kies een taal op het deck. RailDeck onthoudt je keuze.'
+        if desk.page.startswith('pis'):
+            note=('Kies een stel, druk op Wijzigen en selecteer via A – Z en Stations de bestemming.' if demo
+                  else 'Open het vergrote linkerscherm in de SNG. Kies een stel, Wijzigen, een letter en daarna het station.')
+            if desk.page=='pis_results' and not demo:
+                note='Controleer de keuze op de SNG. De vakken tellen per rij van links naar rechts.'
+        values=(tr(mode),tr(title),status,info,distance+speed,tr(note))
         if values!=self.laststatus:
             for label,value in zip((self.type,self.train,self.live,self.line,self.speed,self.hint),values):
-                label.configure(text=value)
+                size=18 if label==self.train else 16 if label in (self.type,self.speed) else 15 if label==self.line else 13
+                label.configure(text=value,font=(ui_family(value,'Segoe UI Semibold'),-size))
             self.type.configure(fg=GOLD if demo else CYAN)
             self.laststatus=values
 
@@ -266,7 +300,11 @@ class App:
                 msg,until=desk.alerts[i]
                 if until>now:k=Key(msg,'','orange')
             press=i in desk.held or i==self.mouse
-            im=draw(*k.artwork(press))
+            label,icon,tone,detail,*flags=k.artwork(press)
+            if desk.page=='lang' and k.action and k.action[0]=='language':
+                im=draw(label,icon,tone,detail,*flags)
+            else:
+                im=draw(tr(label),icon,tone,tr(detail),*flags)
             fresh.append(im)
             if self.prev[i] is im:continue
             if self.win.state()=='iconic':continue
@@ -310,6 +348,7 @@ class App:
         if desk.quit:
             self.finish()
             return
+        if desk.language_request:self.change_language(desk.language_request)
         if desk.configure:
             desk.configure=False
             self.configure()
@@ -339,7 +378,31 @@ class App:
             self.win.destroy()
             logging.info('RailDeck gesloten')
 
+def self_test():
+    """Check a packaged copy without acquiring USB, sending input or writing settings."""
+    import device, simulator, controller
+    from i18n import LANGUAGES
+    from PIL import features
+    if not features.check('jpg') or not (ROOT/'RailDeck.ico').is_file():return 2
+    if len(CATALOG)!=46 or not tk.Tcl().eval('info patchlevel'):return 3
+    desk=Desk()
+    try:
+        desk.practice(CATALOG[1])
+        for language in LANGUAGES:
+            set_language(language)
+            for page,index in [('menu',13),('sng',19),('pis',11),('lang',14),('rijden',31)]:
+                desk.goto(page)
+                keys=desk.keys()
+                if len(keys)!=32:return 4
+                key=keys[index]
+                im=render(tr(key.label),key.icon,key.tone,tr(key.detail),key.active)
+                if im.size!=(96,96) or not device._jpeg(im.tobytes()):return 5
+    finally:desk.close()
+    return 0
+
 def main():
+    if '--self-test' in sys.argv:raise SystemExit(self_test())
+    set_language(initial_language())
     HOME.mkdir(exist_ok=True,parents=True)
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(message)s',handlers=[
         RotatingFileHandler(HOME/'raildeck.log',maxBytes=125000,backupCount=1,encoding='utf-8')])
@@ -354,6 +417,6 @@ def main():
     try:App('--auto' in sys.argv,'--screen' in sys.argv).run()
     except Exception:
         logging.exception('Opstartfout')
-        ctypes.windll.user32.MessageBoxW(None,'Controleer raildeck.log in '+str(HOME),'RailDeck',16)
+        ctypes.windll.user32.MessageBoxW(None,tr('Controleer raildeck.log in')+' '+str(HOME),'RailDeck',16)
 
 if __name__=='__main__':main()

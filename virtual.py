@@ -5,6 +5,13 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
+if __package__:
+    from .keyart import ui_family, ui_font
+    from .locale_tsc import tr
+else:
+    from keyart import ui_family, ui_font
+    from locale_tsc import tr
+
 
 _W, _H, _S = 340, 452, 2
 _TOP, _BOTTOM = 99, 202
@@ -59,9 +66,14 @@ class _Art:
         self.d.line(self.coords(points),fill=color,width=round(width*_S),joint='curve')
 
     def text(self,x,y,text,size,color,limit=200):
-        while size>9 and _font(size).getlength(text)>limit*_S:
+        # Keep the condensed panel face for Latin text. The common UI helper
+        # selects the matching Japanese or simplified Chinese glyphs for CJK.
+        use_ui = any(ord(ch) >= 0x3000 for ch in text)
+        while True:
+            font = ui_font(text, size*_S) if use_ui else _font(size)
+            if size <= 9 or font.getlength(text) <= limit*_S:
+                break
             size-=1
-        font = _font(size)
         x0,y0,x1,y1=font.getbbox(text)
         self.d.text((x*_S-(x0+x1)/2,y*_S-(y0+y1)/2),text,font=font,fill=color)
 
@@ -124,12 +136,12 @@ def _background(enabled):
     a.text(75,26,'TSC-X',25,_WHITE)
     led=_CYAN if enabled else _MUTED
     a.box(123,22,8,8,4,led)
-    a.text(169,26,'ACTIEF' if enabled else 'KIJKEN',12,led)
+    a.text(169,26,tr('ACTIEF' if enabled else 'KIJKEN'),12,led,68)
     a.line('#35516a',14,52,326,52)
     for _,title,x,color in _AXES:
         if not enabled:color=_MUTED
         a.box(x-49,60,98,184,9,'#061523','#294459')
-        a.text(x,76,title,15,_WHITE)
+        a.text(x,76,tr(title),15,_WHITE,90)
         a.box(x-10,88,20,126,8,'#203d52','#39546b')
         a.box(x-7,90,14,122,6,'#010914')
         for n in range(11):
@@ -160,6 +172,7 @@ def _grip(color):
 
 
 def _button(name,title,color,state):
+    title=tr(title)
     _,_,w,h=_BOUNDS[name]
     a=_Art(w,h)
     down=state=='down'
@@ -212,7 +225,7 @@ class Virtual:
             bar=c.create_rectangle(0,0,0,0,fill=color,outline='')
             grip=c.create_image(0,0,image=self._assets[role][True],anchor='nw')
             value=c.create_text(x*self.sx,228*self.sy,fill=color,
-                                font=('Segoe UI',-round(17*min(self.sx,self.sy)),'bold'))
+                                font=(ui_family(),-round(17*min(self.sx,self.sy)),'bold'))
             self._parts[role]=(x,bar,grip,value)
         for name,title,color in (*_KEYS,('config','Kalibreer',_CYAN)):
             self._assets[name]={state:self._photo(_button(name,title,color,state))

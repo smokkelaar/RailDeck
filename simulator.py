@@ -31,7 +31,23 @@ SNG={
     'Wipers':('WiperSpeed',(0,.333,.666,1)),
     'HornHigh':('HornHigh',(1,0)),
     'HornLow':('HornLow',(1,0)),
+    'DeadManFuse':('Deadman',(0,1)),
+    'SNGInterval':('WiperIntervalSpeed',tuple(i/9 for i in range(10))),
+    'BlindLeft':('Blind_L',(0,.25,.5,.75,1)),
+    'BlindFront':('Blind_M',(0,.25,.5,.75,1)),
+    'BlindRight':('Blind_R',(0,.25,.5,.75,1)),
+    'ParkApply':('ParkingBrakeApply',(1,0)),
+    'ParkRelease':('ParkingBrakeRelease',(1,0)),
+    'BrakeTest':('BrakeTest',(1,0)),
+    'Cleaning':('CleaningSignal',(1,0)),
+    'Dispatch':('DepartureDispatch',(1,0)),
 }
+def taurus_controls(side):
+    if side not in ('F','B'):return {}
+    return {'MasterKey':('ReverserHandle_'+side,(0,1)),
+            'Reverser':('Reverser_'+side,(0,.33,.66,1))}
+
+
 BRAKE = (0,.2,.3,.4,.467,.534,.601,.668,.735,.8,1)
 POWER = tuple(i/11 for i in range(12))
 POWER_TEXT = '0 R S SZ1 SZ2 SZ3 P PZ1 PZ2 PZ3 PZ4 PZ5'.split()
@@ -160,14 +176,14 @@ class Sim:
         self.detail_at=0
 
     def request(self, route, verb='GET', timeout=1.2):
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 return self._request(route,verb,timeout)
             except SimError as exc:
-                if attempt or verb=='PATCH' or str(exc) not in {
+                if attempt>=2 or verb=='PATCH' or str(exc) not in {
                     'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
                     'IncompleteRead','JSONDecodeError'}:raise
-                time.sleep(.02*(attempt+1))
+                time.sleep(.035*(attempt+1))
 
     def _request(self,route,verb,timeout):
         # Direct loopback, no system proxy or redirects. Never log the game key.
@@ -219,7 +235,7 @@ class Sim:
         route=(f'set/{ACTOR}/{name}.{prop}?Value={value:.7f}' if prop=='InputValue'
                else f'set/{ACTOR}/{name}.{prop}?Value={int(value)}')
         try:
-            for attempt in range(2):
+            for attempt in range(3):
                 try:
                     self.request(route,'PATCH',.40)
                     return
@@ -229,13 +245,13 @@ class Sim:
                     # The simulator may apply even the retry and then drop the response.
                     # Do not repeat a successful write or send it into a different cab.
                     if not self.valid() or self.identity!=identity:raise
-                    time.sleep(.025)
+                    time.sleep(.04*(attempt+1))
                     if prop=='InputValue':
                         if abs(self.read(logical,.28)-value)<.025:return
                     else:
                         current=self.request('get/'+ACTOR+'/'+name+'.Interacting',timeout=.4)['Values']
                         if current.get('Interacting')==bool(value):return
-                    if (attempt or self.read('vehicle',.28)!=identity[2] or self.read('class',.28)!=identity[1]
+                    if (attempt>=2 or self.read('vehicle',.28)!=identity[2] or self.read('class',.28)!=identity[1]
                             or self.identity!=identity or not self.valid()):raise
         finally:
             # Request feedback only after the write. Events coalesce when
@@ -317,6 +333,8 @@ class Sim:
             if p['short']=='SNG 3':self.special=dict(SNG)
             elif p is not UNKNOWN:
                 self.special={**protection.for_cab(actor,side),**signals_cab.for_cab(actor,side)}
+                if p['short']=='ÖBB 1116':
+                    self.special.update(taurus_controls(side))
                 if p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
                     self.special['AWSAck']=(side+'_AWSAcknowledge_PushButton',(1,0))
             monitored=('Reverser','MasterKey','Wipers','CabLight','TrainLights',
@@ -361,7 +379,8 @@ class Sim:
                 self.confirmed.add(k)
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
-                                 'HornHigh','HornLow','Buzzer')) and endpoint_writable(meta,node,'Interacting'):
+                                 'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease',
+                                 'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:
             if self.again('check:'+k,exc):self.pending_checks.append(k)

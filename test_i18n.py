@@ -1,0 +1,72 @@
+"""Translation never changes bindings, station names or train identities."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import i18n
+from cab import build, PAGES
+from desk import Desk
+from keyart import render
+from profiles import CATALOG
+
+
+class Languages(unittest.TestCase):
+    def setUp(self):
+        old=i18n.get_language()
+        self.addCleanup(i18n.set_language,old)
+
+    def test_persistence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/'language.code'
+            with patch.object(i18n,'LANG_PATH',path):
+                for code in i18n.LANGUAGES:
+                    i18n.set_language(code,save=True)
+                    self.assertEqual(i18n.initial_language(),code)
+                with self.assertRaises(ValueError):i18n.set_language('xx',save=True)
+                self.assertEqual(i18n.initial_language(),'ja')
+                path.write_text('broken','utf8')
+                self.assertIn(i18n.initial_language(),i18n.LANGUAGES)
+
+    def test_hardware_page(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.goto('deck')
+        self.assertEqual(desk.keys()[14].action,('page','lang'))
+        desk.down(14)
+        desk.up(14)
+        for i,code in enumerate(i18n.LANGUAGES,8):
+            self.assertEqual(desk.keys()[i].label,i18n.LANGUAGES[code])
+            desk.down(i)
+            desk.up(i)
+            self.assertEqual(desk.language_request,code)
+            i18n.set_language(code)
+            self.assertTrue(desk.keys()[i].active)
+
+    def test_installer_locales(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for number,lang in zip((1043,1033,1031,1036,1034,2052,1041),i18n.LANGUAGES):
+                marker=Path(temp)/'RailDeck.install.ini'
+                for encoding in ('utf8','utf-16'):
+                    marker.write_text(f'[RailDeck]\nScope=user\nLanguage={number}\nVersion=0.1\n',encoding)
+                    self.assertEqual(i18n.installer_language(Path(temp)),lang)
+
+    def test_translation_round_trip(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.practice(CATALOG[1])
+        for page in ('menu','sng','pis','rijden','licht','opstart','safety'):
+            original=build(page,desk.p,desk.d)
+            for code in i18n.LANGUAGES:
+                i18n.set_language(code)
+                self.assertEqual([k.action for k in build(page,desk.p,desk.d)],[k.action for k in original])
+                for name in ('Tractie','Bestemming','Taal','Hoofdmenu','Parkeer','Wissers'):
+                    self.assertIn(name,i18n._tables[code])
+                self.assertEqual(i18n.tr('Zwolle'),'Zwolle')
+                self.assertEqual(i18n.tr('Tractie +'),i18n.tr('Tractie')+' +')
+                self.assertEqual(i18n.tr('Rem\n3'),i18n.tr('Rem')+'\n3')
+                self.assertEqual(i18n.tr('Stel 2'),i18n.tr('Stel')+' 2')
+                self.assertTrue(all(i18n.tr(x) for x in PAGES.values()))
+                if page=='menu':
+                    for k in original:
+                        image=render(i18n.tr(k.label),k.icon,k.tone,i18n.tr(k.detail),k.active)
+                        self.assertEqual(image.size,(96,96))
