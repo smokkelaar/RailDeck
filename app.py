@@ -1,0 +1,359 @@
+"""RailDeck for Windows. Run python app.py --demo, or --auto for TSW 7."""
+import ctypes
+from functools import lru_cache
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+from pathlib import Path
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+
+ROOT=Path(__file__).resolve().parent
+HOME=Path(os.environ.get('LOCALAPPDATA',Path.home()))/'RailDeck'
+if ROOT==HOME:sys.path.insert(0,str(HOME/'lib'))
+from PIL import ImageTk
+from desk import Desk
+from cab import PAGES,normalized,Key
+from calibration import Calibration
+from tscx import Reader
+from virtual import Virtual
+from keyart import render
+from profiles import CATALOG,UNKNOWN
+
+draw=lru_cache(550)(render)
+BG='#050e19'
+NAVY='#071523'
+CYAN='#4ee6f3'
+GOLD='#ffce42'
+WHITE='#f0f7ff'
+MUTED='#94abbe'
+
+def deck_io(app):
+    """The USB thread can come and go without stopping the on-screen cab."""
+    try:from device import Device
+    except (ImportError,OSError):
+        logging.warning('XL-driver ontbreekt')
+        return
+    while not app.stop.is_set():
+        dev=None
+        try:
+            dev=Device()
+            prev=[None]*32
+            ix=0
+            bright=None
+            ready=False
+            while not app.stop.is_set():
+                status=dev.read()
+                if status is not None:app.events.put((app.desk.generation,status))
+                if app.desk.level!=bright:
+                    bright=app.desk.level
+                    dev.brightness(bright)
+                frames=app.frames
+                if not frames:continue
+                work=0
+                t=time.monotonic()
+                for i in dict.fromkeys((*app.priority,*((ix+j)%32 for j in range(32)))):
+                    if frames[i] is prev[i]:continue
+                    dev.draw(i,frames[i])
+                    prev[i]=frames[i]
+                    ix=(i+1)%32
+                    work+=1
+                    if work>=4 or time.monotonic()-t>.015:break
+                if not ready and all(k is not None for k in prev):
+                    ready=True
+                    logging.info('XL verbonden, 32 toetsen geladen')
+                    app.linked=True
+        except Exception as exc:
+            if app.linked:logging.warning('XL losgekoppeld (%s)',type(exc).__name__)
+        finally:
+            app.linked=False
+            if dev:
+                try:dev.close()
+                except OSError:pass
+            if not app.stop.is_set():app.events.put((None,set()))
+        app.stop.wait(1.7)
+
+class App:
+    def __init__(self,auto=False,screen=False):
+        self.screen=screen
+        self.win=w=tk.Tk()
+        w.title('RailDeck    •    TSW 7')
+        w.configure(background=BG)
+        w.resizable(False,False)
+        if (ROOT/'RailDeck.ico').exists():w.iconbitmap(str(ROOT/'RailDeck.ico'))
+        w.protocol('WM_DELETE_WINDOW',self.finish)
+        self.stop=threading.Event()
+        self.events=queue.SimpleQueue()
+        self.linked=False
+        self.priority=()
+        self.frames=[]
+        self.prev=[None]*32
+        self.images=[None]*32
+        self.pressed=set()
+        self.mouse=None
+        self.cursor=None
+        self.display=[]
+        self.lastcheck=0
+        self.laststatus=None
+        self.lastdraw=0
+        self.desk=Desk(auto)
+        self.config={}
+        self.config_path=HOME/'controls.local.json'
+        try:
+            cfg=json.loads(self.config_path.read_text('utf8'))
+            if isinstance(cfg,dict):self.config=cfg
+        except (OSError,ValueError):pass
+        self.reader=Reader() if not screen else None
+        if self.reader:self.reader.select(self.config.get('device',''))
+        self.cal=None
+        self.tsc_status='Virtueel'
+        self.s=s=max(55,min(96,(w.winfo_screenwidth()-212)//11,(w.winfo_screenheight()-285)//4))
+        gap=round(s*.14)
+        self.pitch=p=s+gap
+        dh=p*4-gap+26
+        dw=p*8-gap+26
+        vw=round(dh*340/452)
+        width=dw+vw+52
+        header=tk.Frame(w,bg=BG,width=width,height=88)
+        header.grid(row=0,column=0,columnspan=2)
+        header.grid_propagate(False)
+        def label(parent,text,x,y,size,color=WHITE,weight='Segoe UI Semibold',right=False):
+            element=tk.Label(parent,text=text,fg=color,bg=BG,font=(weight,-size),bd=0,padx=0)
+            element.place(x=x,y=y,anchor='e' if right else 'w')
+            return element
+        label(header,'RAIL',18,30,26,WHITE,'Segoe UI Black')
+        label(header,'DECK',81,30,26,CYAN,'Segoe UI Black')
+        self.type=label(header,'',166,31,16,GOLD)
+        self.train=label(header,'',18,62,18 if s>72 else 15,WHITE)
+        self.live=label(header,'',width-18,62,13,MUTED,right=True)
+        for i,(name,fn) in enumerate([('Menu',lambda:self.go('menu')),('Treinen',lambda:self.go('fleet')),
+                                       ('Demo',self.restart),('Auto TSW',self.connect)]):
+            b=tk.Button(header,text=name,command=fn,bg='#11304a',fg=WHITE,relief='flat',
+                        activebackground=CYAN,activeforeground=BG,bd=0,cursor='hand2',font=('Segoe UI Semibold',-14))
+            b.place(x=width-18-94*(4-i),y=14,width=86,height=33)
+        self.canvas=c=tk.Canvas(w,width=dw,height=dh,bg='#0c2032',highlightthickness=0)
+        c.grid(row=1,column=0,padx=(18,16))
+        self.items=[]
+        for i in range(32):
+            x,y=13+p*(i%8),13+p*(i//8)
+            c.create_rectangle(x-4,y-4,x+s+3,y+s+3,outline='#030812',width=4)
+            self.items.append(c.create_image(x,y,anchor='nw'))
+        self.v=Virtual(w,vw,dh,self.desk.axis,self.desk.switch,self.configure)
+        self.v.canvas.grid(row=1,column=1,padx=(0,18))
+        footer=tk.Frame(w,width=width,height=82,bg=BG)
+        footer.grid(row=2,column=0,columnspan=2)
+        self.line=label(footer,'',18,23,15,CYAN)
+        self.speed=label(footer,'',width-18,23,16,GOLD,right=True)
+        self.hint=label(footer,'',18,52,14 if s>=74 else 12,MUTED,'Segoe UI')
+        c.bind('<ButtonPress-1>',self.click)
+        c.bind('<ButtonRelease-1>',self.release)
+        c.bind('<Motion>',self.hover)
+        w.bind('<Escape>',lambda e:self.go('menu'))
+        self.thread=None
+        if not screen:
+            self.thread=threading.Thread(target=deck_io,args=(self,),daemon=True)
+            self.thread.start()
+        self.draw(time.monotonic())
+        logging.info('RailDeck gereed • %s', 'Auto' if auto else 'Demo')
+
+    def go(self,page):
+        self.desk.goto(page)
+        self.lastdraw=0
+
+    def restart(self):
+        self.desk.practice(self.desk.pick)
+        self.lastdraw=0
+
+    def connect(self):
+        self.desk.auto()
+        self.lastdraw=0
+
+    def save(self,cfg):
+        tmp=self.config_path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(cfg,indent=2),'utf8')
+        tmp.replace(self.config_path)
+        self.config=cfg
+        self.reader.select(cfg.get('device',''))
+        self.desk.panel.detach()
+
+    def configure(self):
+        if not self.reader:
+            self.desk.notify(-1,'Schermmodus')
+            return
+        if self.cal and self.cal.exists():return
+        self.desk.panel.detach()
+        self.cal=Calibration(self.win,self.reader,self.config,self.save)
+
+    def at(self,x,y):
+        col,dx=divmod(x-13,self.pitch)
+        row,dy=divmod(y-13,self.pitch)
+        return row*8+col if 0<=col<8 and 0<=row<4 and dx<self.s and dy<self.s else None
+
+    def hover(self,e):
+        i=self.at(e.x,e.y)
+        if i!=self.cursor:
+            self.cursor=i
+            self.canvas.configure(cursor='hand2' if i is not None else '')
+
+    def touch(self,i):
+        if self.display and self.drawn_mode==(self.desk.page,self.desk.generation):
+            self.desk.down(i,self.display[i].action)
+            self.priority=(i,)
+            self.lastdraw=0
+
+    def click(self,e):
+        i=self.at(e.x,e.y)
+        if i is not None:
+            self.mouse=i
+            self.touch(i)
+
+    def release(self,e):
+        if self.mouse is not None and self.mouse not in self.pressed:self.desk.up(self.mouse)
+        self.mouse=None
+        self.lastdraw=0
+
+    def update_status(self,now):
+        desk=self.desk
+        d=desk.d
+        demo=bool(desk.demo)
+        mode='DEMO' if demo else 'AUTO'
+        p=desk.p
+        title=p['name'] if d else 'Kies een rit in TSW 7'
+        if desk.page=='fleet':title='Trein kiezen    /    Start een nieuwe demo'
+        xl='XL verbonden' if self.linked else 'Virtueel XL'
+        status=f'{xl}    •    TSC-X  {self.tsc_status}'
+        speed=f"{abs(d['speed']*3.6):.1f} km/h" if 'speed' in d else '– km/h'
+        distance=f"{d.get('km',0):.2f} km    /    " if demo else ''
+        signal='Gepauzeerd' if d.get('paused') else 'Ingreep' if d.get('atbstop') else 'Deuren open' if d.get('doors') else ''
+        if d.get('warning'):signal='Bevestig de waarschuwing'
+        if not demo and not d:signal=desk.sim.status
+        if desk.until>now:signal=desk.tip
+        info=PAGES[desk.page]+'     '+signal
+        if self.cursor is not None and self.cursor<len(self.display):
+            key=self.display[self.cursor]
+            if key.action and key.action[0]=='pick':info=key.action[1]
+        note={
+            'fleet':'Kies bovenaan een land en klik op een trein. De demo start rijklaar. Auto TSW volgt het spel.',
+            'menu':'Sleep de hendels rechts of houd Tractie + ingedrukt. Via Treinen wissel je van demo.',
+            'rijden':'De onderste rij blijft op dezelfde plek. Zet tractie op nul en los de rem om weer op te trekken.',
+            'licht':'De extra lichtknoppen verschillen per cabine. In Auto verschijnen ze zodra TSW ze bevestigt.',
+            'safety':'In de demo oefen je met een vereenvoudigde beveiliging. Bij ingreep eerst stilstaan en vrijgeven.',
+            'standen':'Druk op een stand voor de gewenste tractie of remkracht.',
+            'opstart':'De oefentrein staat al klaar. Gebruik Rijklaar om bij stilstand de basisinstellingen terug te zetten.'
+        }.get(desk.page,'Menu of Esc brengt je terug. De demo bedient alleen de oefentrein.')
+        if not demo and desk.page!='fleet':
+            note=('Gebruik de fysieke bediening met TSW op de voorgrond. De virtuele hendels volgen het spel.'
+                  if d else 'Start TSW via Start TSW of voeg -HTTPAPI toe aan de startopties. Kies Demo om offline te oefenen.')
+            if d and p is UNKNOWN:note='Onbekend type. Basisbediening via standaardtoetsen. Controleer de indeling in TSW.'
+        values=(mode,title,status,info,distance+speed,note)
+        if values!=self.laststatus:
+            for label,value in zip((self.type,self.train,self.live,self.line,self.speed,self.hint),values):
+                label.configure(text=value)
+            self.type.configure(fg=GOLD if demo else CYAN)
+            self.laststatus=values
+
+    def draw(self,now):
+        desk=self.desk
+        self.display=keys=desk.keys()
+        self.drawn_mode=(desk.page,desk.generation)
+        fresh=[]
+        for i,k in enumerate(keys):
+            if i in desk.alerts:
+                msg,until=desk.alerts[i]
+                if until>now:k=Key(msg,'','orange')
+            press=i in desk.held or i==self.mouse
+            im=draw(*k.artwork(press))
+            fresh.append(im)
+            if self.prev[i] is im:continue
+            if self.win.state()=='iconic':continue
+            pic=im if self.s==96 else im.resize((self.s,self.s))
+            if self.images[i] is None:
+                self.images[i]=ImageTk.PhotoImage(pic)
+                self.canvas.itemconfigure(self.items[i],image=self.images[i])
+            else:self.images[i].paste(pic)
+            self.prev[i]=im
+        self.frames=fresh
+        self.v.show({**desk.shadow,**normalized(desk.p,desk.d)},desk.pressed,bool(desk.demo))
+        self.update_status(now)
+        self.lastdraw=now
+
+    def finish(self):
+        self.stop.set()
+        self.win.quit()
+
+    def frame(self):
+        now=time.monotonic()
+        desk=self.desk
+        if now>=self.lastcheck:
+            self.lastcheck=now+.65
+            for name in ('demo','auto','show'):
+                flag=HOME/('open-'+name)
+                if flag.exists():
+                    flag.unlink(missing_ok=True)
+                    if name=='demo' and not desk.demo:self.restart()
+                    if name=='auto':self.connect()
+                    self.win.deiconify()
+                    self.win.lift()
+        desk.tick(now)
+        while not self.events.empty():
+            version,held=self.events.get()
+            for i in self.pressed-held:
+                if i!=self.mouse:desk.up(i)
+            if version==desk.generation:
+                for i in sorted(held-self.pressed):self.touch(i)
+            self.pressed=held
+            self.lastdraw=0
+        if desk.quit:
+            self.finish()
+            return
+        if desk.configure:
+            desk.configure=False
+            self.configure()
+        if self.reader and not (self.cal and self.cal.exists()):
+            state=self.reader.read()
+            self.tsc_status=('Virtueel' if not state else 'Verbonden' if self.config.get('enabled') else 'Kalibreer')
+            focused=True
+            if state and not desk.demo and self.config.get('enabled'):
+                from windows_io import active_game
+                focused=active_game()
+            desk.panel.sample(state,self.config,now,focused)
+        if now-self.lastdraw>.052:self.draw(now)
+        self.win.after(13,self.frame)
+
+    def run(self):
+        def error(*args):
+            logging.error('RailDeck',exc_info=args)
+            self.finish()
+        self.win.report_callback_exception=error
+        try:
+            self.frame()
+            self.win.mainloop()
+        finally:
+            self.stop.set()
+            if self.thread:self.thread.join(2)
+            self.desk.close()
+            self.win.destroy()
+            logging.info('RailDeck gesloten')
+
+def main():
+    HOME.mkdir(exist_ok=True,parents=True)
+    logging.basicConfig(level=logging.INFO,format='%(asctime)s %(message)s',handlers=[
+        RotatingFileHandler(HOME/'raildeck.log',maxBytes=125000,backupCount=1,encoding='utf-8')])
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    kernel.CreateMutexW.restype=ctypes.c_void_p
+    lock=kernel.CreateMutexW(None,False,'Local\\RailDeckMultiTSW7')
+    if not lock:raise ctypes.WinError(ctypes.get_last_error())
+    if ctypes.get_last_error()==183:
+        mode='auto' if '--auto' in sys.argv else 'demo' if '--demo' in sys.argv else 'show'
+        (HOME/('open-'+mode)).touch()
+        return
+    try:App('--auto' in sys.argv,'--screen' in sys.argv).run()
+    except Exception:
+        logging.exception('Opstartfout')
+        ctypes.windll.user32.MessageBoxW(None,'Controleer raildeck.log in '+str(HOME),'RailDeck',16)
+
+if __name__=='__main__':main()

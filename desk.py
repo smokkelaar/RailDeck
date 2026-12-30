@@ -1,0 +1,283 @@
+"""One shared model. A demo never constructs the TSW client or the keyboard worker."""
+import logging
+import time
+import threading
+from cab import build, fleet, TSC_MAP, normalized, axis_action, relative, ranges
+from profiles import CATALOG, UNKNOWN, BY_NAME
+from demo import Demo
+from tscx import normalize
+
+class Desk:
+    def __init__(self,auto=False):
+        self.sim=self.ctrl=self.demo=None
+        self.closing=[]
+        self.alerts={}
+        self.held={}
+        self.pressed=set()
+        self.page='menu'
+        self.region='NL'
+        self.pick=CATALOG[0]
+        self.level=65
+        self.quit=self.configure=False
+        self.d={}
+        self.epoch=None
+        self.generation=0
+        self.last_launch=-100.
+        self.last=time.monotonic()
+        self.tip=''
+        self.until=0
+        self.shadow={}
+        self.panel=Physical(self)
+        if auto:self.auto()
+        else:self.practice(self.pick)
+
+    def notify(self,i,msg):
+        if msg:
+            self.tip=msg
+            self.until=time.monotonic()+1.6
+            if 0<=i<32:self.alerts[i]=(msg,self.until)
+
+    def drop_inputs(self):
+        for i in list(self.held):self.up(i)
+        self.pressed.clear()
+        self.alerts.clear()
+        self.shadow.clear()
+        self.panel.reset()
+        self.generation+=1
+
+    def stop_live(self):
+        if self.sim:
+            ctrl,sim=self.ctrl,self.sim
+            self.sim=self.ctrl=None
+            ctrl.stopping=True
+            def shutdown():
+                ctrl.close()
+                sim.close()
+            thread=threading.Thread(target=shutdown,daemon=True)
+            thread.start()
+            self.closing=[t for t in self.closing if t.is_alive()]+[thread]
+
+    def close(self):
+        self.drop_inputs()
+        self.stop_live()
+        for thread in self.closing:thread.join(5)
+
+    def practice(self,p):
+        self.drop_inputs()
+        self.stop_live()
+        self.pick=p
+        self.region=p['region']
+        self.demo=Demo(p)
+        self.p=p
+        self.d=self.demo.snapshot
+        self.epoch=None
+        self.last=time.monotonic()
+        self.goto('menu')
+
+    def auto(self):
+        if self.sim:
+            self.goto('menu')
+            return
+        from simulator import Sim
+        from controller import Control
+        self.drop_inputs()
+        self.demo=None
+        self.p=UNKNOWN
+        self.d={}
+        self.epoch=None
+        self.sim=Sim()
+        self.ctrl=Control(self.sim,self.notify)
+        self.sim.start()
+        self.goto('menu')
+
+    def goto(self,page):
+        self.page=page
+        self.alerts.clear()
+        if self.sim:
+            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart')
+            if self.sim.detail_page:self.sim.changed(True)
+
+    def keys(self):
+        if self.page=='fleet':return fleet(self.region,self.pick)
+        return build(self.page,self.p,self.d,self.sim.status if self.sim else 'Demo',self.level)
+
+    def execute(self,i,a):
+        if not a:return
+        if i<80 and len(a)>1 and a[1] in ('Throttle','TrainBrake','CombinedHandle','LocoBrake','A','D',"'",';','[',']'):
+            # A stationary lever should pick up the new position before taking over.
+            affected={'Throttle':('power',),'TrainBrake':('brake',),'LocoBrake':('loco',)}
+            for role in affected.get(a[1],('power','brake','loco')):
+                self.panel.armed.discard(role)
+                self.panel.target.pop(role,None)
+        if a[0]=='emergency':
+            for e in self.held.values():e[2]=float('inf')
+            self.panel.disarm()
+        if self.demo:
+            self.notify(i,self.demo.press(i,a))
+        elif self.ctrl and self.epoch and self.sim.snapshot.get('_id')==self.epoch:
+            self.ctrl.queue(i,a,self.epoch)
+        else:self.notify(i,'Geen rit')
+
+    def down(self,i,a=None,repeat=True):
+        if i in self.held:return
+        if a is None:a=self.keys()[i].action
+        if not a:return
+        now=time.monotonic()
+        self.held[i]=[a,now,now+.52 if repeat else float('inf')]
+        op=a[0]
+        if op=='page':self.goto(a[1])
+        elif op=='region':self.region=a[1]
+        elif op=='fleet':self.goto('fleet')
+        elif op=='pick':self.practice(BY_NAME[a[1]])
+        elif op=='auto':self.auto()
+        elif op=='bright':self.level=max(10,min(100,self.level+a[1]))
+        elif op=='config':self.configure=True
+        elif op=='launch':
+            if not self.sim:return
+            if now-self.last_launch<20:self.notify(i,'Laden')
+            else:
+                from windows_io import launch
+                try:
+                    self.last_launch=now
+                    self.notify(i,'Laden' if launch() else 'Actief')
+                except OSError:self.notify(i,'Geen Steam')
+        elif op=='setup' and not self.demo:pass
+        elif op!='exit':self.execute(i,a)
+
+    def up(self,i):
+        item=self.held.pop(i,None)
+        if self.demo:self.demo.release(i)
+        elif item and item[0][0]=='hold' and self.ctrl:self.ctrl.queue(i,('up',),self.epoch)
+
+    def switch(self,role,down):
+        if role not in TSC_MAP:return
+        i=64+list(TSC_MAP).index(role)
+        if down:
+            if role in self.pressed:return
+            page,k=TSC_MAP[role]
+            key=build(page,self.p,self.d)[k]
+            if role in ('doors_l','doors_r') and self.p['freight']:return
+            self.pressed.add(role)
+            if not key.action:self.notify(-1,'Niet beschikbaar')
+            else:self.down(i,key.action,False)
+        else:
+            self.pressed.discard(role)
+            self.up(i)
+
+    def axis(self,role,value):
+        if role not in ('power','brake','loco'):return
+        action=axis_action(self.p,self.d,role,value)
+        if action:self.execute(80+('power','brake','loco').index(role),action)
+
+    def tick(self,now):
+        if self.demo:
+            self.demo.tick(min(.25,max(0,now-self.last)))
+        elif self.sim:
+            data=self.sim.snapshot if self.sim.valid() else {}
+            if self.epoch!=data.get('_id'):
+                self.drop_inputs()
+                self.epoch=data.get('_id')
+                self.p=data.get('_profile',UNKNOWN)
+                if self.p is not UNKNOWN:
+                    self.pick=self.p
+                    self.region=self.p['region']
+                if self.page!='fleet':self.goto('menu')
+            self.d=data
+        self.last=now
+        for i,held in list(self.held.items()):
+            a,start,nxt=held
+            if a[0]=='exit' and now-start>2:self.quit=True
+            if now<nxt:continue
+            if a[0]=='setup' and not self.demo and now-start>1:
+                held[2]=float('inf')
+                self.execute(i,a)
+            elif ((a[0]=='step' and not a[-1]) or
+                  (a[0]=='key' and a[1] in ('A','D',"'",';','[',']','.',','))):
+                if not self.ctrl or self.ctrl.pending.unfinished_tasks==0:
+                    held[2]=now+.21
+                    self.execute(i,a)
+
+class Physical:
+    """Independent attachment. Inactive levers never overwrite a deck command."""
+    def __init__(self,desk):
+        self.desk=desk
+        self.reset()
+
+    def reset(self):
+        self.device=''
+        self.buttons=set()
+        self.disarm()
+
+    def disarm(self):
+        self.levels={}
+        self.armed=set()
+        self.target={}
+        self.previous_linked=set()
+
+    def detach(self):
+        if self.device:
+            for role in self.buttons:self.desk.switch(role,False)
+        self.reset()
+
+    def sample(self,state,config,now,focused=True):
+        desk=self.desk
+        if not (state and config.get('enabled') and focused and desk.d):
+            if self.device:self.detach()
+            return
+        name,axes,pressed=state
+        first=name!=self.device
+        if first:
+            self.detach()
+            self.device=name
+        mapping=config.get('buttons',{})
+        buttons={mapping[str(b)] for b in pressed if str(b) in mapping}
+        if not first:
+            for b in self.buttons-buttons:desk.switch(b,False)
+            for b in buttons-self.buttons:desk.switch(b,True)
+        self.buttons=buttons
+        absolute=normalized(desk.p,desk.d)
+        linked=ranges(desk.p,desk.d)
+        for role in self.previous_linked.symmetric_difference(linked):
+            self.target.pop(role,None)
+            self.armed.discard(role)
+        for role,(key,low,high) in config.get('axes',{}).items():
+            if key not in axes or role not in ('power','brake','loco'):continue
+            value=normalize(axes[key],low,high)
+            old=self.levels.get(role)
+            if old is not None and abs(value-old)<.014 and value not in (0.,1.):continue
+            if value==old:continue
+            self.levels[role]=value
+            if old is None:continue
+            if role not in self.armed:
+                # Match the in-game position first. Relative control starts
+                # with a baseline only and never sends an absolute jump.
+                ref=absolute.get(role,value)
+                if abs(ref-value)>.075 and (ref-old)*(ref-value)>0:continue
+                self.armed.add(role)
+            if role in linked:
+                cmd=axis_action(desk.p,desk.d,role,value)
+                if cmd:self.target[role]=(value,now)
+                else:self.target.pop(role,None)
+            else:
+                steps=round(value*8)-round(old*8)
+                if not steps:continue
+                prev=self.target.get(role,(0,0))[0]
+                steps=max(-8,min(8,prev+steps)) if role not in self.previous_linked else steps
+                if steps:self.target[role]=(steps,now)
+                else:self.target.pop(role,None)
+                desk.shadow[role]=value
+        self.previous_linked=set(linked)
+        if desk.ctrl and desk.ctrl.pending.unfinished_tasks:return
+        for role in ('brake','loco','power'):
+            if role not in self.target:continue
+            v,stamp=self.target.pop(role)
+            if now-stamp>(.55 if role in linked else 1.25):continue
+            if role in linked:
+                cmd=axis_action(desk.p,desk.d,role,v)
+                if not cmd or desk.d.get(cmd[1])==cmd[2]:continue
+                desk.axis(role,v)
+            else:
+                delta=1 if v>0 else -1
+                desk.execute(85,('key',relative(desk.p,role,delta)))
+                if v!=delta:self.target[role]=(v-delta,stamp)
+            if desk.ctrl:break

@@ -1,0 +1,420 @@
+"""TSW7 on localhost. Subscribe to the current cab, never to a stored vehicle ID."""
+import concurrent.futures as cf
+import ctypes
+import http.client
+import json
+import logging
+import math
+import os
+from pathlib import Path
+import threading
+import time
+from urllib.parse import quote,unquote
+from profiles import identify, UNKNOWN
+from discover import discover, CAB_PATHS, cab_from_values, get_active_cab
+import handles
+import lamps
+
+ACTOR = 'CurrentDrivableActor'
+BRAKE = (0,.2,.3,.4,.467,.534,.601,.668,.735,.8,1)
+POWER = tuple(i/11 for i in range(12))
+POWER_TEXT = '0 R S SZ1 SZ2 SZ3 P PZ1 PZ2 PZ3 PZ4 PZ5'.split()
+BRAKE_TEXT = 'Uit Vullen Los 1 2 3 4 5 6 7 Nood'.split()
+WIPER = ('Uit','Interval','Langzaam','Snel')
+THIRDS = (0,1/3,2/3,1)
+HALVES = (0,.5,1)
+BINARY = (0,1)
+INTERVAL = (0,.2,.4,.6,.8,1)
+BRIGHT = tuple(i/10 for i in range(11))
+LAMPS = ('HeadLightLeft','HeadLightCenter','HeadLightRight')
+LIGHTS = {'front':(1,1,1),'sluit':(0,0,0),'donker':(.5,0,.5),'top':(.5,1,.5)}
+CONTROLS = """Throttle TrainBrake Reverser MasterKey MainModeSelector
+HeadLightLeft HeadLightCenter HeadLightRight TrainLights CabLight CabLightDoor
+GaugeLights GaugeLightDimmer IndicatorBrightness Wipers WiperIntervalTime
+Compressor EPBrakeSwitch TrainVoltageSupply TrainHeating ATBFuse DeadManFuse
+PantographSelector PantographCompressor Lijnstoom UncoupleValve
+BlindLeft BlindFront BlindRight BlindTop CabDoorInt CabDoorExt
+SecondmanSeat PassengerDoor_FL PassengerDoor_FR PassengerDoor_BL PassengerDoor_BR""".split()
+EXTRA = {
+    'class': (ACTOR+'.ObjectClass','ObjectClass'),
+    'vehicle': (ACTOR+'.VehicleID','VehicleID'),
+    'speed':(ACTOR+'.Function.HUD_GetSpeed','Speed (ms)'),
+    'atbspeed':(ACTOR+'/ATB_ServiceV1.Property.CurrentSpeed_ms','Value'),
+    'limit':('DriverAid.Data',None),
+    'pin':(ACTOR+'.Property.BrakeLeverLockState','Value'),
+    'lit':(ACTOR+'.Property.TrainLightsState','Value'),
+    'lock':(ACTOR+'.Function.HUD_GetIsTractionLocked','IsTractionLocked'),
+    'amps':(ACTOR+'.Function.HUD_GetAmmeter','Amps'),
+    'volts':(ACTOR+'/Simulation/CurrentCollector.OutVoltage_V','OutVoltage_V'),
+    'hand':(ACTOR+'/Simulation/Handbrake.ApplicationValue','ApplicationValue'),
+    'atb':(ACTOR+'/ATB_ServiceV1.Function.ATB_GetMaxPermittedSpeed',None),
+    'atbhud':(ACTOR+'/ATB_ServiceV1.Property.HUD_MaxSpeed','Value'),
+    'atbrun':(ACTOR+'/ATB_ServiceV1.Property.bActiveRunning','Value'),
+    'atbcut':(ACTOR+'/ATB_ServiceV1.Property.bCutIn','Value'),
+    'atbcab':(ACTOR+'/ATB_ServiceV1.Property.bCabEngaged','Value'),
+    'atbon':(ACTOR+'/ATB_ServiceV1.Property.bEnabled','Value'),
+    'atbstop':(ACTOR+'/ATB_ServiceV1.Function.ATB_GetEmergencyBrake','bEmergency'),
+    'alerter':(ACTOR+'.Function.HUD_GetAlerter',None),
+    **{k:(ACTOR+'/Simulation/'+k+'.Pressure_BAR_G','Pressure_BAR_G') for k in ('BP','MR','BrakeCylinder1')}
+}
+FIELDS = {**EXTRA,**{n:(ACTOR+'/'+n+'.InputValue','InputValue') for n in CONTROLS}}
+BY_PATH = {path:(n,k) for n,(path,k) in FIELDS.items()}
+FAST = ('class','vehicle','speed','atbspeed','Throttle','TrainBrake','Reverser','pin',
+        'ATBFuse','atbrun','atbcut','atbcab','atbon','atb','atbhud','atbstop','alerter')
+SLOW = tuple(n for n in FIELDS if n not in FAST)
+
+def decode(entries,by_path=BY_PATH):
+    data={}
+    for entry in entries:
+        path=unquote(entry.get('Path') or '')
+        if not entry.get('NodeValid') or path not in by_path:continue
+        field,key=by_path[path]
+        values=entry.get('Values') or {}
+        if field=='speed':
+            for label in ('Speed (ms)','Speed (m/s)','Speed'):
+                val=values.get(label)
+                if isinstance(val,(float,int)) and math.isfinite(val) and abs(val)<150:
+                    data['speed']=val
+                    break
+        elif key is None and isinstance(values,dict):data[field]=values
+        elif key in values and values[key] is not None:data[field]=values[key]
+    # ATB may be isolated. Only use its reading while the system is operating.
+    fallback=data.get('atbspeed')
+    if ('speed' not in data and data.get('atbrun') and isinstance(fallback,(float,int))
+            and math.isfinite(fallback) and abs(fallback)<150):
+        data['speed']=fallback
+    return data
+
+def closest(val, steps):
+    return min(range(len(steps)),key=lambda i:abs(steps[i]-val))
+
+def key_path():
+    buf=ctypes.create_unicode_buffer(32768)
+    if ctypes.windll.shell32.SHGetFolderPathW(None,5,None,0,buf):
+        raise OSError('Map Documenten ontbreekt')
+    return Path(buf.value)/'My Games'/'TrainSimWorld7'/'Saved'/'Config'/'CommAPIKey.txt'
+
+class SimError(Exception):
+    pass
+
+class Sim:
+    def __init__(self):
+        self.filename=key_path()
+        self.token=''
+        self.snapshot={}
+        self.last=0
+        self.online=False
+        self.status='Offline'
+        self.stop=threading.Event()
+        self.query='?Subscription='+str(7000000+time.monotonic_ns()%900000)
+        self.details='?Subscription='+str(8000000+int(self.query.split('=')[1])%1000000)
+        self.detail_at=0
+        self.slow_sample=0
+        self.dirty=threading.Event()
+        self.wake=threading.Event()
+        self.registered=set()
+        self.detail_page=False
+        self.frame=0
+        self.failures=0
+        self.last_log=0
+        self.subscribed=False
+        self.watching=None
+
+        self.sequence=0
+        self.reset_cab()
+
+    def reset_cab(self):
+        self.snapshot={}
+        self.identity=None
+        self.profile=UNKNOWN
+        self.nodes={}
+        self.handles={}
+        self.lamps={}
+        self.fields=dict(FIELDS)
+        self.fast,self.slow=FAST,SLOW
+        self.paths=BY_PATH
+        self.confirmed=set()
+        self.pending_checks=[]
+        self.slow_sample=0
+        self.detail_at=0
+
+    def request(self, route, verb='GET', timeout=1.2):
+        for attempt in range(2):
+            try:
+                return self._request(route,verb,timeout)
+            except SimError as exc:
+                if attempt or verb=='PATCH' or str(exc) not in {
+                    'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
+                    'IncompleteRead','JSONDecodeError'}:raise
+                time.sleep(.02*(attempt+1))
+
+    def _request(self,route,verb,timeout):
+        # Direct loopback, no system proxy or redirects. Never log the game key.
+        c=http.client.HTTPConnection('127.0.0.1',31270,timeout=timeout)
+        try:
+            c.request(verb,'/'+route,headers={'DTGCommKey':self.token,'Connection':'close'})
+            resp=c.getresponse()
+            data=json.loads(resp.read())
+            if resp.status!=200 or data.get('Result')=='Error':
+                raise SimError(data.get('errorCode') or data.get('Message','TSW antwoordt niet'))
+            return data
+        except (ValueError,OSError,http.client.HTTPException) as e:
+            raise SimError(type(e).__name__) from None
+        finally:
+            c.close()
+
+    def connect(self):
+        self.token=self.filename.read_text(encoding='utf-8-sig').strip()
+        meta=self.request('info')['Meta']
+        if not str(meta['GameName']).startswith('Train Sim World 7'):
+            raise SimError('Andere versie')
+        self.online=True
+
+    def read(self,field,timeout=.55):
+        path,k=self.fields.get(field,(ACTOR+'/'+self.nodes.get(field,field)+'.InputValue','InputValue'))
+        v=self.request('get/'+quote(path,safe='/.'),timeout=timeout)['Values']
+        if field=='speed':
+            return decode([dict(NodeValid=True,Path=path,Values=v)]).get('speed')
+        return v[k] if k else v
+
+    def changed(self,details=False):
+        if details:self.dirty.set()
+        self.wake.set()
+
+    def set(self,name,value,prop='InputValue'):
+        if not self.identity or self.snapshot.get('_id')!=self.identity:
+            raise SimError("Geen actieve cabine")
+        if not self.profile['icm']:
+            if name not in self.confirmed or prop!='InputValue':
+                raise SimError("Schakelaar ontbreekt")
+            if value not in self.options(name):
+                raise SimError("Ongeldige stand")
+        elif not 0<=value<=1:
+            raise ValueError('ongeldige stand')
+        logical=name
+        name=quote(self.nodes.get(name,name),safe='')
+        route=(f'set/{ACTOR}/{name}.{prop}?Value={value:.7f}' if prop=='InputValue'
+               else f'set/{ACTOR}/{name}.{prop}?Value={int(value)}')
+        try:
+            self.request(route,'PATCH',.40)
+        except SimError as exc:
+            if str(exc) not in {'ConnectionAbortedError','RemoteDisconnected','ConnectionResetError',
+                                'IncompleteRead','JSONDecodeError','TimeoutError'}:raise
+            # The simulator can apply a command and close the socket before its reply.
+            # Check its actual state before resending an absolute switch position.
+            if prop=='InputValue' and abs(self.read(logical,.28)-value)<.025:return
+            if self.profile['icm'] and self.valid() and self.read('vehicle',.28)==self.snapshot.get('vehicle'):
+                self.request(route,'PATCH',.36)
+            else:raise
+        finally:
+            # Request feedback only after the write. Events coalesce when
+            # several lamps change at once, without an extra polling thread.
+            self.changed(details=logical not in self.fast)
+
+    def group(self,items):
+        if len(items)==1:
+            self.set(*items[0])
+            return
+        with cf.ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda p:self.set(*p),items))
+
+    def register(self,names,query):
+        def add(name):
+            if self.stop.is_set(): return
+            path=quote(self.fields[name][0],safe='/.')
+            try:self.request('subscription/'+path+query,'POST',.8)
+            except SimError as exc:
+                if name in ('class','vehicle','speed') or 'timeout' in str(exc).lower():raise
+                # Unsupported optional channels should not interrupt speed samples.
+            self.registered.add(name)
+        missing=[n for n in names if n not in self.registered]
+        if missing:
+            with cf.ThreadPoolExecutor(2) as pool:list(pool.map(add,missing))
+
+    def subscribe(self):
+        self.subscribed=True
+        self.register(self.fast,self.query)
+
+    def refresh(self,details=False):
+        result=self.request('subscription'+(self.details if details else self.query),timeout=.85)
+        if 'Entries' not in result:raise SimError('NoSuchSubscription')
+        return decode(result['Entries'],self.paths)
+
+    def unsubscribe(self):
+        if self.subscribed:
+            for query in (self.query,self.details):
+                try:self.request('subscription'+query,'DELETE',.45)
+                except SimError:pass
+        self.subscribed=False
+        self.registered.clear()
+        self.detail_at=0
+
+    def valid(self):
+        return bool(self.snapshot.get('_id')) and time.monotonic()-self.last<1.35
+
+    def options(self,name):
+        if name in self.handles:return self.handles[name][1]
+        if name in self.lamps:
+            values=self.lamps[name][1]
+            return (0,.5,1) if len(values)==1 else values
+        return ()
+
+    def prepare(self,actor,vehicle):
+        self.reset_cab()
+        self.sequence+=1
+        self.profile=p=identify(actor)
+        side=''
+        if not p['icm']:
+            side=get_active_cab(self.request,self.stop.is_set)
+            found=discover(self.request,self.stop.is_set,side) if p is not UNKNOWN else {}
+            self.handles=handles.for_cab(actor,side) if p is not UNKNOWN else {}
+            self.lamps=lamps.for_cab(actor,side) if p is not UNKNOWN else {}
+            monitored=('Reverser','MasterKey','Wipers','CabLight','TrainLights',
+                       'GaugeLights','InstrumentLights','Headlights','TailLights',
+                       'Pantograph','MCB','DynamicBrake','LocoBrake','Sander')
+            self.nodes={k:found[k] for k in monitored if k in found}
+            for k,(node,steps) in {**self.handles,**self.lamps}.items():
+                if any(c in node for c in '/.?#%') or not steps:continue
+                self.nodes[k]=node
+                self.pending_checks.append(k)
+            self.fields={k:FIELDS[k] for k in ('class','vehicle','speed','limit','lock',
+                           'amps','volts','alerter','BP','MR','BrakeCylinder1','hand')}
+            self.fields.update(cab=(CAB_PATHS[0],None),cab2=(CAB_PATHS[1],None))
+            # Prefer the exact calibrated lever over a discovery alias.
+            self.fields.update({k:(ACTOR+'/'+node+'.InputValue','InputValue')
+                                for k,node in self.nodes.items()})
+            if p['region']=='NL':
+                self.fields.update({k:FIELDS[k] for k in ('atbspeed','atbhud','atbrun','atbstop')})
+            self.paths={path:(k,field) for k,(path,field) in self.fields.items()}
+            self.fields={k:t for k,t in self.fields.items() if self.paths[t[0]][0]==k}
+            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle'))
+            self.slow=tuple(k for k in self.fields if k not in self.fast)
+        self.identity=(self.sequence,actor,vehicle,side)
+        logging.info('Profiel %s, cabine %s',p['short'],side or '-')
+
+    def check_next(self):
+        # Only from the finite calibration tables. Never probe arbitrary nodes.
+        k=self.pending_checks.pop(0)
+        node=self.nodes[k]
+        try:
+            meta=self.request('list/'+ACTOR+'/'+quote(node,safe=''),timeout=.46)
+            if meta.get('NodeName',node)!=node:return
+            fields=[f for f in meta.get('Endpoints',[]) if f.get('Name')=='InputValue']
+            if len(fields)==1 and fields[0].get('Writable') is True:self.confirmed.add(k)
+        except (SimError,ValueError,TypeError,AttributeError):pass
+
+    def _poll(self):
+        if not self.online:self.connect()
+        if not self.subscribed:
+            try:actor=self.read('class',.75)
+            except SimError as exc:
+                if not any(w in str(exc).lower() for w in ('not found','valid data','nosuch','notfound','invalidnode')):raise
+                actor=''
+            if not actor:
+                self.failures=0
+                self.status='Kies rit'
+                return 1.
+            self.status='Koppelen'
+            vehicle=self.read('vehicle',.75)
+            if vehicle is None or vehicle=='':return .65
+            self.prepare(actor,vehicle)
+        self.subscribe()
+        data=self.refresh()
+        seq,actor,vehicle,side=self.identity
+        cab=cab_from_values(data.get('cab')) or cab_from_values(data.get('cab2'))
+        if (data.get('class')!=actor or data.get('vehicle')!=vehicle
+                or (cab and cab!=side) or (self.profile['icm'] and 'TrainBrake' not in data)):
+            self.reset_cab()
+            self.unsubscribe()
+            self.status='Koppelen'
+            return .22
+        data['_id']=self.identity
+        data['_profile']=self.profile
+        data['_handles']={n:t[1] for n,t in self.handles.items() if n in self.confirmed and n in data}
+        data['_lamps']={n:t[1] for n,t in self.lamps.items() if n in self.confirmed}
+        data['_nodes']=self.nodes
+        self.snapshot={**{k:self.snapshot[k] for k in self.slow if k in self.snapshot},**data}
+        self.last=time.monotonic()
+        self.frame+=1
+        self.status=self.profile['short']
+        self.failures=0
+        missing=[n for n in self.slow if n not in self.registered]
+        try:
+            if self.pending_checks:self.check_next()
+            if missing:self.register(missing[:4],self.details)
+            if len(missing)<=4 and (self.dirty.is_set() or self.last>=self.detail_at):
+                self.dirty.clear()
+                started=time.monotonic()
+                extra=self.refresh(True)
+                self.snapshot={**extra,**data}
+                self.slow_sample=started
+                self.detail_at=time.monotonic()+(.55 if self.detail_page else 1.25)
+        except SimError as exc:
+            if 'nosuchsubscription' in str(exc).lower():
+                self.registered.difference_update(self.slow)
+            self.detail_at=time.monotonic()+1.3
+        if not self.profile['icm'] and self.nodes:
+            # One subscription value may represent both ends of a sprung switch.
+            aliases={}
+            for k,node in self.nodes.items():
+                source=self.paths.get(ACTOR+'/'+node+'.InputValue',(None,))[0]
+                if source!=k and source in self.snapshot:aliases[k]=self.snapshot[source]
+            if aliases:self.snapshot={**self.snapshot,**aliases}
+        if missing or self.pending_checks:return .08
+        interval=.15 if abs(data.get('speed',0))>.12 else .28
+        return max(.06,interval-(time.monotonic()-self.last))
+
+    def recover(self,exc):
+        self.failures+=1
+        problem=str(exc).lower()
+        if self.subscribed and 'nosuchsubscription' in problem:
+            self.unsubscribe()
+            self.reset_cab()
+            self.status='Koppelen'
+            return .25
+        if self.subscribed and not any(err in problem for err in
+                    ('connectionrefused','unauthor','forbidden','invalidkey','accessdenied')):
+            # Even a multi-second game pause can leave both subscriptions intact.
+            # Keep their IDs and resume with a single GET when TSW replies again.
+            if self.failures==2:logging.info('TSW vertraagd, koppeling behouden (%s)',type(exc).__name__)
+            if not self.valid():self.status='Vertraagd'
+            if self.failures>=6:
+                self.online=False   # refresh key and version without recreating subscriptions
+            # A single slow frame already spent the request timeout. Recheck
+            # speed promptly once, keeping the increasing backoff on repeats.
+            if self.failures==1 and 'timeout' in problem:return .045
+            return min(.15*self.failures,.85)
+        if self.failures>=2:
+            self.online=False
+            self.status='Offline'
+            self.reset_cab()
+            if self.subscribed:self.unsubscribe()
+            return 1.8
+        return .35
+
+    def watch(self):
+        try:
+            while not self.stop.is_set():
+                self.wake.clear()
+                try:
+                    delay=self._poll()
+                except (KeyError,SimError,OSError,ValueError,TypeError,AttributeError,IndexError) as exc:
+                    delay=self.recover(exc)
+                if self.valid() and not self.failures and delay<=.26:
+                    # Preserve a minimum gap even on a held key. Idle polling
+                    # and failure backoff cannot be bypassed by rapid taps.
+                    self.stop.wait(min(delay,.045))
+                    if not self.stop.is_set():self.wake.wait(max(0,delay-.045))
+                else:self.stop.wait(delay)
+        finally:
+            self.unsubscribe()
+
+    def start(self):
+        self.watching=threading.Thread(target=self.watch,daemon=True,name='TSW')
+        self.watching.start()
+
+    def close(self):
+        self.stop.set()
+        self.wake.set()
+        if self.watching:self.watching.join(3.5)
+        else:self.unsubscribe()

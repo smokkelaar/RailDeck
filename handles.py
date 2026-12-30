@@ -1,0 +1,109 @@
+"""Hand-selected InputValue steps for known drivable actors.
+
+The caller still checks the exact child, writable endpoint and current value.
+Missing roles use keyboard controls. No emergency or cut-out step is offered.
+"""
+
+_profiles = {}
+_coast = {}
+
+
+def _steps(n):
+    return tuple(i / n for i in range(n + 1))
+
+
+def _bind(models, *, combined=None, power=None, brake=None, coast=0.):
+    roles = {"CombinedHandle": combined, "Throttle": power, "TrainBrake": brake}
+    for model in models.split():
+        actor = model + "_C" if model.endswith("_RVM") else f"RVM_{model}_C"
+        _profiles[actor] = {key: pair for key, pair in roles.items() if pair}
+        if combined:
+            _coast[actor] = coast
+
+
+# Combined handles: full service through coast to maximum traction.
+_bind("ZGN_NS_SNG3_Cab_mBk ZGN_NS_SNG3_Cab_mABk",
+      combined=("MasterController", tuple(i / 10 for i in range(-9, 11))))
+# On these models zero means emergency. All service steps stay at or above .1.
+_bind("""MKN_DB_BR425_Cab_Base MKN_DB_BR425_RearCab
+         SBN_OBB_4024_T1 SBN_OBB_4024_T2""", coast=.5,
+      combined=("MasterController", (.1, .14, .18, .22, .26, .3, .34, .38, .405,
+                                     .5, .59, .64, .69, .74, .79, .84, .89, .94, 1.)))
+_bind("TTC_Class323_DMS_A TTC_Class323_DMS_B",
+      combined=("PowerBrakeHandle", (-.6, -.4, -.2, *_steps(4))))
+_bind("RIV_XC_Class220_DMSL RIV_XC_Class220_DMF",
+      combined=("MasterController", (-.75, -.65, -.55, -.45, -.35, -.2, *_steps(4))))
+_bind("""RIV_GWR_Class802_09_L_DPTF RIV_GWR_Class802_09_L_DPTF_5Car
+         RIV_GWR_Class802_01_A_DPTS RIV_GWR_Class802_01_A_DPTS_5Car""",
+      combined=("PowerHandle(IrregularLever)", (-.9, -.8, -.7, -.6, -.5, -.4, -.25,
+                                                *_steps(4))))
+_talent = (-.95, -.85, -.75, -.65, -.55, -.45, -.35, -.2,
+           0., .2, .3, .4, .5, .6, .7, .8, .9, 1.)
+_bind("DLG_DB_BR442_T1 DLG_DB_BR442_T2", combined=("ThrottleAndBrake", _talent))
+_bind("DRA_DB_BR442_T1 DRA_DB_BR442_T2 KAH_DB_BR442_T1 KAH_DB_BR442_T2",
+      combined=("ThrottleAndBrake (Irregular Lever)", _talent))
+# Normal EP range only. Avoid the separate lap / pneumatic application positions.
+_bind("BKR_LUL_72Stock_DM_Mk2_32 BKR_LUL_72Stock_DM_Mk2_35",
+      combined=("TractionBrakeController", tuple(i * .1111 for i in range(-4, 4))))
+
+# Independent controls. The first brake step is the normal driving position,
+# excluding sprung fill/overcharge and bypass where present.
+_bind("ZGN_NS_ICMm3_sBk ZGN_NS_ICMm3_mBfk",
+      power=("Throttle", _steps(11)),
+      brake=("TrainBrake", (.3, .4, .467, .534, .601, .668, .735, .8)))
+_traction = (0., .1, .19, .28, .37, .46, .55, .64, .73, .82, .91, 1.)
+_db_brake = (.1, .2, .275, .35, .425, .5, .575, .65, .725, .8)
+_bind("""DLG_DB_766pbzfa DRA_DB_766pbzfa MKN_DB_766pbzfa
+         EU_DB_766pbzfa TTC_Doppelstock_766pbzfa""",
+      power=("Throttle", _traction), brake=("TrainBrake", _db_brake))
+_bind("""DLG_DB_BR146-2 DRA_DB_BR146-2 TTC_BR146 DLG_DB_BR185
+         MKN_DB_BR185 DRA_MRCE_BR185-5 SBN_OBB_1116""",
+      power=("Throttle_{cab}", _traction), brake=("TrainBrake_{cab}", _db_brake))
+_bind("""DLG_DB_BR411_TW_0 DLG_DB_BR411_TW_5
+         KAH_DB_ICE3M_EndCar-0 KAH_DB_ICE3M_EndCar-5
+         MKN_DB_ICE3M_EndCar-0 MKN_DB_ICE3M_EndCar-5""",
+      power=("Throttle", _traction), brake=("TrainBrake", tuple(.09*i for i in range(10))))
+# The 143 has a speed selector. The 111 has a run-up/hold controller.
+_bind("DLG_DB_BR143", brake=("DriversBrake_{cab}", (.1, .275, .4, .525, .65, .75)))
+_bind("DRA_DB_BR143", brake=("DriversBrake_{cab}", (.1, .3, .425, .55, .675, .8)))
+_bind("MKN_DB_BR111", brake=("TrainBrake_{cab}", (.1, .3, .3833, .4666, .5499,
+                                                   .6332, .7165, .8)))
+_bind("TFW_Class150_DMS TFW_Class150_DMSL GWR_Class150_DMS GWR_Class150_DMSL",
+      power=("Throttle_IrregularLever", tuple(round(i/7, 4) for i in range(8))),
+      brake=("TrainBrake_IrregularLever", (0., .25, .5, .75)))
+_bind("SEH_EWS_Class66", power=("Throttle_{cab}", _steps(8)))
+_bind("TTC_8F_Engine", power=("Regulator", _steps(10)), brake=("VacuumBrake", _steps(10)))
+
+# Automatic train brakes stop at full service. A dynamic brake on the power
+# handle is not a substitute for the automatic train brake.
+_diesel = ("Throttle", _steps(8))
+_master = ("MasterController", _steps(8))
+_service = (0., .125, .23, .3, .38, .46, .53, .59, .65)
+_bind("BPE_MBTA_SingleDeck_V2_CabCar BOW_MBTA_SingleDeck_CabCar",
+      power=_diesel, brake=("AutomaticBrake_26C", _service))
+_bind("BPE_MBTA_DoubleDeckCars_CabCar BOW_MBTA_DoubleDeckCars_CabCar",
+      power=_master, brake=("AutomaticBrake", _service))
+_bind("BPE_MBTA_HSP46 BOW_MBTA_HSP46",
+      power=_master, brake=("AutomaticBrake", (0., .125, .2, .28, .36, .44, .52, .6, .7)))
+_bind("BOW_MBTA_F40PH-3C GP38-2_RVM GP38-2_YN2 SD40-2_RVM SD40-2_YN2",
+      power=_diesel, brake=("AutomaticBrake", _service))
+_bind("TTC_SD40-2", power=("Throttle", (0., .13, *_steps(8)[2:])),
+      brake=("AutomaticBrake", _service))
+_bind("MPB_TR_RotemCars_CabCar MPB_TR_RotemCars_PalmCloudCabCar",
+      brake=("AutomaticBrake", (0., .075, .13, .18, .24, .3, .36, .4, .45)))
+_bind("AC4400CW_RVM AC4400CW_YN2",
+      brake=("AutomaticBrake", (0., .2, .25, .3, .35, .4, .45, .5, .55, .6)))
+_bind("MRT_NJT_ArrowIII_B_Car MRT_NJT_ArrowIII_CabCarBase",
+      brake=("AutomaticBrake_26C", _service))
+
+
+def for_cab(actor: str, cab: str) -> dict:
+    """Return fresh role -> (exact node, ordered input steps) for this cab."""
+    return {role: (node.format(cab=cab), steps)
+            for role, (node, steps) in _profiles.get(actor, {}).items()
+            if "{cab}" not in node or cab in ("F", "B")}
+
+
+def neutral(actor: str) -> float:
+    """Coasting input for an actor's CombinedHandle, if present."""
+    return _coast.get(actor, 0.)

@@ -1,0 +1,4 @@
+Pillow>=10.1,<13
+psutil>=5.9,<8
+hidapi==0.16.0
+streamdeck==0.10.0

@@ -1,0 +1,272 @@
+"""Offline end-to-end checks for simulator polling, cab changes and commands."""
+import sys
+import unittest
+from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, unquote
+
+if __package__:
+    from . import discover, handles, lamps, profiles
+    with patch.dict(sys.modules, discover=discover, handles=handles, lamps=lamps, profiles=profiles):
+        from . import simulator as sim
+else:
+    import simulator as sim
+
+
+ICM = "RVM_ZGN_NS_ICMm3_mBfk_C"
+BR146 = "RVM_DLG_DB_BR146-2_C"
+TALENT = "RVM_DRA_DB_BR442_T1_C"
+ROOT = "CurrentDrivableActor"
+
+
+class FakeTSW:
+    """Keep subscriptions across seat changes, as the current-actor API does."""
+    def __init__(self):
+        self.subscriptions = {}
+        self.calls = []
+        self.patches = []
+        self.readonly = set()
+        self.offline = False
+        self.load(None, None)
+
+    def load(self, actor, vehicle, cab=""):
+        self.actor, self.vehicle, self.cab = actor, vehicle, cab
+        self.speed = 12.5
+        self.positions = {}
+        if actor == ICM:
+            self.positions.update(TrainBrake=.3, Throttle=0., TrainLights=0., Reverser=.5)
+        elif actor == BR146:
+            for side in ("F", "B"):
+                for node in ("Throttle", "TrainBrake", "Reverser", "CabLights",
+                             "PassengerLights", "SignalLights", "WiperSwitch", "InstrumentLights"):
+                    self.positions[node + "_" + side] = 0.
+        elif actor == TALENT:
+            self.positions = {"ThrottleAndBrake (Irregular Lever)": 0.,
+                              "CabinLights (Irregular Lever)": .5}
+
+    def values(self, path):
+        if self.actor is None:
+            return None
+        if path == ROOT + ".ObjectClass":
+            return {"ObjectClass": self.actor}
+        if path == ROOT + ".VehicleID":
+            return {"VehicleID": self.vehicle}
+        if path == ROOT + ".Function.HUD_GetSpeed":
+            return {"Speed (ms)": self.speed}
+        if path == ROOT + ".Function.IS_GetActiveCab":
+            return {"bFront": False, "bBack": False}
+        if path == ROOT + ".Function.GetActiveCab":
+            return {"bFront": self.cab == "F", "bBack": self.cab == "B"}
+        if path.startswith(ROOT + "/") and path.endswith(".InputValue"):
+            node = path[len(ROOT)+1:-len(".InputValue")]
+            if node in self.positions:
+                return {"InputValue": self.positions[node]}
+        return None
+
+    def __call__(self, route, verb="GET", timeout=1.2):
+        self.calls.append((verb, route))
+        if self.offline:
+            raise sim.SimError("ConnectionRefusedError")
+        if any(c in route for c in " ()"):
+            raise AssertionError("Node not URL encoded")
+        path, _, query = route.partition("?")
+        path = unquote(path)
+        args = parse_qs(query)
+        if verb == "GET" and path == "info":
+            return {"Meta": {"GameName": "Train Sim World 7"}}
+        if verb == "GET" and path.startswith("get/"):
+            values = self.values(path[4:])
+            if values is None:
+                raise sim.SimError("not found")
+            return {"Result": "Success", "Values": values}
+        if verb == "GET" and path in ("list/" + ROOT, "list/DriverInput"):
+            return {"Nodes": [{"Name": node} for node in self.positions]}
+        if verb == "GET" and path.startswith("list/" + ROOT + "/"):
+            node = path.split("/", 2)[2]
+            if node not in self.positions:
+                raise sim.SimError("not found")
+            return {"NodeName": node, "Endpoints": [
+                {"Name": "InputValue", "Writable": node not in self.readonly}]}
+        if verb == "POST" and path.startswith("subscription/"):
+            channel = args["Subscription"][0]
+            entry = path[len("subscription/"):]
+            self.subscriptions.setdefault(channel, set()).add(entry)
+            return {"CurrentlyValid": self.values(entry) is not None}
+        if path == "subscription":
+            channel = args["Subscription"][0]
+            if verb == "DELETE":
+                self.subscriptions.pop(channel, None)
+                return {"Result": "Success"}
+            if verb == "GET":
+                if channel not in self.subscriptions:
+                    raise sim.SimError("dtg.comm.NoSuchSubscription")
+                entries = []
+                for entry in self.subscriptions[channel]:
+                    values = self.values(entry)
+                    entries.append({"Path": entry, "NodeValid": values is not None, "Values": values})
+                return {"Entries": entries}
+        if verb == "PATCH" and path.startswith("set/" + ROOT + "/") and path.endswith(".InputValue"):
+            node = path.split("/", 2)[2].removesuffix(".InputValue")
+            if node not in self.positions or node in self.readonly:
+                raise AssertionError("Unexpected write: " + node)
+            value = float(args["Value"][0])
+            self.positions[node] = value
+            self.patches.append((node, value))
+            return {"Result": "Success"}
+        raise AssertionError((verb, route))
+
+
+class SwitchTests(unittest.TestCase):
+    def setUp(self):
+        self.api = FakeTSW()
+        with patch.object(sim, "key_path", return_value=Mock(read_text=lambda **kw: "")):
+            self.client = sim.Sim()
+        self.client._request = self.api
+        self.addCleanup(self.client.close)
+
+    def ready(self):
+        for _ in range(24):
+            self.client._poll()
+            if (self.client.valid() and not self.client.pending_checks
+                    and not set(self.client.slow).difference(self.client.registered)):
+                self.client._poll()  # publish the most recently confirmed control
+                return self.client.snapshot
+        self.fail("Cab did not become ready")
+
+    def assert_reset(self):
+        self.client._poll()
+        self.assertFalse(self.client.valid())
+        self.assertFalse(self.client.confirmed)
+        self.assertFalse(self.client.snapshot)
+        self.assertFalse(self.client.registered)
+        self.assertFalse(self.api.subscriptions)
+
+    def test_entire_catalog_both_cab_ends(self):
+        import handles, lamps
+        from profiles import CATALOG
+        from cab import PAGES, build
+        for profile in CATALOG:
+            for actor in profile['aliases']:
+                for side in ('F','B'):
+                    with self.subTest(actor=actor,cab=side):
+                        if self.client.subscribed:
+                            self.api.load(None,None)
+                            self.assert_reset()
+                        self.api.load(actor,'test',side)
+                        controls={**handles.for_cab(actor,side), **lamps.for_cab(actor,side)}
+                        self.api.positions.update({node:steps[0] for node,steps in controls.values()})
+                        data=self.ready()
+                        self.assertEqual(data['_profile']['name'],profile['name'])
+                        if not profile['icm']:
+                            for role,(node,steps) in controls.items():
+                                self.assertIn(role,data)
+                                self.assertIn(role,self.client.confirmed)
+                                self.client.set(role,steps[-1])
+                                self.assertEqual(self.api.patches[-1][0],node)
+                        for page in set(PAGES)-{'fleet'}:
+                            self.assertEqual(len(build(page,profile,data)),32)
+
+    def test_train_cab_and_exit(self):
+        self.api.load(ICM, "one")
+        first = self.ready()
+        self.assertTrue(first["_profile"]["icm"])
+        self.assertEqual(first["speed"], 12.5)
+        self.client.set("TrainLights", 1)
+        self.assertEqual(self.api.patches[-1], ("TrainLights", 1.))
+        self.api.load(BR146, "two", "F")
+        self.assert_reset()
+        front = self.ready()
+        self.assertFalse(front["_profile"]["icm"])
+        self.assertNotEqual(first["_id"], front["_id"])
+        self.assertEqual(front["_nodes"]["Wipers"], "WiperSwitch_F")
+        self.assertIn("Throttle", front["_handles"])
+        self.assertIn("Cabine", front["_lamps"])
+        self.client.set("Throttle", .1)
+        self.client.set("Cabine", .5)
+        self.assertEqual(self.api.patches[-2:], [("Throttle_F", .1), ("CabLights_F", .5)])
+        self.assertEqual(self.client.read("Cabine"), .5)
+        self.api.cab = "B"
+        self.assert_reset()
+        back = self.ready()
+        self.assertNotEqual(front["_id"], back["_id"])
+        self.assertEqual(back["_nodes"]["Wipers"], "WiperSwitch_B")
+        self.assertEqual(back["Throttle"], 0.)
+        self.client.set("TrainBrake", .2)
+        self.client.set("Cabine", 1.)
+        self.assertEqual(self.api.patches[-2:], [("TrainBrake_B", .2), ("CabLights_B", 1.)])
+        self.api.load(None, None)
+        self.assert_reset()
+        self.client._poll()
+        self.assertFalse(self.client.valid())
+        with self.assertRaises(sim.SimError):
+            self.client.set("Cabine", 0.)
+
+    def test_signed_combined_and_quoted_node(self):
+        self.api.load(TALENT, "three")
+        data = self.ready()
+        self.assertIn("CombinedHandle", data["_handles"])
+        self.client.set("CombinedHandle", -.95)
+        self.client.set("Cabine", .5)
+        self.client._poll()
+        self.assertEqual(self.client.snapshot["CombinedHandle"], -.95)
+        self.assertEqual(self.api.patches, [("ThrottleAndBrake (Irregular Lever)", -.95),
+                                           ("CabinLights (Irregular Lever)", .5)])
+        with self.assertRaises(sim.SimError):
+            self.client.set("CombinedHandle", -1.)
+
+    def test_readonly_and_unavailable(self):
+        self.api.load(BR146, "four", "F")
+        self.api.readonly.update(("Throttle_F", "CabLights_F"))
+        data = self.ready()
+        self.assertNotIn("Throttle", data["_handles"])
+        self.assertNotIn("Cabine", data["_lamps"])
+        for key in ("Throttle", "Cabine", "Bureau", "Wipers"):
+            with self.assertRaises(sim.SimError):
+                self.client.set(key, 1.)
+        self.assertEqual(self.api.patches, [])
+
+    def test_same_class_different_vehicle_then_unknown(self):
+        self.api.load(BR146, "first", "F")
+        previous = self.ready()["_id"]
+        self.api.load(BR146, "next", "F")
+        self.assert_reset()
+        self.assertNotEqual(self.ready()["_id"], previous)
+        self.api.load("RVM_UNLISTED_C", "last", "F")
+        self.assert_reset()
+        data = self.ready()
+        self.assertEqual(data["_handles"], {})
+        self.assertEqual(data["_lamps"], {})
+        with self.assertRaises(sim.SimError):
+            self.client.set("Throttle", .1)
+        self.assertEqual(self.api.patches, [])
+
+    def test_recover_subscription_and_stale_sample(self):
+        self.api.load(BR146, "five", "F")
+        old = self.ready()["_id"]
+        self.client.last -= 5
+        self.assertFalse(self.client.valid())
+        self.api.subscriptions.clear()
+        with self.assertRaises(sim.SimError) as err:
+            self.client._poll()
+        self.client.recover(err.exception)
+        self.assertFalse(self.client.valid())
+        self.assertIsNone(self.client.identity)
+        with self.assertRaises(sim.SimError):
+            self.client.set("Throttle", .1)
+        self.assertNotEqual(self.ready()["_id"], old)
+        self.api.offline = True
+        for _ in range(2):
+            with self.assertRaises(sim.SimError) as err:
+                self.client._poll()
+            self.client.recover(err.exception)
+        self.assertFalse(self.client.online)
+        self.assertFalse(self.client.valid())
+        self.assertFalse(self.client.confirmed)
+        self.assertIsNone(self.client.identity)
+        self.api.offline = False
+        self.api.load(ICM, "six")
+        self.assertTrue(self.ready()["_profile"]["icm"])
+        self.assertEqual(self.api.patches, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
