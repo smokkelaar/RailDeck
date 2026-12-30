@@ -132,14 +132,21 @@ class Control:
             if d.get('speed') is None or abs(d['speed'])>.12:
                 self.notice(i,'Sta stil' if 'speed' in d else 'Geen km/h')
                 return
-        if name in ('Reverser','MasterKey') and d.get('_profile',{}).get('short')=='ÖBB 1116':
-            if abs(d.get('Throttle',1))>.01:
+        if name in ('Reverser','MasterKey') and d.get('_profile',{}).get('short') not in ('SNG 3','ICMm 3'):
+            levels=d.get('_special',{}).get('Reverser',())
+            power=d.get('_handles',{}).get('Throttle')
+            combined=d.get('_handles',{}).get('CombinedHandle')
+            if ((not power and not combined)
+                    or (power and abs(d.get('Throttle',99)-power[0])>.01)
+                    or (combined and d.get('CombinedHandle',99)>handles.neutral(d.get('class'))+.01)):
                 self.notice(i,'Eerst nul')
                 return
-            if name=='Reverser' and not d.get('MasterKey'):
+            if name=='Reverser' and 'MasterKey' in d.get('_special',{}) and not d.get('MasterKey'):
                 self.notice(i,'Sleutel')
                 return
-            if name=='MasterKey' and abs(d.get('Reverser',-1)-.33)>.02:
+            parked=1 if d.get('_profile',{}).get('short')=='XC 220' else (
+                levels[3 if len(levels)==4 else 1] if levels else None)
+            if name=='MasterKey' and (parked is None or abs(d.get('Reverser',99)-parked)>.02):
                 self.notice(i,'Richting')
                 return
         if name=='TrainBrake' and d.get('pin'):

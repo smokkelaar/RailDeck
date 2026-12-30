@@ -249,6 +249,7 @@ def build(page,p,d,status='Offline',level=65):
         out[12]=cfg
         out[14]=nav('Taal','map','lang','cyan',detail=get_language().upper())
         out[13]=Key('Opnieuw','reset','yellow',('pick',p['name']),'Demo') if demo else Key('Start TSW','play','green',('launch',))
+        if demo:out[21]=nav('Terug','back','menu','yellow')
     elif page=='safety':out[8:24]=sec
     if p['icm']:
         if page=='rijden':out[23]=pause
@@ -294,6 +295,7 @@ def build(page,p,d,status='Offline',level=65):
                 for sign,delta in ((' +',1),(' –',-1))]
     head,dim=light_pair('Front','light',(head,dim),('Sein voor','Seinen'))
     extra=d.get('_special',{})
+    direction=extra.get('Reverser',()) if not demo and 'Reverser' in d else ()
     steam=p['kind']=='steam'
     wiper=kb('Wissers +','wiper','V')
     slower=kb('Wissers –','wiper','SHIFT+V')
@@ -323,10 +325,10 @@ def build(page,p,d,status='Offline',level=65):
         forward=kb('Richting +','up','W','green')
         back=kb('Richting –','down','S','green')
         center=nav('Standen','levers','standen')
-        if demo or ('Reverser' in extra and 'Reverser' in d):
-            neutral=.66 if not demo and p['short']=='ÖBB 1116' else .5
+        if demo or direction:
+            reverse,neutral,ahead=(0,.5,1) if demo else direction[:3]
             forward,center,back=[Key(label,icon,'green',('set','Reverser',v),'',abs(v-d.get('Reverser',-1))<.02)
-                               for label,icon,v in [('Vooruit','up',1),('Neutraal','minus',neutral),('Achteruit','down',0)]]
+                               for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         out[8:24]=[door_l,door_r,head,coach or dim,cab,wiper,horn,kb('Bel','bell','B') if steam else kb('Laag','horn','N'),
                    forward,center,back,nav('Beveiliging','warning','safety','orange'),sec[0],sec[2],sec[5],pause]
         if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
@@ -357,9 +359,14 @@ def build(page,p,d,status='Offline',level=65):
         if 'MasterKey' in extra and 'MasterKey' in d and page=='opstart':
             out[8]=Key('Sleutel','key','yellow',('step','MasterKey',(0,1),1,True),
                        'In' if d['MasterKey'] else 'Uit',bool(d['MasterKey']))
-        if (p['short']=='ÖBB 1116' and page=='opstart' and not demo
-                and 'Reverser' in extra and 'Reverser' in d):
-            out[21]=Key('Richting','minus','yellow',('set','Reverser',.33),'Uit',abs(d['Reverser']-.33)<.02)
+        if len(direction)==4 and page=='opstart':
+            off=direction[3]
+            is_off=abs(d['Reverser']-off)<.02
+            if p['short'] in ('CTC-3','CTC-5'):
+                out[8]=Key('Sleutel','key','yellow',('set','Reverser',direction[1] if is_off else off),
+                           'Uit' if is_off else 'In',not is_off)
+            else:
+                out[21]=Key('Richting','minus','yellow',('set','Reverser',off),'Uit',is_off)
         if demo:out[22]=Key('Rijklaar','play','yellow',('setup',),'Demo')
     if page in ('cabine','koppelen'):
         out[8:24]=[wiper,slower if not steam else EMPTY,cab,horn,

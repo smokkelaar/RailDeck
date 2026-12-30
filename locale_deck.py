@@ -117,7 +117,7 @@ Interval|Intermittent|Intervall|Intermittent|Intermitente|间歇|間欠
 Interval 1|Delay 1|Intervall 1|Interm. 1|Interm. 1|间歇1|間欠1
 Interval 2|Delay 2|Intervall 2|Interm. 2|Interm. 2|间歇2|間欠2
 Kaart|Map|Karte|Carte|Mapa|地图|地図
-Kaartlamp|Map light|Kartenlicht|Liseuse|Luz mapa|地图灯|地図灯
+Kaartlamp|Map light|Kartenlicht|Lampe carte|Luz mapa|地图灯|地図灯
 Kiezen|Select|Auswählen|Choisir|Elegir|选择|選択
 Klep|Valve|Ventil|Vanne|Válvula|阀门|弁
 Klik PIS|Click PIS|PIS klicken|Cliquer PIS|Pulsar PIS|点击PIS|PISを押す
@@ -129,7 +129,7 @@ Langzaam|Slow|Langsam|Lent|Lento|慢速|低速
 Leeslamp|Reading|Leselicht|Liseuse|Lectura|阅读灯|読書灯
 Leeslamp L|Read L|Lesen L|Liseuse G|Lectura izq.|左阅读灯|左読書灯
 Leeslamp R|Read R|Lesen R|Liseuse D|Lectura der.|右阅读灯|右読書灯
-Leessterkte|Brightness|Helligkeit|Luminosité|Intensidad|阅读亮度|読書灯調光
+Leessterkte|Brightness|Helligkeit|Luminosité|Brillo lectura|阅读亮度|読書灯調光
 Letters|Letters|Buchstaben|Lettres|Letras|字母|文字
 Licht|Lights|Licht|Éclairage|Luces|灯光|照明
 Licht+lucht|Light + air|Licht+Luft|Lumière+air|Luz+aire|照明通风|照明換気
@@ -141,7 +141,7 @@ Los|Released|Gelöst|Desserré|Suelto|缓解|緩解
 Losmaken|Uncouple|Abkuppeln|Dételer|Desacoplar|解挂|解放
 Markering|Markers|Markierung|Repères|Marcadores|标记|マーカー
 Maximum|Maximum|Maximum|Maximum|Máximo|最高|最高
-Melders|Indicators|Melder|Voyants|Indicadores|指示灯|表示灯
+Melders|Indicators|Melder|Voyants|Testigos|指示灯|表示灯
 Menu|Menu|Menü|Menu|Menú|菜单|メニュー
 Merk achter|Rear marker|Mark. hi.|Marq. AR|Marca tras.|后标志灯|後部標識
 Merk voor|Front marker|Mark. vorn|Marq. AV|Marca del.|前标志灯|前部標識
@@ -273,7 +273,7 @@ Vrij|Free|Frei|Libre|Libre|解除|解除
 Vrijgeven|Release|Befreien|Libérer|Liberar|解除|解除
 Vullen|Charge|Füllen|Remplir|Llenar|充风|充気
 Vuurdeur|Fire door|Feuertür|Foyer|Hogar|炉门|焚口戸
-Wachsam|Acknowledge|Wachsam|Vigilance|Vigilancia|警惕确认|確認
+Wachsam|PZB ack|Wachsam|Vigilance|Vigilancia|警惕确认|PZB確認
 Watertoev.|Water feed|Wasser|Eau|Agua|给水|給水
 Wijzigen|Change|Ändern|Modifier|Cambiar|修改|変更
 Wis|Erase|Löschen|Effacer|Borrar|删除|消去

@@ -12,6 +12,24 @@ OTHER = dict(name='Express', kind='electric', vmax=200, safety='PZB', icm=False,
 
 
 class TestDemo(unittest.TestCase):
+    def test_locked_traction_explains_the_active_brake(self):
+        for field,message in [('LocoBrake','Locrem'),('DynamicBrake','Dyn. rem')]:
+            sim=Demo(OTHER)
+            sim.press(8,('set',field,.5))
+            self.assertGreater(sim.snapshot['volts'],0)
+            self.assertEqual(sim.press(25,('key','A')),message)
+            self.assertEqual(sim.snapshot['Throttle'],0)
+
+    def test_deck_back_returns_without_pausing_practice(self):
+        from desk import Desk
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.goto('deck')
+        desk.down(21)
+        desk.up(21)
+        self.assertEqual(desk.page,'menu')
+        self.assertFalse(desk.d['paused'])
+
     def test_motion_and_meters(self):
         for kind in ('emu','electric','diesel','dmu','steam','metro','cab'):
             with self.subTest(kind=kind):

@@ -128,7 +128,9 @@ class Desk:
             if self.d['pis_edit']:
                 if a[1]=='edit':self.goto('pis_letters')
             else:self.goto('pis')
-            self.notify(i,msg)
+            # A letter or station may now occupy the same key as the
+            # previous action. Keep the new key readable and use the tip.
+            self.notify(-1,msg)
         elif self.demo:
             self.notify(i,self.demo.press(i,a))
         elif self.ctrl and self.epoch and self.sim.snapshot.get('_id')==self.epoch:
@@ -232,6 +234,7 @@ class Physical:
         self.levels={}
         self.armed=set()
         self.target={}
+        self.wait_power_idle=False
         self.previous_linked=set()
 
     def detach(self):
@@ -302,6 +305,18 @@ class Physical:
                 if steps:self.target[role]=(steps,now)
                 else:self.target.pop(role,None)
                 desk.shadow[role]=value
+        # Both levers may write the same handle. Resolve their priority after
+        # sampling both axes, even if the worker or dashboard is still behind.
+        if ('CombinedHandle' in desk.d.get('_handles',{}) or
+                (desk.p.get('combined') and 'power' not in linked and 'brake' not in linked)):
+            notches=len(linked['brake'][1])-1 if 'brake' in linked else 8
+            braking=round(self.levels.get('brake',0)*notches)>0
+            if braking or self.wait_power_idle:
+                self.target.pop('power',None)
+                self.armed.discard('power')
+                desk.shadow.pop('power',None)
+                # Releasing the brake is not a request for traction.
+                self.wait_power_idle=braking or self.levels.get('power',0)>0
         self.previous_linked=set(linked)
         if desk.ctrl and desk.ctrl.pending.unfinished_tasks:return
         for role in ('brake','loco','power'):

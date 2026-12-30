@@ -24,6 +24,7 @@ from virtual import Virtual
 from keyart import render,ui_family,clear_cache
 from i18n import tr, set_language, get_language, initial_language
 from profiles import CATALOG,UNKNOWN
+from release_version import VERSION
 
 draw=lru_cache(550)(render)
 BG='#050e19'
@@ -82,7 +83,7 @@ class App:
     def __init__(self,auto=False,screen=False):
         self.screen=screen
         self.win=w=tk.Tk()
-        w.title('RailDeck    •    TSW 7    •    0.1')
+        w.title('RailDeck    •    TSW 7    •    '+VERSION)
         w.configure(background=BG)
         w.resizable(False,False)
         if (ROOT/'RailDeck.ico').exists():w.iconbitmap(str(ROOT/'RailDeck.ico'))

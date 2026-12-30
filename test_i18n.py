@@ -50,6 +50,28 @@ class Languages(unittest.TestCase):
                     marker.write_text(f'[RailDeck]\nScope=user\nLanguage={number}\nVersion=0.1\n',encoding)
                     self.assertEqual(i18n.installer_language(Path(temp)),lang)
 
+    def test_distinct_controls_keep_distinct_key_faces(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        for profile in CATALOG:
+            desk.practice(profile)
+            for page in ('rijden','meters','safety','licht'):
+                keys=build(page,profile,desk.d)
+                for code in i18n.LANGUAGES:
+                    i18n.set_language(code)
+                    seen={}
+                    for index,key in enumerate(keys):
+                        if not key.action:continue
+                        # The XL renders uppercase. Repeated shortcuts are fine
+                        # only when they trigger the same action.
+                        face=(i18n.tr(key.label).upper(),key.icon,key.tone,
+                              i18n.tr(key.detail).upper(),key.active)
+                        other=seen.setdefault(face,index)
+                        if other!=index:
+                            with self.subTest(train=profile['name'],page=page,language=code,
+                                              keys=(other,index),caption=face[0]):
+                                self.assertEqual(keys[other].action,key.action)
+
     def test_translation_round_trip(self):
         desk=Desk()
         self.addCleanup(desk.close)

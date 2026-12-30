@@ -224,7 +224,10 @@ class Demo:
             if d['Reverser'] == .5:return 'Richting'
             if d['hand'] > .01:return 'Handrem'
             if d['atbstop']:return 'Ingreep'
+            if d['LocoBrake'] > .01:return 'Locrem'
+            if d['DynamicBrake'] > .01:return 'Dyn. rem'
             if d['TrainBrake'] > self.brakes[0] or d['BrakeCylinder1'] > .1:return 'Rem vast'
+            if not d['atbcab']:return 'Sleutel'
             return 'Geen stroom'
         if name == 'Reverser' and d['Throttle'] > 0:
             return 'Eerst nul'

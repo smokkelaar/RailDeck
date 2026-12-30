@@ -6,6 +6,43 @@ from controller import Control
 
 
 class CabCommands(unittest.TestCase):
+    def test_voyager_key_and_keyboard_direction(self):
+        from profiles import CATALOG
+        from handles import direction_controls
+        from cab import build
+        p=next(x for x in CATALOG if x['short']=='XC 220')
+        self.sim.profile=p
+        d=self.sim.snapshot
+        d['class']=p['aliases'][0]
+        d.update(_profile=p,MasterKey=0,Reverser=1,CombinedHandle=-.75,
+                 _handles={'CombinedHandle':(-.75,0,.25,1)},_special={'MasterKey':(0,1)})
+        self.assertNotIn('Reverser',direction_controls('XC 220',''))
+        self.assertEqual(build('rijden',p,d)[16].action,('key','W'))
+        self.ctrl.perform(8,('set','MasterKey',1),42)
+        self.sim.set.assert_called_once_with('MasterKey',1)
+
+    def test_four_position_key_interlock(self):
+        self.sim.profile={'short':'153 PRM','icm':False}
+        d=self.sim.snapshot
+        d.update(_profile=self.sim.profile,MasterKey=0,Reverser=0,Throttle=0,
+                 _handles={'Throttle':(0,.1,1)},_special={'Reverser':(.25,.5,.75,0),'MasterKey':(0,1)})
+        def action(name,value):self.ctrl.perform(8,('set',name,value),42)
+        action('Reverser',.5)
+        self.sim.set.assert_not_called()
+        action('MasterKey',1)
+        self.sim.set.assert_called_once_with('MasterKey',1)
+        d['MasterKey']=1
+        action('Reverser',.5)
+        self.sim.set.assert_called_with('Reverser',.5)
+        d['Reverser']=.5
+        self.sim.set.reset_mock()
+        action('MasterKey',0)
+        d['Throttle']=.1
+        action('Reverser',.75)
+        d.update(Throttle=0,speed=1.)
+        action('Reverser',0)
+        self.sim.set.assert_not_called()
+
     def setUp(self):
         self.sim = Mock(snapshot={'_id': 42, 'speed': 0.}, profile={'short':'SNG 3','icm':False},
                         nodes={}, springs=set())

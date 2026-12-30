@@ -11,13 +11,13 @@ else:
 class ProtectionTests(unittest.TestCase):
     def test_taurus_insert_and_off_are_separate_from_neutral(self):
         from cab import build
-        from simulator import taurus_controls
-        self.assertEqual(taurus_controls(''),{})
+        from handles import direction_controls
+        self.assertEqual(direction_controls('ÖBB 1116',''),{})
         train=next(p for p in CATALOG if p['short']=='ÖBB 1116')
         for side in ('F','B'):
-            controls=taurus_controls(side)
+            controls=direction_controls(train['short'],side)
             self.assertEqual(controls['MasterKey'],('ReverserHandle_'+side,(0,1)))
-            self.assertEqual(controls['Reverser'],('Reverser_'+side,(0,.33,.66,1)))
+            self.assertEqual(controls['Reverser'],('Reverser_'+side,(0,.66,1,.33)))
             d=dict(_special={k:v[1] for k,v in controls.items()},MasterKey=1,Reverser=.660000026)
             start=build('opstart',train,d)
             self.assertEqual(start[8].action[:2],('step','MasterKey'))

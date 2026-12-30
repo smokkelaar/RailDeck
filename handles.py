@@ -153,3 +153,46 @@ def for_cab(actor: str, cab: str) -> dict:
 def neutral(actor: str) -> float:
     """Coasting input for an actor's CombinedHandle, if present."""
     return _coast.get(_actor_name(actor), 0.)
+
+
+def direction_controls(train, cab):
+    """Direct reverser positions, always reverse, neutral, forward, then optional off.
+
+    Only use a known desk. The game can expose both ends of a locomotive and
+    door-panel keys that must never be treated as driving keys.
+    """
+    def pair(node, key, stops):
+        controls={'Reverser':(node,stops)}
+        if key:controls['MasterKey']=(key,(0,1))
+        return controls
+
+    if train in ('ÖBB 1116','BR 146.2','BR 185.2','BR 185.5','146 TTC') and cab in ('F','B'):
+        return pair('Reverser_'+cab,'ReverserHandle_'+cab,(0,.66,1,.33))
+    if train in ('DB 766','766 TTC'):
+        return pair('Reverser','ReverserHandle',(0,.666,1,.3333))
+    if train in ('153 PRM','153 Lite') and cab in ('L','S'):
+        return pair(cab+'_Reverser_IrregularLever',cab+'_MasterSwitch_IrregularLever',(.25,.5,.75,0))
+    if train in ('GWR 150/2','TfW 150/2'):
+        return pair('Reverser_IrregularLever','MasterKey_IrregularLever',(.25,.5,.75,0))
+    if train=='XC 220':
+        # A successful PATCH still left the direction selector at Off on
+        # the Voyager. Keep the standard TSW keys for direction changes.
+        return {'MasterKey':('MasterKey',(0,1))}
+    if train in ('802 ×5','802 ×9'):
+        return pair('Reverser(IrregularLever)','MasterKey(SimpleLever)',(0,.3333,.6666,1))
+    if train=='323 TTC':
+        return pair('Reverser','MasterKey',(0,.333,.667,1))
+    if train in ('CTC-3','CTC-5'):
+        # The key-out position is on the selector itself.
+        return pair('Reverser',None,(0,.333,.667,1) if train=='CTC-3' else (0,.33,.66,1))
+    if train=='HSP46':
+        return pair('ReverserLever','ReverserHandle',(0,.5,1))
+    if train in ('F40PH','GP38-2'):
+        return pair('Reverser','ReverserHandle',(0,.5,1))
+    if train in ('SD40-2','SD40 TTC'):
+        return pair('Reverser','ReverserHandle',(-1,0,1))
+    if train=='AC4400':
+        return pair('Reverser',None,(-1,0,1))
+    if train in ('ALP-45DP','NJT ML'):
+        return pair('Reverser','ReverserHandle',(.33,.66,1,0))
+    return {}

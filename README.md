@@ -2,7 +2,7 @@
 
 Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
 
-**[Download RailDeck 0.1 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1/RailDeck-0.1-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
+**[Download RailDeck 0.1.1 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1.1/RailDeck-0.1.1-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1.1) · [First release 0.1](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
 
 **English** · Run the installer on 64-bit Windows 10 or 11. No separate Python installation is needed. Open **RailDeck Demo** from Start to practise or **RailDeck Auto** for live play. Use **Language** in the window or **Menu → Deck → Language** on the XL. The TSC-X needs one-time calibration. [Train list](TRAINS.md) · [Hardware setup](#tsc-x)
 
@@ -12,7 +12,7 @@ Nederlands · English · Deutsch · Français · Español · 简体中文 · 日
 
 ## Beginnen
 
-1. Download de installer hierboven en kies de taal. Het bestand is niet digitaal ondertekend. De release bevat een SHA-256-controlebestand.
+1. Sluit een eventueel geopende versie van RailDeck. Download de installer hierboven en kies de taal. Bij een update kun je over de vorige installatie heen installeren. Het bestand is niet digitaal ondertekend. De release bevat een SHA-256-controlebestand.
 2. De installer plaatst de app voor de huidige gebruiker in `%LOCALAPPDATA%\Programs\RailDeck`. Gebruik **RailDeck Demo** in het startmenu om te oefenen. **RailDeck Auto** en de bureaubladsnelkoppeling volgen TSW.
 3. Via **Taal** in het venster of **Menu → Deck → Taal** op de XL wissel je zonder herstart. RailDeck bewaart je voorkeur. De taal van TSW zelf blijft gelijk. Voor Chinese en Japanse tekst gebruikt RailDeck de bijbehorende Windows-lettertypen.
 4. Verwijderen kan via de geïnstalleerde apps van Windows. De kalibratie en taalkeuze blijven bewaard in `%LOCALAPPDATA%\RailDeck`.
@@ -52,6 +52,7 @@ De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDec
 - **Koploper** — Houd bij stilstand in neutraal **Basis aan** één seconde vast. Schakel **ATB aan** in en controleer de indicatie. Gebruik bij een vergrendelde remhendel **Rempen**. Kies een rijrichting voordat je tractie geeft.
 - **SNG** — Kies **Opstart → Sleutel** en daarna **Beveiliging → ATB aan**. De deurknoppen volgen de terugmelding van de deuren aan elke kant. De gecombineerde hendel kan op de overgang naar de rem blijven steken. RailDeck controleert de stand en herhaalt de gevraagde beweging daar zo nodig één keer.
 - **ÖBB 1116 Taurus** — Zet bij stilstand de tractie op nul. Steek de rijrichtingshendel in via **Opstart → Sleutel**. Kies onder **Rijden** voor vooruit, neutraal of achteruit. Voor het uitnemen zet je de hendel eerst op **Opstart → Richting → Uit** en druk je nogmaals op **Sleutel**.
+- **Rijrichting** — Bij onder meer de Class 150, 153 en 802 is uit een aparte stand naast neutraal. Zet de tractie op nul en kies de rijrichting bij stilstand. Waar TSW de standen doorgeeft, zie je de actieve keuze op het deck. Met **Richting +** en **Richting –** ga je per stap door de standen van het spel. Bij de Class 220 bleef de rijrichting in de proef op uit staan. Controleer bij die trein de sleutel en de rijrichting in de cabine.
 - **Duitse treinen** — Waar beschikbaar bedienen **PZB** en **Sifa** de eigen schakelaars van de trein. De stand van een schakelaar is geen controle van de volledige beveiliging. Houd veercontacten als **Wachsam**, **Vrijgeven** en **Befehl** ingedrukt zolang dat nodig is.
 - **Wissers** — Gebruik **Cabine** voor stappen omhoog en omlaag. De parkeerstand staat op een eigen positie bij de ICE T, ICE 3M, BR 425, de 766 en de Londense metro.
 
@@ -74,6 +75,8 @@ De virtuele TSC-X heeft drie hendels en elf knoppen. Probeer de twee virtuele pa
 2. Wijs de assen toe. Leg de ruststand en uiterste stand per hendel vast. Leer de gewenste knoppen door ze in te drukken. Schakel de fysieke bediening in en sla op.
 3. Probeer eerst de demo. Na aansluiten en bij een treinwissel neemt RailDeck de eerste asstanden als uitgangspunt. Breng een absolute hendel eerst naar de stand die je op het scherm ziet. Beweeg hem daarna om over te nemen.
 4. Schakel dubbele toewijzingen in andere controllerprogramma’s uit. Laat één toepassing per hendel de opdrachten naar het spel sturen.
+
+Bij een gecombineerde tractie- en remhendel in TSW krijgt de rem voorrang als je beide fysieke assen beweegt. Breng na het remmen de tractiehendel eerst terug naar nul voordat je weer vermogen vraagt.
 
 De toewijzing is lokaal en gedeeld. RailDeck vertaalt die naar de gekozen trein. De derde as bedient de locrem. In Auto moet TSW een afzonderlijke locrem met een geldige stand melden. Een aantal Amerikaanse locomotieven heeft een directe koppeling. Bij de overige locomotieven werkt de as met relatieve toetsen. Op een gedeelde tractiehendel van de AC4400, ALP-45DP, NJT Multi-Level en Tri-Rail moet de dynamische rem eerst naar de neutrale stand voordat RailDeck tractie overneemt. Documentatie van de fabrikant staat bij [Sim Workshop](https://www.simworkshop.net/products/tsc-x-train-simulator-controller).
 

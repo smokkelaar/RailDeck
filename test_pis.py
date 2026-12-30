@@ -12,6 +12,20 @@ SNG=BY_NAME['NS SNG3 Sprinter']
 
 
 class DisplayTests(unittest.TestCase):
+    def test_edit_feedback_does_not_cover_a_new_button(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.practice(SNG)
+        for i in [13,8,11,1,30,11]:
+            desk.down(i)
+            desk.up(i)
+            self.assertFalse(desk.alerts)
+            if desk.page=='pis_letters':
+                self.assertEqual(desk.keys()[11].label,'K')
+        self.assertEqual(desk.tip,'Almere Centrum')
+        self.assertEqual(desk.keys()[11].action,('pis','edit'))
+        self.assertEqual(desk.d['pis_units'],('Almere Centrum','Groningen'))
+
     def test_interactive_demo(self):
         desk=Desk()
         self.addCleanup(desk.close)

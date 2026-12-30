@@ -42,12 +42,6 @@ SNG={
     'Cleaning':('CleaningSignal',(1,0)),
     'Dispatch':('DepartureDispatch',(1,0)),
 }
-def taurus_controls(side):
-    if side not in ('F','B'):return {}
-    return {'MasterKey':('ReverserHandle_'+side,(0,1)),
-            'Reverser':('Reverser_'+side,(0,.33,.66,1))}
-
-
 BRAKE = (0,.2,.3,.4,.467,.534,.601,.668,.735,.8,1)
 POWER = tuple(i/11 for i in range(12))
 POWER_TEXT = '0 R S SZ1 SZ2 SZ3 P PZ1 PZ2 PZ3 PZ4 PZ5'.split()
@@ -333,8 +327,7 @@ class Sim:
             if p['short']=='SNG 3':self.special=dict(SNG)
             elif p is not UNKNOWN:
                 self.special={**protection.for_cab(actor,side),**signals_cab.for_cab(actor,side)}
-                if p['short']=='ÖBB 1116':
-                    self.special.update(taurus_controls(side))
+                self.special.update(handles.direction_controls(p['short'],side))
                 if p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
                     self.special['AWSAck']=(side+'_AWSAcknowledge_PushButton',(1,0))
             monitored=('Reverser','MasterKey','Wipers','CabLight','TrainLights',

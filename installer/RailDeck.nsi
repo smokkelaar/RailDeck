@@ -1,4 +1,4 @@
-﻿; RailDeck 0.1 · makensis /DPAYLOAD=... /DOUTPUT=... RailDeck.nsi
+﻿; RailDeck · build with installer/build.py
 ; /TEST installs into an explicit alternate /D=... without shortcuts or registry entries.
 Unicode true
 RequestExecutionLevel user
@@ -12,7 +12,6 @@ SetCompressor /SOLID lzma
 !include "WinVer.nsh"
 !include "x64.nsh"
 
-!define VERSION "0.1"
 !define APPDIR "$LOCALAPPDATA\Programs\RailDeck"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\RailDeck"
 !define MARKER "RailDeck.install.ini"
@@ -20,11 +19,11 @@ Name "RailDeck"
 OutFile "${OUTPUT}"
 InstallDir "${APPDIR}"
 BrandingText "RailDeck  ${VERSION}"
-VIProductVersion "0.1.0.0"
+VIProductVersion "${WIN_VERSION}"
 VIAddVersionKey "ProductName" "RailDeck"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "RailDeck Setup"
-VIAddVersionKey "FileVersion" "0.1.0.0"
+VIAddVersionKey "FileVersion" "${WIN_VERSION}"
 VIAddVersionKey "LegalCopyright" "RailDeck"
 
 !define MUI_ICON "..\RailDeck.ico"

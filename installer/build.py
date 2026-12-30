@@ -7,9 +7,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.1"
+VERSION=runpy.run_path(str(ROOT/'release_version.py'))['VERSION']
+WIN_VERSION=VERSION+'.0'
 
 
 def prepare_payload(work):
@@ -63,7 +65,8 @@ def main():
         return
     args.out.mkdir(parents=True,exist_ok=True)
     setup=args.out.resolve()/f'RailDeck-{VERSION}-Windows-x64-Setup.exe'
-    subprocess.run([args.makensis,'/V2',f'/DPAYLOAD={payload}',f'/DOUTPUT={setup}',
+    subprocess.run([args.makensis,'/V2',f'/DVERSION={VERSION}',f'/DWIN_VERSION={WIN_VERSION}',
+                    f'/DPAYLOAD={payload}',f'/DOUTPUT={setup}',
                     str(ROOT/'installer'/'RailDeck.nsi')],cwd=ROOT/'installer',check=True)
     checksum=hashlib.sha256(setup.read_bytes()).hexdigest()
     setup.with_suffix('.exe.sha256').write_text(f'{checksum}  {setup.name}\n',encoding='ascii')

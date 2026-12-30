@@ -21,7 +21,8 @@ def confirmed(client, p, actor, side):
         bindings = {}
     else:
         special = (simulator.SNG if p['short'] == 'SNG 3' else
-                   {**protection.for_cab(actor, side), **signals_cab.for_cab(actor, side)})
+                   {**protection.for_cab(actor, side), **signals_cab.for_cab(actor, side),
+                    **handles.direction_controls(p['short'],side)})
         bindings = {**handles.for_cab(actor, side), **lamps.for_cab(actor, side), **special}
         for role, (node, values) in bindings.items():
             api.positions[node] = (handles.neutral(actor) if role == 'CombinedHandle' else
