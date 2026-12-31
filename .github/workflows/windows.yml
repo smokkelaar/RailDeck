@@ -32,7 +32,7 @@ jobs:
           python-version: '3.12'
           architecture: x64
       - name: Install runtime dependencies
-        run: python -m pip install --only-binary=:all: -r requirements.txt
+        run: 'python -m pip install --only-binary=:all: -r requirements.txt'
       - name: Verify the train guide
         run: python -B tools/train_catalog.py --check
       - name: Check all seven languages and key encoding
