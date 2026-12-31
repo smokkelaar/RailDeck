@@ -25,6 +25,8 @@ RailDeck runs one instance per session. After a screen-only demo, close RailDeck
 | Commands, feedback and keyboard fallback | [controller.py](../src/controller.py), [windows_io.py](../src/windows_io.py) |
 | Handles and lighting | [handles.py](../src/handles.py), [lamps.py](../src/lamps.py) |
 | German speed selectors, tap changers and shunting desks | [german_cabs.py](../src/german_cabs.py) |
+| British passenger door contacts, active side and door interlock | [doors.py](../src/doors.py) |
+| On-demand readings for up to 16 cars from CurrentFormation | [door_scan.py](../src/door_scan.py) |
 | Safety systems, wipers, horns and buzzers | [protection.py](../src/protection.py), [signals_cab.py](../src/signals_cab.py) |
 | SNG destination controls | [pis.py](../src/pis.py), [pis_demo.py](../src/pis_demo.py) |
 | Shared actions and practice model | [desk.py](../src/desk.py), [demo.py](../src/demo.py) |

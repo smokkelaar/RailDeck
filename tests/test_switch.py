@@ -34,6 +34,7 @@ class FakeTSW:
     def load(self, actor, vehicle, cab=""):
         self.actor, self.vehicle, self.cab = actor, vehicle, cab
         self.speed = 12.5
+        self.door_lock = None
         self.positions = {}
         if actor == ICM:
             self.positions.update(TrainBrake=.3, Throttle=0., TrainLights=0., Reverser=.5)
@@ -55,6 +56,8 @@ class FakeTSW:
             return {"VehicleID": self.vehicle}
         if path == ROOT + ".Function.HUD_GetSpeed":
             return {"Speed (ms)": self.speed}
+        if path == ROOT + ".Function.GetDoorInterlockState" and self.door_lock is not None:
+            return {"HasInterlock?" if 'Class153' in self.actor else "HasInterlock": self.door_lock}
         if path == ROOT + ".Function.IS_GetActiveCab":
             return {"bFront": False, "bBack": False}
         if path == ROOT + ".Function.GetActiveCab":

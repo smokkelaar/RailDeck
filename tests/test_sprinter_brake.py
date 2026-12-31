@@ -87,3 +87,44 @@ class SprinterBrakeTests(TestCase):
     def test_other_train_keeps_single_write(self):
         sim, _, _ = self.throw(.8, .1, [.5], 'RVM_DLG_DB_BR146-2_C', 'F')
         sim.set.assert_called_once_with(BRAKE, .1)
+
+    def test_intercity_braking_from_power_to_max_service(self):
+        actor='RVM_RIV_GWR_Class802_09_L_DPTF_5Car_C'
+        for readings,ok in (([0.,-.25,-.89,-.9],True),([-.89,-.9],True),
+                            ([.25,0.,-.25,-.26,-.89,-.9],True),([-.89,-.89],False),
+                            ([0.,-.25,0.],False),([-1.],False),([.5],False)):
+            with self.subTest(readings=readings):
+                sim,d=fixture(actor,'',CombinedHandle=.5)
+                sim.read.side_effect=readings
+                ctrl=Control(sim,Mock())
+                try:
+                    cmd=cab.build('standen',sim.profile,d)[23].action
+                    self.assertEqual(cmd,('set','CombinedHandle',-.9))
+                    ctrl.perform(23,cmd,d['_id'])
+                    self.assertEqual(sim.set.call_args_list,[call('CombinedHandle',-.9)]*len(readings))
+                    self.assertEqual('CombinedHandle' in ctrl.targets,ok)
+                    self.assertEqual(ctrl.notice.called,not ok)
+                finally:
+                    ctrl.close()
+
+    def test_intercity_release_only_repeats_at_confirmed_detents(self):
+        from profiles import CATALOG
+        for p in CATALOG:
+            if p['short'] not in ('802 ×5','802 ×9'):continue
+            for actor in p['aliases']:
+                for readings,ok in (([-.26,-.25,0.],True),([-.26,0.],True),([0.],True),
+                                    ([-.26,-.26],False),([-.25,-.26],False),([-.9],False),
+                                    ([-1.],False),([False],False),([.25],False)):
+                    with self.subTest(actor=actor,readings=readings):
+                        sim,d=fixture(actor,'',CombinedHandle=-.9)
+                        sim.read.side_effect=readings
+                        ctrl=Control(sim,Mock())
+                        try:
+                            cmd=cab.build('rijden',p,d)[29].action
+                            self.assertEqual(cmd,('set','CombinedHandle',0.))
+                            ctrl.perform(29,cmd,d['_id'])
+                            self.assertEqual(sim.set.call_args_list,[call('CombinedHandle',0.)]*len(readings))
+                            self.assertEqual('CombinedHandle' in ctrl.targets,ok)
+                            self.assertEqual(ctrl.notice.called,not ok)
+                        finally:
+                            ctrl.close()

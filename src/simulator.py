@@ -17,6 +17,7 @@ import handles
 import lamps
 import protection
 import signals_cab
+import doors
 
 ACTOR = 'CurrentDrivableActor'
 SLASH_CONTROLS=('ATB/ERTMS_CutOut','Head/MarkerLights','AWS/TPWS_Reset')
@@ -425,10 +426,8 @@ class Sim:
             self.fields.update(pressure_fields(actor,listing))
             if actor=='RVM_MKN_DB_BR111_C':
                 self.fields['ValveDemand']=(ACTOR+'/Simulation/ForceRunDown_1.TrainBrake','TrainBrake')
-            elif p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
-                for end in ('FL','BL','FR','BR'):
-                    self.fields['Door'+end]=(ACTOR+'/Door_Passenger_'+end+'.InputValue','InputValue')
-                self.fields['Interlock153']=(ACTOR+'.Function.GetDoorInterlockState','HasInterlock?')
+            elif p['short'] in doors.TRAINS:
+                self.fields.update(doors.feedback(p['short'],side,ACTOR))
             elif actor=='RVM_DLG_DB_BR294_C' and side in ('L','R'):
                 self.fields['Desk294']=(ACTOR+'.Function.GetActiveControlStand',None)
                 self.fields['BrakeMode294']=(ACTOR+'.Function.GetBrakeSelection','State')
@@ -471,7 +470,7 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
-                                 'ReleaseLeft','ReleaseRight','DoorClose',
+                                 *doors.BUTTONS,'Sander',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

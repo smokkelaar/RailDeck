@@ -7,6 +7,14 @@ Remhendel|Brake handle|Bremshebel|Levier frein|Palanca fr.|制动手柄|ブレ�
 Rijstand|Drive|Fahrt|Marche|Marcha|行驶|運転位置
 Dyn. los|Dyn. off|E-Br. lösen|Frein él. off|Soltar din.|缓解电制动|電制動解除
 Setup|Setup|Vorbereiten|Prépar.|Preparar|预备|準備
+Rijtuig|Car|Wagen|Voiture|Coche|车厢|号車
+Vergrend.|Interlock|Türsperre|Verrou|Bloqueo|联锁|戸閉
+Op slot|Locked|Verriegelt|Verrouillé|Bloqueado|已锁定|施錠
+Niet vast|Unlocked|Entriegelt|Déverrouillé|Sin bloquear|未锁定|未施錠
+Deurcheck|Scan doors|Türprüfung|Vérif. portes|Ver puertas|检查车门|ドア確認
+Ververs|Refresh|Aktualis.|Actualiser|Actualizar|刷新|再確認
+Bezig|Scanning|Prüfung|En cours|Revisando|检查中|確認中
+Niet getest|Unchecked|Ungeprüft|Non vérifié|Sin revisar|未检查|未確認
 Hold|Hold|Halten|Maintien|Mantener|保持|保持
 Remsleutel|Brake key|Bremsschl.|Clé frein|Llave freno|制动钥匙|ブレーキ鍵
 3 keer|3 times|3 Mal|3 fois|3 veces|3 次|3回
@@ -321,5 +329,6 @@ Wisser L|Wiper L|Wischer L|Essuie-gl. G|Limpia izq.|左雨刷|左ワイパー
 Wisser R|Wiper R|Wischer R|Essuie-gl. D|Limpia der.|右雨刷|右ワイパー
 Wit|White|Weiß|Blanc|Blanco|白|白
 Zand|Sand|Sanden|Sablière|Arena|撒砂|砂まき
+Wielslip|Slip/slide|Schlupf|Patinage|Patinaje|防滑|空転・滑走
 Zoemer|Buzzer|Summer|Buzzer|Zumbador|蜂鸣器|ブザー
 """

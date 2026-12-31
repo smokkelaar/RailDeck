@@ -2,14 +2,29 @@
 
 if __package__:
     from .profiles import identify
+    from . import doors
 else:
     from profiles import identify
+    import doors
 
 
 _SWITCH = (0, 1)
 _INVERTED_SWITCH = (1, 0)
 _BUTTON = (1, 0)
 _ROCKER = (1, .5)
+
+
+def sander(train, cab):
+    """Only momentary Sand contacts. Never lead-axle switches or fuses."""
+    if train in ('323 TTC','Arrow III','CTC-3','Palm Cloud','Rotem','SD40 TTC','XC 220'):
+        return 'Sander'
+    if train=='CTC-5':return 'CarSand'
+    if train in ('AC4400','F40PH','GP38-2','SD40-2'):return 'Sand'
+    if train=='BR 294' and cab in ('L','R'):return 'Sand_'+cab
+    if train in ('153 PRM','153 Lite') and cab in ('L','S'):return cab+'_Sander_PushButton'
+    if train in ('GWR 150/2','TfW 150/2'):return 'Sanding_PushButton'
+    if train in doors.INTERCITY:return 'Sander(PushButton)'
+    return None
 
 
 def wiper_labels(train):
@@ -142,12 +157,6 @@ def for_cab(actor, cab):
     elif train in ('153 PRM','153 Lite') and cab in ('L','S'):
         controls['AWSAck'] = (cab+'_AWSAcknowledge_PushButton', _BUTTON)
         controls['DRASwitch'] = (cab+'_DRA_PushButton', _SWITCH)
-        # TSW names these buttons in vehicle coordinates. The short
-        # driving cab faces the other way, just like its door readings.
-        left, right = ('L','R') if cab=='L' else ('R','L')
-        controls['ReleaseLeft'] = (f'PassDoorRelease_{left}_PushButton', _BUTTON)
-        controls['ReleaseRight'] = (f'PassDoorRelease_{right}_PushButton', _BUTTON)
-        controls['DoorClose'] = ('PassDoorClose_PushButton', _BUTTON)
         controls['Wipers'] = (cab+'_DriverWasher_IrregularLever', (.5, 0, 1))
     elif train in ('GWR 150/2', 'TfW 150/2'):
         controls['DRASwitch'] = ('DRA', _SWITCH)
@@ -188,4 +197,7 @@ def for_cab(actor, cab):
     elif train == 'HSP46':
         controls['Wipers'] = ('WiperSwitch', (0, .5, 1))
 
+    controls.update(doors.controls(train,cab))
+    sand=sander(train,cab)
+    if sand:controls['Sander']=(sand,_BUTTON)
     return controls

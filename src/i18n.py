@@ -75,12 +75,13 @@ def tr(text):
     if not text or _lang=='nl' or not isinstance(text,str):return text
     table=_tables[_lang]
     if text in table:return table[text]
+    if text.startswith('Open ×'):return tr('Open')+text[4:]
     if text.endswith(' rijtuigen)'):
         head,_,tail=text.rpartition('(')
         if head:return head+'('+tr(tail[:-1])+')'
     if '\n' in text:return '\n'.join(tr(t) for t in text.splitlines())
     if text[-2:] in (' +',' –',' −',' <',' >'):return tr(text[:-2])+text[-2:]
-    match=re.fullmatch(r'(Lamp|Licht|Stand|Rem|Stel|Vak|Rij|Buiten|Stelgroep) (\d+)',text)
+    match=re.fullmatch(r'(Lamp|Licht|Stand|Rem|Stel|Vak|Rij|Rijtuig|Buiten|Stelgroep) (\d+)',text)
     if match:return tr(match[1])+' '+match[2]
     match=re.fullmatch(r'Stel (\d+) (gekozen|uit selectie)',text)
     if match:return tr('Stel '+match[1])+' '+tr(match[2])

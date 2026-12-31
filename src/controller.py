@@ -7,6 +7,7 @@ import threading
 import time
 import handles
 import german_cabs
+import doors
 from simulator import SimError, closest, LAMPS, LIGHTS
 from windows_io import active_game,tap,display_press
 
@@ -14,7 +15,7 @@ SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsS
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
               'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',
-              'ReleaseLeft','ReleaseRight','DoorClose',*handles.TUBE_SWITCHES}
+              *doors.BUTTONS,*handles.TUBE_SWITCHES}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -189,6 +190,30 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
+        if (train in ('802 ×5','802 ×9') and name=='CombinedHandle' and value<=0
+                and value in sim.snapshot.get('_handles',{}).get(name,())
+                and type(initial) in (float,int) and -.901<=initial<=1.001):
+            # The 802 can stop at Off, Min Brake or either edge of the
+            # continuous brake band. At -.89 the HUD still reads 99%.
+            # Continue only when feedback has crossed a known detent.
+            previous=initial
+            gates=(.25,0.,-.25,-.26,-.89)
+            self.targets.pop(name,None)
+            for attempt in range(len(gates)+1):
+                time.sleep(.075)
+                actual=sim.read(name)
+                if type(actual) not in (float,int):break
+                if abs(actual-value)<.001:
+                    self.targets[name]=(vehicle,value,time.monotonic())
+                    return
+                if (attempt==len(gates) or not any(abs(actual-v)<.001 for v in gates)
+                        or not (previous+.005<actual<value or previous-.005>actual>value)):break
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                previous=actual
+                sim.set(name,value)
+            self.notice(i,'Controleer')
+            return
         if train in ('BR 143','BR 111','153 PRM','153 Lite','GWR 150/2','TfW 150/2') and name=='TrainBrake':
             # Some valves advance only to the next notch on a long throw.
             # A second write is allowed only after measured progress toward
@@ -549,14 +574,21 @@ class Control:
             if sim.snapshot.get('_id')==vehicle and sim.read(name)!=goal:
                 self.notice(i,'Controleer')
             return
-        if name in ('ReleaseLeft','ReleaseRight','DoorClose'):
-            if (sim.profile['short'] not in ('153 PRM','153 Lite') or
-                    action!=('hold',name,1,0) or d.get('_special',{}).get(name)!=(1,0)):
+        if name in doors.BUTTONS:
+            train=sim.profile['short']
+            if (not isinstance(vehicle,tuple) or len(vehicle)!=4 or d.get('_id')!=vehicle
+                    or name not in doors.controls(train,vehicle[3]) or action!=('hold',name,1,0)
+                    or d.get('_special',{}).get(name)!=(1,0)):
                 return
             start=time.perf_counter_ns()
-            if name!='DoorClose':
-                if (sim.read('Interlock153') is not True or
-                        any(sim.read('Door'+end)!=0 for end in ('FL','BL','FR','BR'))):
+            if name in doors.RELEASE:
+                if (sim.read('DoorInterlock') is not True or
+                        doors.positions(train,vehicle[3],sim.read)!=(False,False)):
+                    self.notice(i,'Controleer')
+                    return
+            if name in doors.SIDED_CLOSE:
+                sides=doors.positions(train,vehicle[3],sim.read)
+                if not sides or not sides[doors.SIDED_CLOSE.index(name)]:
                     self.notice(i,'Controleer')
                     return
             if not abs(sim.read('speed'))<.04:

@@ -31,6 +31,10 @@ def confirmed(client, p, actor, side):
                                    .2 if role=='ArrowHandle' else
                                    values[-1] if role in special and not role.endswith('Switch') else
                                    lamps.rest(node) if len(values) == 1 else values[0])
+        if 'ReleaseLeft' in bindings:
+            prefix='Door_Passenger_' if p['short'].startswith('153') else 'PassengerDoor_'
+            api.positions.update({prefix+end:0 for end in ('FL','BL','FR','BR')})
+            api.door_lock=True
     client._request = api
     for _ in range(40):
         client._poll()
@@ -41,10 +45,10 @@ def confirmed(client, p, actor, side):
 
 
 class LivePages(unittest.TestCase):
-    def test_153_cab_buttons_match_physical_train_and_controller(self):
-        for short in ('153 PRM','153 Lite'):
+    def test_sprinter_cab_buttons_match_physical_train_and_controller(self):
+        for short in ('153 PRM','153 Lite','GWR 150/2','TfW 150/2'):
             p=next(p for p in CATALOG if p['short']==short)
-            for side in ('L','S'):
+            for side in (('L','S') if short.startswith('153') else ('',)):
                 actor=p['aliases'][0]
                 parts=protection.for_cab(actor,side)
                 roles={k:v[1] for k,v in parts.items()}
@@ -54,29 +58,30 @@ class LivePages(unittest.TestCase):
                     keys=build('rijden',p,d)
                     return tuple(keys[TSC_MAP[key][1]] for key in ('doors_l','doors_r'))
                 self.assertEqual(tuple(k.action for k in buttons()),(('key','Y'),('key','U')))
-                d.update(DoorFL=0,DoorFR=0,DoorBL=0,DoorBR=0,Interlock153=True)
+                d.update(DoorFL=0,DoorFR=0,DoorBL=0,DoorBR=0,DoorInterlock=True)
                 self.assertEqual(tuple(k.action for k in buttons()),
                                  (('hold','ReleaseLeft',1,0),('hold','ReleaseRight',1,0)))
                 for end in ('FL','BL','FR','BR'):
                     d['Door'+end]=.22
                     pair=buttons()
                     self.assertEqual([k.action for k in pair],[('hold','DoorClose',1,0)]*2)
-                    left=end[1]==('L' if side=='L' else 'R')
+                    left=end[1]==('R' if side=='S' else 'L')
                     self.assertEqual([k.active for k in pair],[left,not left])
                     d['Door'+end]=0
-                self.assertEqual(parts['AWSAck'],(side+'_AWSAcknowledge_PushButton',(1,0)))
-                left,right=('L','R') if side=='L' else ('R','L')
+                ack=side+'_AWSAcknowledge_PushButton' if side else 'AWS_Reset_PushButton'
+                self.assertEqual(parts['AWSAck'],(ack,(1,0)))
+                left,right=('R','L') if side=='S' else ('L','R')
                 self.assertEqual(parts['ReleaseLeft'],(f'PassDoorRelease_{left}_PushButton',(1,0)))
                 self.assertEqual(parts['ReleaseRight'],(f'PassDoorRelease_{right}_PushButton',(1,0)))
-                d['Interlock153']=False
+                d['DoorInterlock']=False
                 self.assertEqual([k.action for k in buttons()],[('hold','DoorClose',1,0)]*2)
                 self.assertEqual([k.action for k in build('cabine',p,d)[16:18]],[('key','Y'),('key','U')])
 
     @patch('controller.active_game',return_value=True)
     def test_153_door_release_rechecks_cab_speed_and_door_positions(self, focus):
         from controller import Control
-        state={'_special':{'ReleaseLeft':(1,0),'DoorClose':(1,0)},'_id':('cab',),'speed':0.,
-               'DoorFL':0,'DoorBL':0,'DoorFR':0,'DoorBR':0,'Interlock153':True}
+        state={'_special':{'ReleaseLeft':(1,0),'DoorClose':(1,0)},'_id':(2,'RVM_TFW_Class153_PRM_C','cab','S'),'speed':0.,
+               'DoorFL':0,'DoorBL':0,'DoorFR':0,'DoorBR':0,'DoorInterlock':True}
         sim=Mock(profile={'short':'153 PRM'},snapshot=state,springs=set(),nodes={})
         sim.read.side_effect=lambda n:state[n]
         sim.valid.return_value=True
@@ -94,10 +99,10 @@ class LivePages(unittest.TestCase):
         press('ReleaseLeft')
         sim.set.assert_not_called()
         state['speed']=0
-        state['Interlock153']=False
+        state['DoorInterlock']=False
         press('ReleaseLeft')
         sim.set.assert_not_called()
-        state['Interlock153']=True
+        state['DoorInterlock']=True
         press('ReleaseLeft')
         sim.set.assert_called_once_with('ReleaseLeft',1)
         ctrl.release(8)
@@ -183,6 +188,11 @@ class LivePages(unittest.TestCase):
                             self.assertEqual(set(mapped), client.confirmed)
                             self.assertTrue(mapped.keys() <= d.keys(), mapped.keys() - d.keys())
                             pages = {name:build(name, p, d) for name in PAGES if name != 'fleet'}
+                            if 'ReleaseLeft' in mapped:
+                                # Closing is deliberately hidden when locked.
+                                for end in ('FL','FR'):
+                                    opened=dict(d,DoorInterlock=False,**{'Door'+end:1})
+                                    pages['close'+end]=build('rijden',p,opened)
                             reachable = set()
                             for name, keys in pages.items():
                                 self.assertEqual(len(keys), 32, name)
@@ -260,13 +270,15 @@ class LivePages(unittest.TestCase):
                 command = () if p['freight'] else ('key', 'Y' if role == 'doors_l' else 'U')
                 if 'DoorSide' in d.get('_special',{}):
                     command=('set','DoorSide',.25 if role=='doors_l' else .75)
+                elif 'ReleaseLeft' in d.get('_special',{}):
+                    command=('hold','ReleaseLeft' if role=='doors_l' else 'ReleaseRight',1,0)
             elif role == 'emergency':
                 command = (('emergency','EmergencyValve') if 'EmergencyValve' in d.get('_special',{})
                            else ('emergency',))
             elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):
                 command = ()
             elif role == 'sand':
-                command = ('key', 'X')
+                command = (('hold','Sander',1,0) if 'Sander' in d.get('_special',{}) else ('key', 'X'))
             elif role == 'safety' and p['safety'] == 'ATB':
                 command = ('enable_atb',)
             elif role == 'lights':

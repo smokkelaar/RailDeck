@@ -10,6 +10,7 @@ from tscx import normalize
 class Desk:
     def __init__(self,auto=False):
         self.sim=self.ctrl=self.demo=None
+        self.door_scan=None
         self.practice_pis=None
         self.closing=[]
         self.alerts={}
@@ -48,6 +49,9 @@ class Desk:
         self.generation+=1
 
     def stop_live(self):
+        if self.door_scan:
+            self.door_scan.close()
+            self.door_scan=None
         if self.sim:
             ctrl,sim=self.ctrl,self.sim
             self.sim=self.ctrl=None
@@ -99,15 +103,19 @@ class Desk:
         self.goto('menu')
 
     def goto(self,page):
+        if self.door_scan and page!='deuren':self.door_scan.cancel()
         self.page=page
         self.alerts.clear()
         if self.sim:
-            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart','safety','sng') or page.startswith('pis')
+            self.sim.detail_page=page in ('meters','techniek','cabine','licht','opstart','safety','sng','deuren') or page.startswith('pis')
             if self.sim.detail_page:self.sim.changed(True)
 
     def keys(self):
         if self.page=='fleet':return fleet(self.region,self.pick)
-        return build(self.page,self.p,self.d,self.sim.status if self.sim else 'Demo',self.level)
+        data=self.d
+        if self.page=='deuren' and self.door_scan:
+            data=dict(data,_door_scan=self.door_scan.state())
+        return build(self.page,self.p,data,self.sim.status if self.sim else 'Demo',self.level)
 
     def connection_hint(self):
         """Explain the next step without inspecting processes on each redraw."""
@@ -158,6 +166,13 @@ class Desk:
         self.held[i]=[a,now,now+.52 if repeat else float('inf')]
         op=a[0]
         if op=='page':self.goto(a[1])
+        elif op=='door_scan':
+            if (self.page!='deuren' or self.demo or not self.sim or not self.epoch
+                    or self.sim.identity!=self.epoch):return
+            if not self.door_scan:
+                from door_scan import DoorScan
+                self.door_scan=DoorScan(self.sim)
+            self.door_scan.start()
         elif op=='language':self.language_request=a[1]
         elif op=='region':self.region=a[1]
         elif op=='fleet':self.goto('fleet')
@@ -210,6 +225,10 @@ class Desk:
             self.demo.tick(min(.25,max(0,now-self.last)))
         elif self.sim:
             data=self.sim.snapshot if self.sim.valid() else {}
+            if self.door_scan and self.page=='deuren' and (
+                    data.get('DoorInterlock')!=self.d.get('DoorInterlock')
+                    or type(data.get('speed')) not in (int,float) or not abs(data['speed'])<.04):
+                self.door_scan.cancel()
             if self.epoch!=data.get('_id'):
                 self.drop_inputs()
                 self.epoch=data.get('_id')

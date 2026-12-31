@@ -160,6 +160,10 @@ class ProtectionTests(unittest.TestCase):
             'AWSAck': ('AWS_Reset_PushButton', (1, 0)),
             'DSDSwitch': ('DSD_Iso', (0, 1)),
             'DRASwitch': ('DRA', (0, 1)),
+            'ReleaseLeft': ('PassDoorRelease_L_PushButton', (1, 0)),
+            'ReleaseRight': ('PassDoorRelease_R_PushButton', (1, 0)),
+            'DoorClose': ('PassDoorClose_PushButton', (1, 0)),
+            'Sander': ('Sanding_PushButton', (1, 0)),
             'Wipers': ('Wipers_IrregularLever', (.5, 1, 0)),
         })
         self.assertEqual(for_cab('RVM_SEH_EWS_Class66_C', ''), {})
@@ -227,7 +231,7 @@ class ProtectionTests(unittest.TestCase):
                             else:
                                 self.assertIn(role, ('PZBAck', 'PZBRelease', 'PZBOverride',
                                                      'AlertAck', 'AWSAck','ParkApply','ParkRelease',
-                                                     'ReleaseLeft','ReleaseRight','DoorClose'))
+                                                     'ReleaseLeft','ReleaseRight','DoorClose','CloseLeft','CloseRight','Sander'))
                                 self.assertIn(values, ((1, 0), (1, .5)))
 
 

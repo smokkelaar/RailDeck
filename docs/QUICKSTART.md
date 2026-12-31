@@ -121,11 +121,17 @@ The right and left desks have separate controls. Start with the locomotive secur
 
 The power and brake controller is relative. **Hold** keeps the current setting. **Release** releases the brake and reduces power. Check the locomotive and the signal in TSW before moving. For the full in-game procedure, use the [BR 294 introduction](https://tswdb.net/scenario/226/br-294-introduction).
 
-### Class 153 doors
+### Class 150/2, 153 and 802 doors
 
-On **Drive**, left and right refer to the view from the driver's seat. RailDeck checks for the large (L) or small (S) desk. In the short cab it reverses both the release buttons and the door indicators. Stop at the platform before releasing a side. When the interlock drops, both keys change to **Close**. Watch the doors and wait for the cab interlock before departing.
+On **Drive**, left and right refer to the view from the driver's seat. On the Class 153, RailDeck checks for the large (L) or small (S) desk. In the short cab it reverses both the release buttons and the door indicators. Stop at the platform before releasing a side. The Class 150/2 and 153 use a common **Close** action. On the Class 802, use **Close** on the open side.
 
 Some services start with doors already open. If the boarding prompt stays on screen, check the side in TSW's **Tab** menu. **Cab** also has the game's default door shortcuts **Y** and **U**. The conductor may close the doors.
+
+If the front car looks closed but **Interlock** still shows **Unlocked**, choose **Menu → Doors → Scan doors** at a standstill. The top row shows the live interlock. Below it, one key per car shows the last scan in TSW formation order. **Open ×1** means one open door was detected on that car. **Unknown** means a reading was missing or a door was moving. Select **Refresh** for another scan. Check the interlock in the cab before departing.
+
+The scan checks up to 16 cars, including the driving car and the last car. It takes several seconds. A car can face the other way in a coupled train, so these keys show counts without assigning a platform side. The scan stops when you leave this page or start moving. In Demo, **Doors** shows the two sides of the simulated cab.
+
+On service 1A84 in Plymouth, two five-car units were coupled. Closing the doors in the cab left a door on car 10 open. RailDeck showed **Unlocked** even though the four door readings on the leading car were zero.
 
 ### UK reminder button
 

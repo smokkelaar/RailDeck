@@ -155,8 +155,8 @@ def snapshot(p, actor, side):
     for field, mapping in (("_handles", levers), ("_lamps", lights), ("_special", special)):
         d[field] = {n: v[1] for n, v in mapping.items()}
     d.update({n: v[1][0] for n, v in nodes.items()})
-    if "DoorClose" in special:
-        d.update(DoorFL=0, DoorBL=0, DoorFR=0, DoorBR=0, Interlock153=True)
+    if "ReleaseLeft" in special:
+        d.update(DoorFL=0, DoorBL=0, DoorFR=0, DoorBR=0, DoorInterlock=True)
     if p["icm"]:
         d.update(dict.fromkeys(simulator.CONTROLS, 0.0))
     if "CombinedHandle" in levers:
@@ -242,9 +242,15 @@ def describe(p, actor, side):
     if "DoorSide" in roles:
         direct.append("door side selector")
     if {"ReleaseLeft","ReleaseRight"} <= roles:
+        direct.append("[door status by car](QUICKSTART.md#class-1502-153-and-802-doors)")
         open_right=cab.build("rijden",p,dict(d, DoorFR=1, DoorBR=1))
-        check(open_right[9].action==("hold","DoorClose",1,0), "No door close action")
-        direct.append("left and right door release with a shared close button")
+        if "CloseRight" in d:
+            check(open_right[9].action==("hold","CloseRight",1,0) and not open_right[8].action,
+                  "No side-specific close action")
+            direct.append("left and right door release and closing")
+        else:
+            check(open_right[9].action==("hold","DoorClose",1,0), "No door close action")
+            direct.append("left and right door release with a shared close button")
     if "TubeDirection" in roles:
         direct.extend(("control key and switch", "direction key and selector", "deadman button"))
     elif "ArrowPlug" in roles:
@@ -267,6 +273,8 @@ def describe(p, actor, side):
             direct.append("high and low horns" if "HornLow" in roles else "horn")
     if "Buzzer" in roles:
         direct.append("buzzer")
+    if "Sander" in roles:
+        direct.append("wheel slip/slide button" if short.startswith("802 ") else "sander")
     if "Wipers" in roles:
         direct.append("wipers")
     if {"ParkApply", "ParkRelease"} <= roles:
@@ -297,7 +305,7 @@ def describe(p, actor, side):
         keys("master key", start[8])
     if not p["freight"]:
         keys("doors", drive[8], drive[9])
-        if "DoorClose" in d:
+        if "ReleaseLeft" in d:
             keys("door shortcuts on Cab",pages["cabine"][16],pages["cabine"][17])
     keys("horn", drive[14])
     keys("wipers +/−", pages["cabine"][8], pages["cabine"][9])

@@ -6,10 +6,11 @@ from i18n import LANGUAGES, get_language
 from simulator import POWER,BRAKE,closest,SNG
 import lamps,handles,pis,protection
 import german_cabs
+import doors
 
 EMPTY=Key('')
 TONES={'NL':'yellow','DE':'cyan','AT':'red','GB':'purple','US':'green'}
-PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging','sng':'SNG extra','lang':'Taal kiezen'}
+PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging','sng':'SNG extra','lang':'Taal kiezen','deuren':'Deuren'}
 LOCO=tuple(i/8 for i in range(9))
 SERVICE=tuple(i/8 for i in range(8))
 TSC_MAP={'ack':('safety',10),'release':('safety',11),'override':('safety',12),
@@ -283,7 +284,8 @@ def security(p,d):
                      'Aan' if on else 'Uit',on)
     signaller=(hold('Seinpost','link','ContactSignaller') if p['icm']
                else kb('Seinpost','link','TAB',detail='Menu'))
-    return [switch,dead,ack,free,override,signaller,bell,kb('Zand','down','X'),
+    sand='Wielslip' if p['short'] in doors.INTERCITY else 'Zand'
+    return [switch,dead,ack,free,override,signaller,bell,momentary('Sander',sand,'down',kb(sand,'down','X')),
             reminder,
             momentary('AlertAck','Sifa kwit' if s=='PZB' else 'Alert','check',kb('Alert','check','Q','yellow')),
             nav('Opstart','key','opstart'),nav('Rijden','train','rijden'),nav('Meters','gauge','meters'),
@@ -352,6 +354,7 @@ def build(page,p,d,status='Offline',level=65):
         keys[31]=emergency_key(p,d)
         return keys
     if page=='sng' and p['short']!='SNG 3':page='menu'
+    if page=='deuren' and p['short'] not in doors.TRAINS:page='menu'
     if page in pis.PAGES:
         if p['short']=='SNG 3':return pis.page(page,d,drive(p,d)[-1])
         page='menu'
@@ -382,6 +385,9 @@ def build(page,p,d,status='Offline',level=65):
             out[7]=Key('Kies rit','seat','cyan',(),'TSW 7')
         out[12]=nav('Beveiliging','warning','safety','orange')
         out[13]=nav('Bestemming','map','pis','cyan') if p['short']=='SNG 3' else pause if demo else EMPTY
+        if p['short'] in doors.TRAINS and (demo or 'DoorInterlock' in d):
+            icon,tone,detail=doors.lock_status(d)
+            out[13]=nav('Deuren',icon,'deuren',tone,tone=='orange',detail)
         out[19]=Key('Afstand','map','green',(),f"{d.get('km',0):.2f} km") if demo else EMPTY
         if p['short']=='SNG 3':out[19]=nav('SNG extra','levers','sng','purple')
         out[20]=Key('Treintype','train',TONES.get(p['region'],'blue'),(),p['short']) if connected else EMPTY
@@ -484,24 +490,21 @@ def build(page,p,d,status='Offline',level=65):
     horn=kb('Tyfoon','horn','SPACE','cyan')
     door_l=button('Links','doorL','Y','PassengerDoor_FL','green')
     door_r=button('Rechts','doorR','U','PassengerDoor_FR','green')
-    if (p['short'] in ('153 PRM','153 Lite') and not demo and page!='cabine' and
-            type(d.get('Interlock153')) is bool and
-            all(extra.get(k)==(1,0) and k in d for k in ('ReleaseLeft','ReleaseRight','DoorClose'))):
-        readings=[d.get('Door'+end) for end in ('FL','BL','FR','BR')]
-        if all(type(v) in (float,int) and 0<=v<=1 for v in readings):
-            # The passenger door readings are relative to the vehicle. The
-            # S cab faces the other way, so FR and BR are on the driver's left.
-            seat=d.get('_id')
-            if isinstance(seat,tuple) and len(seat)==4 and seat[3]=='S':
-                readings=readings[2:]+readings[:2]
-            def door153(title,side,name,offset):
-                opened=any(v>.01 for v in readings[offset:offset+2])
-                closing=not d['Interlock153'] or any(v>.01 for v in readings)
-                return Key(title,'door'+side,'orange' if closing else 'green',
-                           ('hold','DoorClose' if closing else name,1,0),
-                           'Sluiten' if closing else 'Vrijgeven',opened)
-            door_l=door153('Links','L','ReleaseLeft',0)
-            door_r=door153('Rechts','R','ReleaseRight',2)
+    door_pair=doors.pair(p['short'],d) if page!='cabine' else None
+    if door_pair:
+        def door_key(title,icon,role,opened):
+            if not role:
+                if page!='deuren' and not any(active for _,active in door_pair):
+                    return nav('Deuren','unlock','deuren','orange',True,'Niet vast')
+                return Key(title,icon,'gray',(),'Sluiten')
+            release=role in doors.RELEASE
+            return Key(title,icon,'green' if release else 'orange',('hold',role,1,0),
+                       'Vrijgeven' if release else 'Sluiten',opened)
+        door_l=door_key('Links','doorL',*door_pair[0])
+        door_r=door_key('Rechts','doorR',*door_pair[1])
+    if page=='deuren':
+        doors.page(out,p,d,door_l,door_r)
+        return out
     if p['short']=='ÖBB 4024' and not demo and 'DoorSide' in extra:
         value=d.get('DoorSide')
         def unlock(left):
@@ -674,7 +677,7 @@ def build(page,p,d,status='Offline',level=65):
                    nav('Techniek','bolt','techniek'),nav('Meters','gauge','meters'),nav('Rijden','train','rijden')]
         if page=='cabine':
             out[19:21]=[nav('Koppelen','link','koppelen'),nav('Opstart','key','opstart')]
-            if p['short'] in ('153 PRM','153 Lite') and not demo:
+            if p['short'] in doors.TRAINS and not demo:
                 # The conductor can have a door already open at the start of
                 # a service. Keep the two game commands available separately.
                 out[16:18]=[kb(title,icon,code,'gray',code) for title,icon,code in

@@ -2,7 +2,11 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **13 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **15 profiles**.
+
+**714 of 865 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+
+[Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
 ## Reading the table
 
@@ -10,6 +14,7 @@ Last reviewed on **31 December 2026**. The test log includes 46 profiles in Trai
 - **Recorded** means one run contains traction from standstill, speed above 0.3 km/h, return to idle, braking while moving and a confirmed stop. These can be very short, low-speed tests.
 - **Partial** means movement was measured and at least one stage still needs confirmation. **Pending** means the log lacks a qualifying movement sample.
 - **Speed seen** gives the highest speed sampled during the indicated type of test. A recorded test takes precedence over a partial one. The number is in km/h and does not indicate the top speed of a train.
+- **Still to check** groups control names with missing or inconclusive results. One name can cover several physical switches in different cabs. A listed control may have worked in one cab or position while a different one still needs testing.
 - For a shunter the count includes side-specific levers only after the test log identifies the occupied desk. A confirmed function on the right leaves the left side to be tested.
 - The figures exclude general keyboard shortcuts, individual display clicks and offline tests. They describe the mapped functions in the tested cabs. They do not measure USB latency, route completion or high-speed performance.
 
@@ -24,6 +29,14 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [NS ICMm3 Koploper](TRAINS.md#train-ns-icmm3-koploper) | 43 / 49 | Recorded | 10.6 |
 | [NS SNG3 Sprinter](TRAINS.md#train-ns-sng3-sprinter) | 23 / 24 | Recorded | 15.6 |
 
+<details>
+<summary>Still to check · Netherlands</summary>
+
+- **NS ICMm3 Koploper** — compressor, door buzzer, headlight dimmer, pantograph compressor, traction reduction, train heating
+- **NS SNG3 Sprinter** — combined power and brake handle
+
+</details>
+
 ### Germany
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
@@ -35,13 +48,27 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [DB BR 143](TRAINS.md#train-db-br-143) | 21 / 24 | Recorded | 4.8 |
 | [DB BR 146.2](TRAINS.md#train-db-br-146-2) | 22 / 23 | Recorded | 4.2 |
 | [DB BR 185.2](TRAINS.md#train-db-br-185-2) | 21 / 21 | Recorded | 4.0 |
-| [DB BR 294](TRAINS.md#train-db-br-294) | 14 / 16 | Pending | — |
+| [DB BR 294](TRAINS.md#train-db-br-294) | 14 / 17 | Pending | — |
 | [DB BR 406 ICE 3M](TRAINS.md#train-db-br-406-ice-3m) | 17 / 17 | Partial | 0.8 |
 | [DB BR 411 ICE T](TRAINS.md#train-db-br-411-ice-t) | 16 / 16 | Recorded | 1.2 |
 | [DB BR 425](TRAINS.md#train-db-br-425) | 15 / 16 | Recorded | 5.9 |
 | [DB BR 442 Talent 2](TRAINS.md#train-db-br-442-talent-2) | 14 / 14 | Recorded | 14.6 |
 | [DBB BR 363](TRAINS.md#train-dbb-br-363) | 10 / 10 | Pending | — |
 | [MRCE BR 185.5](TRAINS.md#train-mrce-br-185-5) | 21 / 21 | Recorded | 3.4 |
+
+<details>
+<summary>Still to check · Germany</summary>
+
+- **BR 146.2 TTC** — apply parking brake, electric brake, power handle, release parking brake
+- **DABpbzfa 766 TTC** — brake cut-in, cab lighting, car lighting dim, car lighting off, car lighting on, electric brake, emergency valve, high horn, instrument lighting, low horn, power handle, PZB acknowledgement, PZB override, PZB release, PZB switch, reverser, Sifa switch, signal lights, train lighting off, train lighting on
+- **DB 766.2 DBpbzfa** — emergency valve, power handle
+- **DB BR 111** — train brake
+- **DB BR 143** — master key, right wiper, wipers
+- **DB BR 146.2** — power handle
+- **DB BR 294** — power and brake controller, sander, traction lock reset
+- **DB BR 425** — Sifa switch
+
+</details>
 
 ### Austria
 
@@ -50,40 +77,88 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [ÖBB 1116 Taurus](TRAINS.md#train-obb-1116-taurus) | 18 / 22 | Recorded | 1.2 |
 | [ÖBB 4024 Talent](TRAINS.md#train-obb-4024-talent) | 24 / 25 | Recorded | 5.5 |
 
+<details>
+<summary>Still to check · Austria</summary>
+
+- **ÖBB 1116 Taurus** — apply parking brake, master key, release parking brake, reverser
+- **ÖBB 4024 Talent** — apply parking brake
+
+</details>
+
 ### Great Britain
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 14 / 17 | Pending | — |
+| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 14 / 18 | Pending | — |
 | [Class 66 TTC](TRAINS.md#train-class-66-ttc) | 8 / 14 | Pending | — |
-| [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 17 / 19 | Pending | — |
-| [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 17 / 18 | Pending | — |
-| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 17 / 18 | Pending | — |
+| [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 21 / 23 | Recorded | 2.4 |
+| [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
+| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 17 / 23 | Pending | — |
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 6 / 12 | Pending | — |
 | [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
-| [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 15 / 19 | Pending | — |
-| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 31 | Partial | 1.2 |
-| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 22 / 31 | Pending | — |
-| [XC Class 220 Voyager](TRAINS.md#train-xc-class-220-voyager) | 15 / 16 | Recorded | 19.9 |
+| [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 21 / 23 | Recorded | 2.3 |
+| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 33 | Partial | 1.2 |
+| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 22 / 33 | Pending | — |
+| [XC Class 220 Voyager](TRAINS.md#train-xc-class-220-voyager) | 15 / 17 | Recorded | 19.9 |
+
+<details>
+<summary>Still to check · Great Britain</summary>
+
+- **Class 323 TTC** — DRA, DSD switch, master key, sander
+- **Class 66 TTC** — apply parking brake, master key, power handle, release parking brake, reverser, train brake rocker
+- **GWR Class 150/2** — right door release, sander
+- **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
+- **GWR Class 802 (9 cars)** — close left doors, close right doors, DRA, left door release, right door release, sander
+- **LU 1972 Mk II Tube Stock** — combined power and brake handle, control key, control switch, direction, reverser key, vigilance button
+- **Stanier 8F TTC** — power handle
+- **TfW Class 150/2** — right door release, sander
+- **TfW Class 153 PRM** — AWS acknowledgement, door closing, high horn, left door release, low horn, right door release, sander, train brake
+- **TfW Class 153 PRM Lite** — AWS acknowledgement, high horn, left door release, low horn, power handle, right door release, sander, train brake, wipers
+- **XC Class 220 Voyager** — DRA, sander
+
+</details>
 
 ### United States
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 14 | Pending | — |
-| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 14 | Pending | — |
-| [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 12 / 15 | Pending | — |
-| [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 15 | Pending | — |
-| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 15 | Pending | — |
-| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 15 | Pending | — |
-| [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 8 / 9 | Pending | — |
-| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 14 | Pending | — |
+| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 15 | Pending | — |
+| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 15 | Pending | — |
+| [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 12 / 16 | Pending | — |
+| [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 16 | Pending | — |
+| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 16 | Pending | — |
+| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 16 | Pending | — |
+| [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 8 / 10 | Pending | — |
+| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 15 | Pending | — |
 | [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 13 / 15 | Pending | — |
-| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 11 / 12 | Pending | — |
+| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 11 / 13 | Pending | — |
 | [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 16 | Pending | — |
 | [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 16 | Pending | — |
-| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 13 | Pending | — |
+| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 14 | Pending | — |
 | [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 16 | Pending | — |
-| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 14 | Pending | — |
-| [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 11 | Pending | — |
-| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 11 | Pending | — |
+| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 15 | Pending | — |
+| [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 12 | Pending | — |
+| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 12 | Pending | — |
+
+<details>
+<summary>Still to check · United States</summary>
+
+- **CSX AC4400CW YN2** — dynamic braking on the power handle, reverser, sander
+- **CSX AC4400CW YN3b** — dynamic braking on the power handle, reverser, sander
+- **CSX GP38-2 YN2** — master key, power handle, reverser, sander
+- **CSX GP38-2 YN3b** — master key, power handle, reverser, sander
+- **CSX SD40-2 YN2** — power handle, reverser, sander
+- **CSX SD40-2 YN3b** — reverser, sander
+- **MBTA CTC-3** — power handle, sander
+- **MBTA F40PH-3C** — reverser, sander
+- **MBTA HSP46** — reverser, train brake
+- **MBTA Rotem CTC-5** — power handle, sander
+- **NJT ALP-45DP** — dynamic braking on the power handle, reverser
+- **NJT ALP-46** — dynamic braking on the power handle, master key, power handle, reverser
+- **NJT Arrow III** — sander
+- **NJT Multi-Level Cab Car** — dynamic braking on the power handle, master key, power handle, reverser
+- **SD40-2 TTC** — independent brake, power handle, reverser, sander
+- **Tri-Rail Rotem Bi-Level Cab Car** — dynamic braking on the power handle, power handle, sander
+- **Tri-Rail Rotem Bi-Level Palm Cloud** — dynamic braking on the power handle, power handle, sander
+
+</details>

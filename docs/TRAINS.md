@@ -245,7 +245,7 @@ The MRCE version has its own profile. The parking brake controls appear under **
 
 **BR 294** · DB BR 294 for Dresden – Leipzig · PZB
 
-- **Direct driving controls** — power and brake controller on Notches · control stand unlock · locomotive or train brake selector · indirect brake cut-in · engine start · traction lock release
+- **Direct driving controls** — power and brake controller on Notches · control stand unlock · locomotive or train brake selector · indirect brake cut-in · engine start · traction lock release · sander
 - **Direct safety controls** — PZB switch · Sifa switch
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
 - **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
@@ -346,7 +346,7 @@ At a standstill with power at idle, use **Start-up → Master key** to insert th
 
 **323 TTC** · Training Center · DMS A / DMS B · AWS
 
-- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · sander · wipers
 - **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Headlights · Tail lights
 - **Shortcuts** — doors `Y`/`U`
@@ -363,10 +363,10 @@ Off and Neutral are separate positions. The buzzer is a separate door-panel cont
 
 **GWR 150/2** · Riviera Line · DMS / DMSL · AWS
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — power · train brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release with a shared close button · master key · reverser · high and low horns · buzzer · sander · wipers
 - **Direct safety controls** — AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Crew · Gauges · Markers · Headlights
-- **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER`
 
 The Riviera Line version has a headlight control in its lighting bank. For Cardiff, see the [TfW version](#train-tfw-class-150-2).
 
@@ -376,10 +376,10 @@ The Riviera Line version has a headlight control in its lighting bank. For Cardi
 
 **TfW 150/2** · Cardiff City Commuter · DMS / DMSL · AWS
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — power · train brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release with a shared close button · master key · reverser · high and low horns · buzzer · sander · wipers
 - **Direct safety controls** — AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Crew · Gauges · Markers · Tail lights
-- **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER`
 
 Select the TfW entry for Cardiff. Its lighting bank includes a tail light control. The [GWR version](#train-gwr-class-150-2) has a different lighting bank.
 
@@ -389,7 +389,7 @@ Select the TfW entry for Cardiff. Its lighting bank includes a tail light contro
 
 **153 PRM** · Cardiff City Commuter · AWS
 
-- **Direct driving controls** — power · train brake · left and right door release with a shared close button · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release with a shared close button · master key · reverser · high and low horns · sander · wipers
 - **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
 - **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
@@ -402,7 +402,7 @@ RailDeck needs to identify the large (L) or small (S) desk. Match the light butt
 
 **153 Lite** · Cardiff City Commuter · AWS
 
-- **Direct driving controls** — power · train brake · left and right door release with a shared close button · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release with a shared close button · master key · reverser · high and low horns · sander · wipers
 - **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
 - **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
@@ -415,7 +415,7 @@ The large and small desks use distinct controls. If the direction or acknowledge
 
 **XC 220** · Class 220 Voyager for the Riviera Line · DMSL / DMF · AWS
 
-- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · sander · wipers
 - **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Headlights · Desk · Cab · Ditch lights · Gauges
 - **Shortcuts** — doors `Y`/`U`
@@ -432,10 +432,10 @@ At a standstill with the selector off and key out, choose **Full service → Mas
 
 **802 ×5** · Riviera Line · DPTF / DPTS · AWS
 
-- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — combined power and brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release and closing · master key · reverser · high and low horns · buzzer · wheel slip/slide button · wipers
 - **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Read L · Read R · Desk · Cab · Centre · Spotlight · Headlights
-- **Shortcuts** — doors `Y`/`U`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U`
 
 Choose the five-car unit by its **×5** label. Direction Off and Neutral are separate positions.
 
@@ -445,10 +445,10 @@ Choose the five-car unit by its **×5** label. Direction Off and Neutral are sep
 
 **802 ×9** · Riviera Line · DPTF / DPTS · AWS
 
-- **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
+- **Direct driving controls** — combined power and brake · [door status by car](QUICKSTART.md#class-1502-153-and-802-doors) · left and right door release and closing · master key · reverser · high and low horns · buzzer · wheel slip/slide button · wipers
 - **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Read L · Read R · Desk · Cab · Centre · Spotlight · Headlights
-- **Shortcuts** — doors `Y`/`U`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U`
 
 The nine-car profile uses **×9**. The left and right reading lights have separate controls.
 
@@ -515,7 +515,7 @@ The power control moves the regulator and the train brake operates the vacuum br
 
 **Arrow III** · Morristown · B car / Cab car · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn
+- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Lights 1 · Lights 2 · Lights 3 · Vestibule · Steps · Headlights · Markers · Ditch lights
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -565,7 +565,7 @@ Check the power handle before applying traction. The train brake is a [timed val
 
 **AC4400** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -578,7 +578,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **AC4400** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -591,7 +591,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **GP38-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -604,7 +604,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **GP38-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -617,7 +617,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **SD40-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -630,7 +630,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **SD40-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -643,7 +643,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **F40PH** · Boston – Worcester · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Headlight · Rear light · Front marker · Rear marker
 - **Shortcuts** — doors `Y`/`U` · horn `SPACE` · wipers +/− `V`/`SHIFT+V`
@@ -668,7 +668,7 @@ The horn button uses the single manual contact. Use the independent brake separa
 
 **SD40 TTC** · Training Center · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -685,7 +685,7 @@ Insert the reverser handle first. The Training Center profile uses its own throt
 
 **CTC-3** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab · Steps · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -698,7 +698,7 @@ Key-out is a position on the reverser. Select full service if the brake starts i
 
 **CTC-5** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn · wipers
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Vestibule · Steps · Number · Cab · Gauges · Headlights
 - **Shortcuts** — doors `Y`/`U`
@@ -724,7 +724,7 @@ This cab car belongs to the US Content Pack entry in the catalogue. It uses the 
 
 **Rotem** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -737,7 +737,7 @@ The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the 
 
 **Palm Cloud** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
