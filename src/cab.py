@@ -6,6 +6,7 @@ from i18n import LANGUAGES, get_language
 from simulator import POWER,BRAKE,closest,SNG
 import lamps,handles,pis,protection
 import german_cabs
+import rotem_practice
 import steam_cab
 import doors
 
@@ -710,6 +711,8 @@ def build(page,p,d,status='Offline',level=65):
             out[9]=Key('Remkraan','brake','green' if off==0 else 'yellow' if off==1 else 'gray',
                        ('hold','USCutInButton',1,0) if off==1 else (),
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
+        if page=='opstart' and demo and p['short'] in rotem_practice.TRAINS and 'USCabSetup' in d:
+            for i,key in rotem_practice.keys(d,SERVICE[-1]).items():out[i]=key
         if page=='opstart' and not demo and protection.startup(p['short']):
             pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC','GP38-2','SD40-2') else (
                 'Pomp' if p['short'] in ('Rotem','Palm Cloud') else 'Besturing')

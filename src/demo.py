@@ -5,6 +5,11 @@ input, wall clock, background worker or USB device is used here.
 """
 from math import exp, isfinite
 
+if __package__:
+    from . import rotem_practice
+else:
+    import rotem_practice
+
 
 _LAMPS = ('HeadLightLeft', 'HeadLightCenter', 'HeadLightRight')
 _LIGHTS = {'front': (1, 1, 1), 'sluit': (0, 0, 0),
@@ -33,6 +38,7 @@ class Demo:
     def __init__(self, profile):
         self.profile = dict(profile)
         self.icm = bool(profile.get('icm'))
+        self.rotem = profile.get('short') in rotem_practice.TRAINS
         self.freight = bool(profile.get('freight'))
         self.kind = profile.get('kind', 'emu')
         self.vmax = max(10, float(profile.get('vmax') or 140))
@@ -83,6 +89,8 @@ class Demo:
             d.update(dict.fromkeys(ROLES,0.))
             d.update(SteamWheel=75.,SteamSand=0.)
         d['Bell']=0
+        if self.rotem:
+            rotem_practice.ready(d)
         if self.profile.get('short') in ('DB 766','766 TTC'):
             d['BrakeCutIn']=1
         if self.profile.get('short')=='LU 1972':
@@ -120,6 +128,8 @@ class Demo:
         powered = not self.electric or min(d['Pantograph'], d['MCB']) > .5
         supply = powered and d['TrainVoltageSupply'] > .5
         cab = d['MasterKey'] > .5 and d['MainModeSelector'] < .1 and d.get('BrakeCutIn',1)>.5
+        if self.rotem and rotem_practice.missing(d):
+            cab = False
         if 'TubeKey' in d:
             cab=cab and all(d[n]>.5 for n in ('TubeKey','TubeControl','TubeDirKey','TubeDeadman'))
             if d['TrainBrake']>=.98:d['TubeBrake']=-.7777
@@ -234,6 +244,10 @@ class Demo:
         d = self._s
         if name in _PARKED and abs(d['speed']) > .02:
             return 'Sta stil'
+        if self.rotem:
+            reason = rotem_practice.interlock(d, name, value, self.brakes[-1])
+            if reason:
+                return reason
         if name=='BrakeCutIn':
             if name not in d or value not in (0,1):return 'Controleer'
             if d['Throttle']>0:return 'Eerst nul'
@@ -388,7 +402,10 @@ class Demo:
         if self.profile.get('combined') and op=='step' and args[0]=='Throttle' and args[2]>0:
             if not self._power_keys.setdefault(index, True):
                 return ''
-        if op == 'set':result = self._set(*args[:2])
+        if self.rotem and (action_tuple == rotem_practice.RESTART or
+                           (args and args[0] in rotem_practice.CONTACTS)):
+            result = rotem_practice.press(d, action_tuple, self.brakes[-1])
+        elif op == 'set':result = self._set(*args[:2])
         elif op == 'step':result = self._step(*args)
         elif op == 'hold':result = self._hold(index,*args)
         elif op == 'key':result = self._key(index,args[0].upper())
