@@ -4,7 +4,9 @@
 
 ## Install on Windows
 
-Download the file ending in `Windows-x64-Setup.exe` from the [latest release](https://github.com/smokkelaar/RailDeck/releases/latest). Close RailDeck if it is running. Open the installer, choose a language and follow the prompts. RailDeck installs for your account on Windows 10 and 11 x64. No separate Python installation is needed.
+Download the file ending in `Windows-x64-Setup.exe` from the [latest release](https://github.com/smokkelaar/RailDeck/releases/latest). To update, close RailDeck and install over the existing version. Open the installer, choose a language and follow the prompts.
+
+On Windows 10 and 11 x64, RailDeck installs for your account in `%LOCALAPPDATA%\Programs\RailDeck`. No separate Python installation is needed. The Start menu offers **RailDeck Demo** and **RailDeck Auto**. The desktop shortcut opens Auto.
 
 ### Check your download
 
@@ -13,11 +15,17 @@ The current installer is unsigned. The SHA-256 file lets you compare the downloa
 Download the installer and its matching `.sha256` file from the same release. In File Explorer, open the download folder in PowerShell. Use the actual installer filename for your version.
 
 ```powershell
-$installer = 'RailDeck-0.1.5-Windows-x64-Setup.exe'
-$expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
-$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
-if ($actual -ne $expected) { throw 'Checksum mismatch. Stop and download again.' }
-'Checksum matches'
+& {
+    $ErrorActionPreference = 'Stop'
+    $installer = 'RailDeck-0.1.5-Windows-x64-Setup.exe'
+    $expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
+    $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+    if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {
+        throw 'Checksum mismatch. Stop and download again.'
+    } else {
+        'Checksum matches'
+    }
+}
 ```
 
 ## Try the demo
@@ -44,11 +52,13 @@ If **Virtual XL** stays on screen, close other apps using the deck and reconnect
 
 **TSC-X** — Click **Calibrate**, select the correct controller and assign each lever an axis. Click **Min** at rest and **Max** at full travel. Click **Learn**, then press a physical button. Select **Enable TSC-X** and **Save**. Remove duplicate assignments in other controller software.
 
-Match each lever to its displayed position before taking over, including after a train change. For trains with a combined handle, braking takes priority. Release the brake and return **Power** to zero before applying power again. The third lever requires a separate locomotive brake with position feedback. The virtual TSC-X can be used to practise without a physical controller.
+Match each lever to its displayed position before taking over, including after a train change. For trains with a combined handle, braking takes priority. Release the brake and return **Power** to zero before applying power again. The third lever requires a separate locomotive brake with position feedback.
+
+RailDeck lets you assign three TSC-X levers and 11 button functions. If you use it without an XL, operate the master key and direction selector in the TSW cab. The virtual TSC-X works in Demo and shows **VIEW ONLY** in Auto.
 
 ## Drive in TSW
 
-Open **RailDeck Auto** or select **Auto TSW**. Press **Start TSW** to launch through Steam with `-HTTPAPI`. If you start the game separately, add `-HTTPAPI` in the game's Steam launch options and restart it.
+Open **RailDeck Auto** or select **Auto TSW**. **Start TSW** works with the Steam edition only and launches the game with `-HTTPAPI`. If you start the game separately, add `-HTTPAPI` in the game's Steam launch options and restart it.
 
 At **Pick service**, choose a run and sit in the driver's seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings.
 
@@ -91,7 +101,7 @@ Stop and go to **Menu → SNG extras** to apply or release the parking brake. Th
 2. Open **Menu → Destination** on the deck. Check the display visually. TSW reports whether a digital display is open but cannot identify which one.
 3. Select the unit and confirm the yellow highlight in the cab. Press **Change → A – Z** and choose a first letter.
 4. Under **Stations**, select the corresponding screen position. Count left to right, six per row. For example, check position **2** under **Z** for Zwolle. Verify the destination on the train.
-5. Select the unit again and press **Restore** to return to the timetable. **Source** shows the manual or automatic setting reported for the current cab.
+5. In Auto, press **Back** on **Stations** to return to the unit list. Demo returns automatically. Select the unit again and press **Restore** to return to the timetable. **Source** shows the manual or automatic setting reported for the current cab.
 
 TSW provides no writable station-name field. Each action sends one targeted mouse click to the game. Keep the mouse still. The positions were calibrated with two coupled units. Check the actual layout on other formations, aspect ratios and game versions. Demo uses a practice list and sends no clicks to TSW.
 
@@ -106,20 +116,22 @@ TSW provides no writable station-name field. Each action sends one targeted mous
 - **BR 425** — Move the selector from Out to Neutral with **Start-up → Master key**. Choose forward or reverse under **Drive**. Check the zero indication before coasting. RailDeck checks for intermediate detents on the way to zero and during a full service brake command.
 - **ÖBB 4024** — Stop with full service braking. Insert **Master key** and check **Enable cab**. If the HUD still shows an inactive cab, keep the direction selector at Off, operate **Enable cab** and check the key again. A switch movement can remove the key. Once active, choose **Drive → Forward**. Select **Start-up → Brake handle → Drive** and check the parking brake under **Systems**. Select the platform side under **Drive** and press it again to lock the doors. Check the doors in TSW before moving. [Semmeringbahn guide](https://support.dovetailgames.com/hc/en-us/articles/28572793263250-Semmeringbahn-Gameplay-Guide)
 - **ICE 3M, ICE T and Talent 2** — Where direct direction selection is available, the centre position is off on the ICE and neutral on the Talent 2. Selecting **Idle** on the ICE checks that the power handle moved past Min.
-- **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose neutral and then a direction under **Drive**. Check both train and electric brake positions. The first power step is **Min**. The next step calls for 10% power. To remove the handle, set direction to Off first.
+- **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose neutral and then a direction under **Drive**. Check both train and electric brake positions. The first power step is **Min**. The next step calls for 10% power. To remove the handle, choose **Start-up → Direction** and confirm **Off** first.
 - **PZB and Sifa** — A switch indication confirms the switch position only. Check the corresponding system in the cab. Hold spring-loaded controls as long as needed.
 
 ### BR 294
 
-The right and left desks have separate controls. Start with the locomotive secured and watch the pressure gauges in TSW. This procedure was checked on the right desk in the Dresden – Leipzig light engine service from Weißig.
+The right and left desks have separate controls. This procedure was checked on the right desk in the Dresden – Leipzig light engine service from Weißig.
+
+For **Panel**, **Engine**, **Indirect** and brake selection, stop with the controller at **Brake** (Hold) or **Release** (P−). Apply the handbrake or check for at least 1 bar in the brake cylinder. **Indirect** requires both, plus the reservoir pressure in step 4.
 
 1. Select **Notches**. Check **L** or **R** on **Panel**, then hold it until the corresponding control stand is active. The seat alone cannot tell you whether the desk is unlocked.
 2. Select the direction under **Drive**. Wait for the direction arrow in the cab. The gearbox takes about three seconds to change over.
 3. If the engine has stopped automatically, hold **Engine** at a standstill with the brake applied. On the test service, a short press moved the switch without restarting the engine. A ten-second hold followed by release restarted it. Wait for the engine indication.
-4. With the handbrake applied, at least 1 bar in the brake cylinder and main reservoir pressure above 5 bar, **Indirect → Normal** opens the indirect brake valve. Watch the brake pipe refill.
+4. With the handbrake applied, at least 1 bar in the brake cylinder and main reservoir pressure above 5 bar, press **Indirect** (Normal) to open the indirect brake valve. Watch the brake pipe refill.
 5. Select **Loco brake** or **Train brake**. The green key follows the actual brake selection after the switch springs back to centre.
 
-The power and brake controller is relative. **Hold** keeps the current setting. **Release** releases the brake and reduces power. Check the locomotive and the signal in TSW before moving. For the full in-game procedure, use the [BR 294 introduction](https://tswdb.net/scenario/226/br-294-introduction).
+When ready to move, check the locomotive and the signal in TSW. On **Notches**, if **Brake** (Hold) is selected, press **Release** (P−) first. Select **Power** (Hold), then hold **Power +** to increase power. Let go to hold the setting. **Release** reduces power and releases the brake. See the [BR 294 introduction](https://tswdb.net/scenario/226/br-294-introduction) for the full in-game procedure.
 
 ### Class 150/2, 153 and 802 doors
 
@@ -165,9 +177,9 @@ On the **MBTA CTC-5**, stop with power at idle and move the brake handle from **
 
 On the **HSP46** and **F40PH-3C**, **Systems** has two parking brake buttons. On HSP46 service P509 the Operations display showed red when applied and green when released. RailDeck checks both the valve and the force on the parking brake cylinder. An ellipsis means the two readings do not yet agree.
 
-The HSP46 can show **Inserted** while TSW still locks its reverser. Check **Drive** for **Locked**. In the P509 test, the direction stayed at neutral with the train brake both applied and released. See the [test report](TESTING.md#united-states) for current coverage.
+The HSP46 can show **In** on **Start-up → Master key** while TSW still locks its reverser. Check **Drive** for **Locked**. In the P509 test, the direction stayed at neutral with the train brake both applied and released. See the [test report](TESTING.md#united-states) for current coverage.
 
-On US trains with a direct **Bell** key, check the current state on **Drive**, **Cab** or **Systems**. The same key turns the exterior bell on and off. Some cabs start the bell when you sound the horn. On the F40PH-3C the two horn directions are available under **Cab**. On the HSP46 they are also available under **Drive**.
+On US trains with a direct **Bell** key, check the current state on **Drive**, **Cab** or **Systems**. The same key turns the exterior bell on and off. Some cabs start the bell when you sound the horn. On the F40PH-3C **Horn** and **Sequence** are available under **Cab**. On the HSP46 they are also available under **Drive**.
 
 The bell indication follows the cab’s latched output. On the ALP-46 the button springs back to rest even while the bell is ringing. If the key says **Check**, look at **Bell** on the locomotive display before pressing it again.
 
@@ -185,7 +197,9 @@ The bell indication follows the cab’s latched output. On the ALP-46 the button
 | Symptom | What to check |
 | --- | --- |
 | Offline or no speed | Restart TSW with `-HTTPAPI`, sit in a supported train, select Auto and check the active cab. A gauge can be blank if the train omits that value. |
+| Speed updates but no controls respond | Keep TSW in the foreground. RailDeck checks that the game path contains `Train Sim World 7` and ends in `\TS2Prototype\Binaries\Win64\TrainSimWorld.exe`. |
 | Key has no visible effect | Keep the game in the foreground. Check the default bindings, the cab interlocks and whether the control requires a standstill. |
+| TSC-X missing | Press **Win + R**, run `joy.cpl` and check the axes and buttons in Windows. In **Calibrate**, click **Refresh** and select the device by name. RailDeck checks the first 16 Windows joystick slots and reads up to six axes and buttons 1–32. |
 | Physical lever stays inactive | Check calibration and match the lever to its cab position. Cancel conflicting controller mappings and check for a special brake position. |
 | Hardware stays unavailable after a screen-only demo | Close RailDeck completely and start it again without `--screen`. Opening another shortcut while RailDeck is running reuses the same window. |
 

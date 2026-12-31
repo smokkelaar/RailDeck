@@ -34,6 +34,8 @@ The entries list the main driving controls and selected shortcuts. When a grey k
 
 ### Common shortcuts
 
+RailDeck sends the physical key positions on a US QWERTY keyboard. Changing the display language leaves those positions unchanged. On QWERTZ or AZERTY, check the TSW bindings for the positions marked Y and U on QWERTY, and the two keys to the right of L (semicolon and apostrophe). Direct cab controls work independently of keyboard layout.
+
 | Function | TSW default keys |
 |---|---|
 | Increase / decrease power | `A` / `D` |
@@ -250,7 +252,7 @@ The MRCE version has its own profile. The parking brake controls appear under **
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
 - **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
 
-The driving strip uses step keys. On **Notches**, check the side shown on **Panel**. A seat can be occupied while both control stands are locked. With the locomotive stopped and secured, hold **Panel** to request control. A green indicator confirms the active stand. Select **Loco brake** or **Train brake** and check the cab indicator. Zero releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294).
+The driving strip uses step keys. On **Notches**, check the side shown on **Panel**. A seat can be occupied while both control stands are locked. With the locomotive stopped and secured, hold **Panel** to request control. A green indicator confirms the active stand. Select **Loco brake** or **Train brake** and check the cab indicator. **Release** releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294).
 
 <a name="train-dbb-br-363"></a>
 
@@ -330,7 +332,7 @@ Stop with full service braking. Insert **Master key**. Check **Enable cab** agai
 - **Direct lights** — Lights on · Lights off · Reading · Desk · Cab L · Cab R · Gauges + · Gauges −
 - **Shortcuts** — doors `Y`/`U` · Befehl `DELETE`
 
-At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. Select **Neutral**, then **Forward**. Check **Electric brake** separately. The first power step is **Min**. Select **Off** before removing the handle. **Befehl** uses the game binding.
+At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. Select **Neutral**, then **Forward**. Check **Systems → Dyn. brake** separately. The first power step is **Min**. Use **Start-up → Direction** to select **Off** before removing the handle. The **Override** key uses the game binding for Befehl.
 
 ## Great Britain
 

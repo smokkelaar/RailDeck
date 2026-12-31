@@ -1,6 +1,7 @@
 """Verify the public guide and numerical coverage without private test logs."""
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from urllib.parse import unquote
 
@@ -21,6 +22,23 @@ def anchors(text):
 
 
 class Guides(TestCase):
+    def test_installed_guides_link_to_local_help_and_the_exact_release(self):
+        from installer.build import VERSION, copy_guides
+        prefix = 'https://github.com/smokkelaar/RailDeck/'
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            copy_guides(root)
+            self.assertIn(f'{prefix}tree/v{VERSION}/src)', (root/'README.md').read_text('utf8'))
+            dev = (root/'docs'/'DEVELOPMENT.md').read_text('utf8')
+            self.assertIn(f'{prefix}blob/v{VERSION}/src/app.py)', dev)
+            for guide in root.rglob('*.md'):
+                for url in re.findall(r'\]\(([^)]+)\)',guide.read_text('utf8')):
+                    if '://' in url:
+                        continue
+                    name = unquote(url.partition('#')[0])
+                    target = (guide.parent/name).resolve() if name else guide
+                    self.assertTrue(target.is_relative_to(root) and target.exists(), (guide,url))
+
     def test_links_and_images(self):
         for path in [ROOT/'README.md',*(ROOT/'docs').rglob('*.md'),ROOT/'installer'/'README.md']:
             for url in re.findall(r'\]\(([^)]+)\)',path.read_text('utf8')):

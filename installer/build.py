@@ -4,6 +4,7 @@ import hashlib
 from importlib.metadata import distribution
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +32,23 @@ def check_payload(payload):
             raise RuntimeError('Unexpected data in payload: '+path.name)
 
 
+def copy_guides(destination):
+    """Keep local help usable offline. Point source links at this release."""
+    def source_link(match):
+        relative = match['path'].rstrip('/')
+        kind = 'tree' if match['path'].endswith('/') else 'blob'
+        return f'](https://github.com/smokkelaar/RailDeck/{kind}/v{VERSION}/{relative}'
+
+    links = re.compile(r'\]\((?:\.\./)?(?P<path>(?:src|tests|tools|installer)/[^)#\s]*)')
+    (destination/'docs'/'assets').mkdir(parents=True,exist_ok=True)
+    guides = ('TRAINS.md','TESTING.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md')
+    for path in (Path('README.md'), *(Path('docs')/name for name in guides)):
+        text = (ROOT/path).read_text(encoding='utf-8')
+        (destination/path).write_text(links.sub(source_link, text), encoding='utf-8', newline='\n')
+    for picture in ('deck-en.png','doors-en.png','preview.png','fleet.png'):
+        shutil.copyfile(ROOT/'docs'/'assets'/picture,destination/'docs'/'assets'/picture)
+
+
 def prepare_payload(work):
     cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--onedir','--windowed','--noupx',
          '--name','RailDeck','--icon',str(SOURCE/'RailDeck.ico'),'--log-level','WARN',
@@ -52,13 +70,7 @@ def prepare_payload(work):
     shutil.copyfile(Path(sys.base_prefix)/'LICENSE.txt',notices/'Python.txt')
     for license_path in (Path(sys.base_prefix)/'tcl').glob('*/license.terms'):
         shutil.copyfile(license_path,notices/(license_path.parent.name+'.txt'))
-    shutil.copyfile(ROOT/'README.md',payload/'_internal'/'README.md')
-    guides=payload/'_internal'/'docs'
-    (guides/'assets').mkdir(parents=True,exist_ok=True)
-    for guide in ('TRAINS.md','TESTING.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md'):
-        shutil.copyfile(ROOT/'docs'/guide,guides/guide)
-    for picture in ('deck-en.png','doors-en.png','preview.png','fleet.png'):
-        shutil.copyfile(ROOT/'docs'/'assets'/picture,guides/'assets'/picture)
+    copy_guides(payload/'_internal')
     check_payload(payload)
     subprocess.run([str(payload/'RailDeck.exe'),'--self-test'],check=True,cwd=work,timeout=100)
     return payload

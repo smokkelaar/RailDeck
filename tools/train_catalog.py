@@ -426,7 +426,7 @@ NOTES = {
         "A seat can be occupied while both control stands are locked. With the locomotive stopped and "
         "secured, hold **Panel** to request control. A green indicator confirms the active stand. "
         "Select **Loco brake** or **Train brake** and check the cab indicator. "
-        "Zero releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294)."
+        "**Release** releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294)."
     ),
     "ICE T": (
         "The centre direction position is **Off**. Check the traction handle when selecting **Idle**, "
@@ -445,8 +445,9 @@ NOTES = {
     ),
     "ÖBB 1116": (
         "At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. "
-        "Select **Neutral**, then **Forward**. Check **Electric brake** separately. The first power step "
-        "is **Min**. Select **Off** before removing the handle. **Befehl** uses the game binding."
+        "Select **Neutral**, then **Forward**. Check **Systems → Dyn. brake** separately. The first power step "
+        "is **Min**. Use **Start-up → Direction** to select **Off** before removing the handle. "
+        "The **Override** key uses the game binding for Befehl."
     ),
     "ÖBB 4024": (
         "Stop with full service braking. Insert **Master key**. Check **Enable cab** against the HUD. "
@@ -636,6 +637,10 @@ def render():
         "The catalogue describes intended mappings. Live behaviour can vary by route, vehicle version and cab.",
         "",
         "### Common shortcuts", "",
+        "RailDeck sends the physical key positions on a US QWERTY keyboard. Changing the display "
+        "language leaves those positions unchanged. On QWERTZ or AZERTY, check the TSW bindings "
+        "for the positions marked Y and U on QWERTY, and the two keys to the right of L "
+        "(semicolon and apostrophe). Direct cab controls work independently of keyboard layout.", "",
         "| Function | TSW default keys |",
         "|---|---|",
         "| Increase / decrease power | " + code("A") + " / " + code("D") + " |",
