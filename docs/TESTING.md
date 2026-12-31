@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **28 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **29 profiles**.
 
-**827 of 971 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**835 of 971 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -89,8 +89,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 14 / 18 | Pending | — |
-| [Class 66 TTC](TRAINS.md#train-class-66-ttc) | 8 / 14 | Pending | — |
+| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 17 / 18 | Recorded | 2.7 |
+| [Class 66 TTC](TRAINS.md#train-class-66-ttc) | 13 / 14 | Pending | — |
 | [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 21 / 23 | Recorded | 2.4 |
 | [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
 | [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 19 / 23 | Partial | 3.4 |
@@ -104,8 +104,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 <details>
 <summary>Still to check · Great Britain</summary>
 
-- **Class 323 TTC** — DRA, DSD switch, master key, sander
-- **Class 66 TTC** — apply parking brake, master key, power handle, release parking brake, reverser, train brake rocker
+- **Class 323 TTC** — DSD switch
+- **Class 66 TTC** — power handle
 - **GWR Class 150/2** — right door release, sander
 - **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
 - **GWR Class 802 (9 cars)** — close left doors, close right doors, left door release, right door release

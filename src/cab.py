@@ -34,6 +34,13 @@ def sng_parking(d):
     """Return the confirmed state, a transition, or unknown feedback."""
     if d.get('demo') and 'hand' in d:
         return 'Vast' if d['hand']>.01 else 'Los'
+    if d.get('class')=='RVM_SEH_EWS_Class66_C':
+        # This vehicle reports the actual parking brake movement on Handbrake.
+        amount=d.get('hand')
+        if type(amount) not in (int,float) or not 0<=amount<=1:return ''
+        if amount==0:return 'Los'
+        if amount==1:return 'Vast'
+        return '…'
     valve,force=d.get('parkValve'),d.get('parkForce')
     if (type(valve) not in (int,float) or valve not in (1,2)
             or type(force) not in (int,float) or not isfinite(force) or force<0):

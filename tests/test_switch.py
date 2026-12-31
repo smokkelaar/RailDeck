@@ -275,6 +275,19 @@ class SwitchTests(unittest.TestCase):
         hsp_fields=sim.pressure_fields('RVM_BOW_MBTA_HSP46_C',hsp)
         self.assertIn('/MR%20%28AirPipe%29.',sim.api_path(hsp_fields['MR'][0]))
         self.assertIn('/BrakeCylinder_1.',hsp_fields['BrakeCylinder1'][0])
+        unit={**listing,'Nodes':[{'Name':n} for n in ('MR (AirPipe)','BrakeCylinder_Direct_P',
+                                                      'ParkingBrakeCylinder','BrakeCylinder_1_1')]}
+        for end in ('A','B'):
+            railcar=sim.pressure_fields('RVM_TTC_Class323_DMS_'+end+'_C',unit)
+            self.assertIn('/BrakeCylinder_1_1.',railcar['BrakeCylinder1'][0])
+            self.assertEqual(railcar['BP'],unknown['BP'])
+            self.assertIn('/MR%20%28AirPipe%29.',sim.api_path(railcar['MR'][0]))
+        locomotive={**listing,'Nodes':[{'Name':n} for n in ('MainRes','AirPipe (MR)','AirPipe (BP)',
+                                                            'BrakeCylinder','BrakeCylinder_1')]}
+        freight=sim.pressure_fields('RVM_SEH_EWS_Class66_C',locomotive)
+        self.assertIn('/MainRes.',freight['MR'][0])
+        self.assertIn('/BrakeCylinder.',freight['BrakeCylinder1'][0])
+        self.assertIn('/AirPipe (BP).',freight['BP'][0])
         alp={**listing,'Nodes':[{'Name':n} for n in ('BP_F (AirHose)','Reservoir (EQ)',
                                                       'BP (AirPipe)','MR (AirPipe)','BrakeCylinder')]}
         alp_fields=sim.pressure_fields('RVM_MRT_NJT_ALP-46_C',alp)

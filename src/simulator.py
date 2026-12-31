@@ -42,7 +42,7 @@ def pressure_fields(actor,listing=None):
         for role,choices in (
                 ('BP',('BrakePipe','AirPipe (BP)','BP (AirPipe)')),
                 ('MR',('MainRes','MainReservoir','AirPipe (MR)','MR (AirPipe)')),
-                ('BrakeCylinder1',('BrakeCylinder','BrakeCylinder_1','BrakeCylinder_11'))):
+                ('BrakeCylinder1',('BrakeCylinder','BrakeCylinder_1','BrakeCylinder_11','BrakeCylinder_1_1'))):
             if nodes[role] not in found:
                 nodes[role]=next((n for n in choices if n in found),nodes[role])
     return {role:(ACTOR+'/Simulation/'+node+'.Pressure_BAR_G','Pressure_BAR_G')
@@ -503,7 +503,7 @@ class Sim:
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             elif p['short']=='ALP-45DP':
                 self.fields['BrakeOut']=(ACTOR+'.Property.CurrentBrakeMode','Value')
-            if 'ParkApply' in self.special:
+            if 'ParkApply' in self.special and p['short']!='66 TTC':
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.
                 self.fields.pop('hand',None)
@@ -519,7 +519,9 @@ class Sim:
                     self.fields[k]=(path.replace('/ATB_ServiceV1.','/ATB_Service.'),field)
             self.paths={path:(k,field) for k,(path,field) in self.fields.items()}
             self.fields={k:t for k,t in self.fields.items() if self.paths[t[0]][0]==k}
-            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle','at_desk','LocoBrake','ValveDemand'))
+            quick_brakes=('hand','BrakeRocker','BP','BrakeCylinder1') if p['short']=='66 TTC' else ()
+            self.fast=tuple(k for k in self.fields if k in FAST or k in
+                            ('cab','cab2','CombinedHandle','at_desk','LocoBrake','ValveDemand',*quick_brakes))
             # Check the driving desk before optional lights when changing trains.
             self.pending_checks.sort(key=lambda name:name not in STARTUP_FIELDS)
             self.slow=tuple(sorted((k for k in self.fields if k not in self.fast),
@@ -538,7 +540,7 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','SequenceHorn','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
-                                 *doors.BUTTONS,'Sander','USCutInButton','Bell',
+                                 *doors.BUTTONS,'Sander','USCutInButton','Bell','BrakeRocker',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

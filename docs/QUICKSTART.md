@@ -171,6 +171,12 @@ At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Re
 
 Choose **Forward** and check the cab before releasing the brakes. A full EP brake application can stop at the first notch. RailDeck checks the reported position and repeats the request only if the handle moves toward the selected notch. Check that the cab reaches **4** for maximum EP braking.
 
+### Class 66 and Class 323 at the Training Center
+
+- **Class 66** — Hold **Brake +** to apply pressure or **Brake –** to release it. Lift your finger to return the switch to **Hold** before pressing the other key. **Hold** is the position of the switch. Check the brake pipe and cylinder pressures on **Gauges** and in the cab. A short tap can move the switch without noticeably changing the braking force.
+- **Class 66 parking brake** — The menu shows the parking brake position reported by the locomotive. An ellipsis indicates an intermediate position. Open **Systems** to see both parking brake buttons. In a stationary test the parking brake applied and released, but short movements of the train brake switch did not release cylinder pressure. A driving test is still pending.
+- **Class 323** — Check the master key and the direction selector. Off and Neutral are separate positions. The combined handle has four power steps and three service brake steps. The cylinder reading on **Gauges** comes from the first brake cylinder.
+
 ### Stanier 8F at the Training Center
 
 Use the regulator and vacuum brake on **Drive**. For the other controls, check which tasks the fireman is handling in TSW before changing a setting.

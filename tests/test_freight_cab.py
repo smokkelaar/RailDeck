@@ -1,12 +1,13 @@
 """Front/rear brake valve assignments for the Training Center Class 66."""
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from unittest import TestCase
 
-from cab import build, ranges
+from cab import build, ranges, sng_parking
 from controller import Control
 from handles import direction_controls, for_cab
 from profiles import CATALOG
 from protection import for_cab as protection
+from simulator import Sim
 
 
 class FreightCab(TestCase):
@@ -40,6 +41,50 @@ class FreightCab(TestCase):
         self.assertNotIn('BrakeRocker',special)
         self.assertNotIn('ParkApply',special)
         self.assertEqual(build('rijden',self.p,d)[27].action[0],'key')
+
+    def test_actual_handbrake_feedback_and_transition(self):
+        from tests.test_live_pages import confirmed
+        for side in ('F','B'):
+            with patch('simulator.key_path',return_value=Mock()):
+                sim=Sim()
+            d,_=confirmed(sim,self.p,self.actor,side)
+            self.assertTrue({'hand','BrakeRocker','BP','BrakeCylinder1'}<=set(sim.fast))
+            self.assertIn('Handbrake.ApplicationValue',sim.fields['hand'][0])
+            self.assertNotIn('parkValve',sim.fields)
+            self.assertNotIn('parkForce',sim.fields)
+            for value,status in ((1,'Vast'),(.478,'…'),(0,'Los'),(.174,'…'),(.696,'…'),(1,'Vast'),
+                                 (True,''),(None,''),(-1,''),(1.2,''),(float('nan'),'')):
+                d.update(hand=value)
+                self.assertEqual(sng_parking(d),status)
+                self.assertEqual(build('menu',self.p,d)[21].detail,status or 'Controleer')
+                self.assertEqual([k.active for k in build('techniek',self.p,d)[12:14]],
+                                 [status=='Vast',status=='Los'])
+
+    @patch('controller.active_game',return_value=True)
+    def test_auto_brake_uses_the_cab_interaction_while_held(self,focus):
+        for side in ('F','B'):
+            bindings,d=self.ready(side)
+            node=bindings['BrakeRocker'][0]
+            for writable in (True,False):
+                sim=Mock(profile=self.p,snapshot=d,nodes={'BrakeRocker':node},
+                         pending_checks=['BrakeRocker'],springs=set(),confirmed=set(),lamps={})
+                sim.valid.return_value=True
+                with patch('simulator.endpoint_writable',side_effect=[True,writable]):
+                    Sim.check_next(sim)
+                self.assertEqual('BrakeRocker' in sim.springs,writable)
+                ctrl=Control(sim,Mock())
+                try:
+                    keys=build('rijden',self.p,d)
+                    for index,goal in ((27,-1),(28,1)):
+                        ctrl.perform(index,keys[index].action,42)
+                        ctrl.release(index)
+                        calls=[call('BrakeRocker',goal),call('BrakeRocker',0)]
+                        if writable:
+                            calls=[call('BrakeRocker',1,'Interacting'),*calls,call('BrakeRocker',0,'Interacting')]
+                        self.assertEqual(sim.set.call_args_list,calls)
+                        sim.set.reset_mock()
+                finally:
+                    ctrl.close()
 
     @patch('controller.active_game',return_value=True)
     def test_spring_centre_and_no_old_cab_release(self, focus):

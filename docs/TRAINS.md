@@ -485,7 +485,7 @@ On **Start-up**, select **Control key**, **Control** and **Reverser key** in ord
 - **Direct lights** — Desk · Cab · Gauges · Tail lights · Dimmer
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
-Once the active end is known, hold the brake keys to apply or release. Let go to hold the current pressure. Watch the cab gauges. The physical brake axis uses relative steps. Check the parking brake in the cab if the deck cannot confirm its state.
+Once the active end is known, hold the brake keys to apply or release. Let go to hold the current pressure. Watch the cab gauges. The physical brake axis uses relative steps. The parking brake indicator follows its application in the simulator. An ellipsis means it is moving.
 
 <a name="gb-steam-locomotives"></a>
 

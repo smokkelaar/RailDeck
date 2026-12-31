@@ -500,7 +500,7 @@ NOTES = {
     "66 TTC": (
         "Once the active end is known, hold the brake keys to apply or release. Let go to hold "
         "the current pressure. Watch the cab gauges. The physical brake axis uses relative steps. "
-        "Check the parking brake in the cab if the deck cannot confirm its state."
+        "The parking brake indicator follows its application in the simulator. An ellipsis means it is moving."
     ),
     "8F TTC": (
         "Stop with the regulator closed and both brakes fully applied. On Drive, select Neutral before changing "
