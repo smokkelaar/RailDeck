@@ -37,7 +37,8 @@ class TrailerBrakeKey(unittest.TestCase):
     @patch('controller.active_game', return_value=True)
     def test_recheck_at_time_of_command(self, focus):
         p = TRAILERS[0]
-        d = dict(_profile=p, _id=42, speed=0, _special={'BrakeCutIn':(0,1)})
+        d = dict(_profile=p, _id=42, speed=0, _special={'BrakeCutIn':(0,1)},
+                 _handles={'Throttle': (0,.1,1.), 'TrainBrake': (.1,.8)})
         sim = Mock(snapshot=d, profile=p)
         sim.valid.return_value = True
         notice = Mock()

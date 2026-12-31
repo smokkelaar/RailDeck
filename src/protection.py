@@ -112,6 +112,9 @@ def for_cab(actor, cab):
             pzb(end, override=None)
             controls['Wipers'] = ('Wiper' + end, (0, .33, .66, 1))
     elif train == 'ÖBB 4024':
+        controls['ParkApply'] = ('ParkingBrakeApply', _BUTTON)
+        controls['ParkRelease'] = ('ParkingBrakeRelease', _BUTTON)
+        controls['DoorSide'] = ('DoorsSideSelectionSwitch', (0,.25,.5,.75,1))
         switches('PZBFuseControl', 'SifaFuseControl')
         controls['PZBAck'] = ('PZBAcknowledge', _ROCKER)
         controls['PZBRelease'] = ('PZBRelease', _ROCKER)
@@ -143,6 +146,8 @@ def for_cab(actor, cab):
         controls['Wipers'] = ('WiperControl', (0, .25, .5, .75, 1))
     elif train == '66 TTC' and end:
         controls['AWSAck'] = (cab + '_AWS_Acknowledgement (Push Button)', _BUTTON)
+        controls['ParkApply'] = ('ParkingBrakeApply'+end, _BUTTON)
+        controls['ParkRelease'] = ('ParkingBrakeRelease'+end, _BUTTON)
     elif train == 'LU 1972':
         controls['Wipers'] = ('WindowWiperControl', (0, 1))
     elif train in ('CTC-3', 'CTC-5', 'F40PH', 'Arrow III', 'AC4400', 'GP38-2',

@@ -1,0 +1,279 @@
+"""Metadata-based German cab calibrations. No simulator or input devices."""
+from unittest import TestCase
+from unittest.mock import Mock, call, patch
+
+import cab
+import discover
+import german_cabs as gc
+import handles
+from controller import Control
+from profiles import identify
+from simulator import SimError
+
+
+DLG, DRA = 'RVM_DLG_DB_BR143_C', 'RVM_DRA_DB_BR143_C'
+MKN, DIESEL = 'RVM_MKN_DB_BR111_C', 'RVM_DLG_DB_BR294_C'
+SHUNTERS = ('RVM_DLG_DBB_BR363_C', 'RVM_DRA_DBB_BR363_C')
+
+
+def fixture(actor, side='F', **values):
+    profile = identify(actor)
+    normal = handles.for_cab(actor, side)
+    special = handles.direction_controls(profile['short'], side, actor)
+    both = {**normal, **special}
+    d = {'_id': (42, actor, 'vehicle', side), '_profile': profile, 'class': actor,
+         '_handles': {k: steps for k, (_, steps) in normal.items()},
+         '_special': {k: steps for k, (_, steps) in special.items()},
+         '_nodes': {k: node for k, (node, _) in both.items()}, 'speed': 0.,
+         **{k: steps[0] for k, (_, steps) in both.items()}, **values}
+    sim = Mock(snapshot=d, identity=d['_id'], confirmed=set(both), nodes=d['_nodes'],
+               profile=profile, springs=set(), lamps={}, slow_sample=0., last=0.)
+    sim.valid.return_value = True
+    desk = next((role for role in ('PBC294', 'Valve363') if role in both), '')
+    sim.cab_node = sim.nodes.get(desk, '')
+    sim.read.side_effect = lambda field: d[desk if field == 'at_desk' else field]
+    return sim, d
+
+
+class GermanCabs(TestCase):
+    def test_selectors_are_model_specific(self):
+        for actor, node, on, reverse, brake in (
+                (DLG, 'SpeedSelector_', .075, (-1, 0, 1), .75),
+                (DRA, 'CruiseControl_', .1, (0, .5, 1), .8)):
+            for side in 'FB':
+                _, d = fixture(actor, side, Throttle=on)
+                self.assertEqual(d['_nodes']['Throttle'], node + side)
+                self.assertEqual(d['_handles']['TrainBrake'][-1], brake)
+                self.assertEqual(d['_special']['Reverser'], reverse)
+                self.assertEqual(d['_nodes']['BrakeCutIn'], 'BrakeKey_' + side)
+                steps = d['_handles']['Throttle']
+                self.assertEqual(steps[:2], (0., on))
+                self.assertEqual(steps[-1], 1.)
+                self.assertEqual([round((x-on)*120/(1-on)) for x in steps[2:]], list(range(10,121,10)))
+                row = cab.build('standen', d['_profile'], d)[8:16]
+                self.assertEqual([k.detail for k in row], ['Uit', 'Aan', '10 km/h', '20 km/h',
+                                                          '40 km/h', '60 km/h', '90 km/h', '120 km/h'])
+                self.assertEqual(cab.drive(d['_profile'], d)[1].action, ('step','Throttle',steps,1,False))
+                self.assertTrue(row[1].active)
+        self.assertEqual(gc.for_cab(DLG+'_123','B'), gc.for_cab(DLG, 'B'))
+        self.assertFalse(gc.for_cab(DRA, ''))
+        self.assertFalse(gc.direction_controls('BR 111', 'F', DRA))
+
+    def test_run_up_requires_key_and_direction(self):
+        sim, d = fixture(MKN, 'B', TapChanger=.3, Reverser=.66)
+        self.assertEqual(gc.power_reference(d), ('TapChanger', (0., .2, .3, .4)))
+        self.assertEqual(d['_nodes']['TapChanger'], 'Throttle_B')
+        self.assertEqual(d['_special']['Reverser'], (0., .66, 1., .33))
+        self.assertFalse(cab.axis_action(d['_profile'], d, 'power', .4))
+        row = cab.build('standen', d['_profile'], d)[8:12]
+        self.assertEqual([k.action for k in row], [('set','TapChanger',0.), ('hold','TapChanger',.2,.3),
+                                                  ('set','TapChanger',.3), ('hold','TapChanger',.4,.3)])
+        up = row[3].action
+        self.assertEqual(gc.check_action(sim, up), 'Sleutel')
+        d['MasterKey'] = 1
+        self.assertEqual(gc.check_action(sim, up), 'Richting')
+        for direction in (0., 1.):
+            d['Reverser'] = direction
+            self.assertFalse(gc.check_action(sim, up))
+        self.assertTrue(gc.check_action(sim, ('hold', 'TapChanger', .4, .4)))
+        sim.read.side_effect = lambda name: .4
+        self.assertTrue(gc.check_action(sim, up))
+        self.assertFalse(gc.check_action(sim, row[0].action))
+        sim.read.side_effect = SimError('offline')
+        self.assertTrue(gc.check_action(sim, up))
+
+    def test_invalid_selector(self):
+        _, d = fixture(DLG)
+        self.assertFalse(gc.invalid_selector(d))
+        for value in (float('nan'), float('inf'), -1., 1.5, 'zero', None, False):
+            bad = dict(d, Throttle=value)
+            self.assertTrue(gc.invalid_selector(bad))
+            self.assertFalse(gc.power_keys(bad))
+        self.assertTrue(gc.invalid_selector(dict(d, _nodes={'Throttle':'SpeedSelector_B'})))
+        self.assertFalse(gc.invalid_selector(dict(d, _handles={})))
+        self.assertFalse(gc.invalid_selector(dict(d, _id=None, demo=True)))
+
+    def test_unsupported_states_use_normal_keys(self):
+        for value in (float('nan'), .51, 1., .34, None):
+            _, d = fixture(MKN, TapChanger=value)
+            self.assertFalse(gc.notch_keys(d))
+            self.assertEqual(cab.drive(d['_profile'], d)[1].action, ('key','A'))
+        for field, value in (('demo', True), ('_id', None), ('_nodes', {}), ('class', DRA)):
+            _, d = fixture(MKN)
+            d[field] = value
+            self.assertFalse(gc.notch_keys(d))
+
+    def test_shunter_side_requires_two_unique_controls(self):
+        for actor in (*SHUNTERS, DIESEL):
+            stem, other = (('PBC', 'BrakeSelection') if actor == DIESEL
+                           else ('DriversBrakeValve', 'Reverser'))
+            for side, opposite in (('L', 'R'), ('R', 'L')):
+                anchor = stem + '_' + side
+                names = [anchor, other + '_' + side]
+                self.assertEqual(gc.shunter_desk(actor, names), (side, anchor))
+                request = Mock(return_value={'Nodes':[{'NodeName':n} for n in names]})
+                self.assertEqual(discover.shunter_desk(request, actor), (side, anchor))
+                request.assert_called_once_with('list/DriverInput', verb='GET', timeout=.45)
+                for bad in ([anchor], names+[other+'_'+opposite]):
+                    self.assertEqual(gc.shunter_desk(actor, bad), ('', ''))
+                self.assertFalse(gc.for_cab(actor, side))
+                self.assertFalse(gc.direction_controls(identify(actor)['short'], 'F', actor))
+
+    def test_relative_shunter_controller_requires_explicit_release(self):
+        sim, d = fixture(DIESEL, 'L', PBC294=-.5)
+        row = cab.build('standen', d['_profile'], d)
+        self.assertEqual(row[8].action[0], 'key')
+        self.assertEqual(row[11].action, ('hold', 'PBC294', -1., -.5))
+        self.assertEqual(gc.check_action(sim, row[14].action), 'Rem los')
+        self.assertEqual(gc.check_action(sim, row[15].action), 'Hold')
+        self.assertFalse(gc.check_action(sim, row[13].action))
+        d['PBC294'] = 0.
+        self.assertFalse(gc.check_action(sim, row[14].action))
+        d['PBC294'] = .5
+        self.assertFalse(gc.check_action(sim, row[15].action))
+        sim.cab_node = 'PBC_R'
+        self.assertEqual(gc.check_action(sim, row[15].action), 'Geen cabine')
+        sim.cab_node = 'PBC_L'
+        sim.valid.side_effect = [True, False]
+        self.assertTrue(gc.check_action(sim, row[15].action))
+        sim.identity = None
+        sim.valid.side_effect = None
+        self.assertTrue(gc.check_action(sim, row[15].action))
+
+    def test_363_has_no_fake_power_or_emergency_notch(self):
+        for actor in SHUNTERS:
+            sim, d = fixture(actor, 'R', Valve363=.41)
+            self.assertIsNone(gc.power_keys(d))
+            row = gc.notch_keys(d)
+            self.assertEqual([k.action[2] for k in row.values()], [.25, .57, .73])
+            self.assertFalse(gc.check_action(sim, row[20].action))
+            self.assertTrue(gc.check_action(sim, ('set', 'Valve363', 1.)))
+            d['Valve363'] = 1.
+            self.assertFalse(gc.notch_keys(d))
+            self.assertTrue(gc.check_action(sim, row[20].action))
+
+    def test_driver_input_seat_change_before_the_next_dashboard_frame(self):
+        from simulator import Sim
+        from tests.test_switch import FakeTSW
+        api = FakeTSW()
+        api.load(DIESEL, 'offline', 'R')
+        api.positions = {'PBC_R':.5, 'PBC_L':.5, 'BrakeSelection_R':.5, 'BrakeSelection_L':.5}
+        with patch('simulator.key_path', return_value=Mock(read_text=lambda **kw:'')):
+            sim = Sim()
+        sim._request = api
+        try:
+            for _ in range(40):
+                sim._poll()
+                if sim.valid() and not sim.pending_checks and sim.slow_sample:
+                    sim._poll()
+                    break
+            action = gc.notch_keys(sim.snapshot)[15].action
+            self.assertFalse(gc.check_action(sim, action))
+            api.cab = 'L'
+            self.assertTrue(gc.check_action(sim, action))
+            self.assertFalse(api.patches)
+        finally:
+            sim.close()
+
+    def test_off_and_emergency_supersede_run_up(self):
+        active = {1: ('TapChanger', .3, 'seat'), 2: ('PBC294', -.5, 'seat')}
+        gc.cancel_hold(active, ('emergency',))
+        self.assertEqual(active[1][1], 0.)
+        self.assertEqual(active[2][1], -.5)
+        gc.cancel_hold(active, ('set','TapChanger',0.))
+        self.assertEqual(set(active), {2})
+
+
+class CabCommands(TestCase):
+    def setUp(self):
+        # No worker or Windows calls. Invoke the normal dispatch path synchronously.
+        self.ctrl = Control.__new__(Control)
+        self.ctrl.active, self.ctrl.targets = {}, {}
+        self.ctrl.stopping, self.ctrl.cancel_before = False, 0
+        self.ctrl.notice = Mock()
+        focus = patch('controller.active_game', return_value=True)
+        tap = patch('controller.tap', return_value=True)
+        self.focus, self.tap = focus.start(), tap.start()
+        self.addCleanup(focus.stop)
+        self.addCleanup(tap.stop)
+
+    def load(self, actor, side='F', **values):
+        self.ctrl.sim, self.d = fixture(actor, side, **values)
+        return self.ctrl.sim
+
+    def press(self, page, index):
+        key = cab.build(page, self.d['_profile'], self.d)[index]
+        self.assertIn(key.action[0], ('set','step','hold','emergency'))
+        self.ctrl.perform(index, key.action, self.d['_id'])
+
+    def test_press_and_release_both_directions(self):
+        for actor, side, channel, start, index, down, rest in (
+                (MKN, 'F', 'TapChanger', .3, 25, .4, .3),
+                (MKN, 'B', 'TapChanger', .3, 24, .2, .3),
+                (DIESEL, 'L', 'PBC294', .5, 15, 1., .5),
+                (DIESEL, 'R', 'PBC294', -.5, 11, -1., -.5)):
+            sim = self.load(actor, side, MasterKey=1, Reverser=1, **{channel:start})
+            self.press('standen', index)
+            self.ctrl.release(index)
+            self.ctrl.release(index)
+            self.assertEqual(sim.set.call_args_list, [call(channel, down), call(channel, rest)])
+        self.tap.assert_not_called()
+        self.ctrl.notice.assert_not_called()
+
+    def test_late_release_never_overrides_off_or_writes_to_another_cab(self):
+        for op in ('off','emergency','other'):
+            sim = self.load(MKN, MasterKey=1, Reverser=1, TapChanger=.3)
+            self.press('rijden', 25)
+            self.press('standen', 9)
+            if op == 'other':
+                sim.snapshot = dict(self.d, _id=None)
+            else:
+                self.press('rijden', 26 if op == 'off' else 31)
+            self.ctrl.release(25)
+            self.ctrl.release(9)
+            expected = [.4] if op == 'other' else [.4, 0.]
+            self.assertEqual(sim.set.call_args_list, [call('TapChanger', n) for n in expected])
+        self.tap.assert_called_once_with('BACKSPACE')
+
+    def test_stale_and_unconfirmed_commands(self):
+        sim = self.load(MKN, MasterKey=1, Reverser=1, TapChanger=.3)
+        self.focus.return_value = False
+        self.press('rijden', 25)
+        self.focus.return_value = True
+        sim.read.side_effect = lambda name: float('nan')
+        self.press('rijden', 25)
+        self.press('rijden', 26)
+        sim.read.side_effect = self.d.__getitem__
+        sim.confirmed.discard('TapChanger')
+        self.press('rijden', 25)
+        self.ctrl.notice.assert_called_with(25, 'Geen cabine')
+        sim.set.assert_not_called()
+        self.assertFalse(self.ctrl.active)
+
+    def test_brake_key_requires_actual_full_service_and_zero(self):
+        for actor, full, channel in ((DLG, .75, 'Throttle'), (DRA, .8, 'Throttle'), (MKN, .8, 'TapChanger')):
+            sim = self.load(actor, TrainBrake=.3)
+            self.press('opstart', 16)
+            self.ctrl.notice.assert_called_with(16, 'Max. rem')
+            self.d.update(TrainBrake=full, **{channel:.3})
+            self.press('opstart', 16)
+            self.ctrl.notice.assert_called_with(16, 'Eerst nul')
+            self.d[channel] = 0.
+            self.press('opstart', 16)
+            sim.set.assert_called_once_with('BrakeCutIn', 1)
+
+    def test_bad_speed_feedback_disables_both_axis_and_previous_button(self):
+        sim = self.load(DRA)
+        p = self.d['_profile']
+        previous = cab.build('standen', p, self.d)[10].action
+        step = cab.build('rijden', p, self.d)[25].action
+        self.assertEqual(previous, ('set','Throttle',.175))
+        for value in (float('nan'), 1.4, None, 'invalid'):
+            self.d['Throttle'] = value
+            self.assertFalse(cab.axis_action(p, self.d, 'power', .5))
+            self.assertFalse(cab.build('rijden', p, self.d)[25].action)
+            self.ctrl.perform(10, previous, self.d['_id'])
+            self.ctrl.notice.assert_called_with(10, 'Geen stand')
+            self.ctrl.perform(25, step, self.d['_id'])
+            self.ctrl.notice.assert_called_with(25, 'Geen stand')
+        sim.set.assert_not_called()

@@ -163,6 +163,10 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertTrue(all(0 < len(label) <= 11 for label in labels))
                                 self.assertIn(labels[0], ('Uit', 'Parkeer'))
                                 self.assertGreaterEqual(len(values), 2)
+                            elif role=='DoorSide':
+                                self.assertEqual(profile['short'],'ÖBB 4024')
+                                self.assertEqual(node,'DoorsSideSelectionSwitch')
+                                self.assertEqual(values,(0,.25,.5,.75,1))
                             elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch'):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:

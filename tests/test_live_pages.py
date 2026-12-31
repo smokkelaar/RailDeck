@@ -140,6 +140,15 @@ class LivePages(unittest.TestCase):
                                     node, values = mapped[a[1]]
                                     self.assertEqual(d['_nodes'][a[1]], node)
                                     if a[0] == 'hold':
+                                        if a[1]=='BrakeRocker':
+                                            self.assertIn(a[2:], ((-1,0),(1,0)))
+                                            self.assertEqual(values,(-1,0,1))
+                                            continue
+                                        if a[1] in ('TapChanger','PBC294'):
+                                            pairs = ((.2,.3), (.4,.3)) if a[1]=='TapChanger' else ((-1,-.5),(1,.5))
+                                            self.assertIn(a[2:], pairs)
+                                            self.assertTrue(set(a[2:]) <= set(values), a)
+                                            continue
                                         expected = values if len(values)>1 else (*values, lamps.rest(node))
                                         self.assertEqual(a[2:], expected)
                                     else:
@@ -180,6 +189,8 @@ class LivePages(unittest.TestCase):
             command = pages[page][slot].action
             if role in ('doors_l', 'doors_r'):
                 command = () if p['freight'] else ('key', 'Y' if role == 'doors_l' else 'U')
+                if 'DoorSide' in d.get('_special',{}):
+                    command=('set','DoorSide',.25 if role=='doors_l' else .75)
             elif role == 'emergency':
                 command = ('emergency',)
             elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):

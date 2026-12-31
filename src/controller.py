@@ -6,14 +6,22 @@ from math import isfinite
 import threading
 import time
 import handles
+import german_cabs
 from simulator import SimError, closest, LAMPS, LIGHTS
 from windows_io import active_game,tap,display_press
 
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
-              'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController',
-              'ParkApply','ParkRelease','BrakeTest','Cleaning','Dispatch','ArrowPlug',*handles.TUBE_SWITCHES}
+              'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
+              'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug',*handles.TUBE_SWITCHES}
 class Control:
+    def talent_active(self):
+        # A switch movement can change the active cab independently of
+        # the apparent key position. Prefer TSW's direction indicator.
+        if 'CabActive' in self.sim.snapshot:
+            return self.sim.read('CabActive') is True
+        return self.sim.read('CabEnable')==1
+
     def __init__(self,sim,notice):
         self.sim=sim
         self.notice=notice
@@ -39,12 +47,14 @@ class Control:
     def release(self,index):
         if index not in self.active:return
         name,rest,vehicle=self.active.pop(index)
-        if self.sim.snapshot.get('_id')!=vehicle:return
         for attempt in range(2):
+            if self.sim.snapshot.get('_id')!=vehicle:return
             try:
                 try:self.sim.set(name,rest)
                 finally:
-                    if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:self.sim.set(name,0,'Interacting')
+                    if (self.sim.snapshot.get('_id')==vehicle and
+                            ((name in SPRING and self.sim.profile['icm']) or name in self.sim.springs)):
+                        self.sim.set(name,0,'Interacting')
                 return
             except SimError:
                 if attempt:
@@ -92,7 +102,7 @@ class Control:
             finally:self.pending.task_done()
 
     def position(self,i,name,value,vehicle,direction=False,stationary=False):
-        """Retry a control once only when TSW reports a known intermediate detent."""
+        """Retry only at known intermediate detents, once per detent."""
         sim=self.sim
         start=time.perf_counter_ns()
         if name=='ArrowHandle':
@@ -110,6 +120,20 @@ class Control:
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or self.cancel_before>start or not active_game()):return
         if name=='Throttle':
+            if (sim.profile['short']=='ÖBB 1116' and value>0
+                    and 'Reverser' in sim.snapshot.get('_special',{})):
+                current=sim.read('Throttle')
+                if value>current+.001:
+                    direction_reading=sim.read('Reverser')
+                    if not any(abs(direction_reading-level)<.012 for level in (0.,1.)):
+                        self.targets.pop(name,None)
+                        self.notice(i,'Richting')
+                        return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+            if german_cabs.invalid_selector(sim.snapshot):
+                self.notice(i,'Geen stand')
+                return
             gate=handles.guarded_power(sim.snapshot.get('class'))
             if gate:
                 if not handles.in_power_range(gate,sim.read('Throttle')):
@@ -121,6 +145,10 @@ class Control:
         initial=sim.snapshot.get(name)
         train=sim.profile['short']
         intermediate=None
+        if (train=='ÖBB 4024' and name=='BrakeValve'
+                and (initial,value) in ((.5,0),(0,.5))):
+            # The 4024 can stop at Release between Hold and Drive.
+            intermediate=.25
         if name=='TrainBrake' and train in handles.VALVE_STOPS:
             # The CTC-5 can stop at Suppression when leaving Handle Off.
             sup,off=handles.VALVE_STOPS[train]
@@ -136,9 +164,14 @@ class Control:
             time.sleep(.09)
             actual=sim.read(name)
             if abs(actual-intermediate)<.015:
+                if name=='BrakeValve' and (sim.read('BrakeHandle')!=1
+                        or not self.talent_active() or sim.read('MasterKey')!=1
+                        or not .09<=sim.read('CombinedHandle')<=.115):
+                    self.notice(i,'Controleer')
+                    return
                 if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                         or self.cancel_before>start or not active_game()
-                        or abs(sim.read('speed'))>.08
+                        or not abs(sim.read('speed'))<=.08
                         or (name=='Reverser' and abs(sim.read('Throttle'))>.01)
                         or sim.snapshot.get('_id')!=vehicle or self.cancel_before>start):return
                 sim.set(name,value)
@@ -148,7 +181,45 @@ class Control:
                 self.notice(i,'Controleer')
                 self.targets.pop(name,None)
                 return
-        power_off=train in ('ICE 3M','ICE T','DB 766','766 TTC') and name=='Throttle' and value==0
+        power_off=(train in ('ICE 3M','ICE T','DB 766','766 TTC','BR 146.2','146 TTC','BR 185.2','BR 185.5','ÖBB 1116')
+                   and name=='Throttle' and value==0)
+        talent_brake=(train in ('BR 425','ÖBB 4024') and name=='CombinedHandle'
+                      and .1<=value<=.405 and type(initial) in (float,int) and initial>=.49)
+        talent_release=(train in ('BR 425','ÖBB 4024') and name=='CombinedHandle'
+                        and value==.5 and type(initial) in (float,int) and .09<=initial<=.381)
+        talent_idle=(train in ('BR 425','ÖBB 4024') and name=='CombinedHandle'
+                     and value==.5 and type(initial) in (float,int) and initial>.60)
+        if talent_brake or talent_release or talent_idle:
+            # The 4024 can stop at Min power before Coast. From traction
+            # the 425 can then stop at Coast and Min Brake. Never select 0.
+            try:
+                time.sleep(.075)
+                actual=sim.read(name)
+                gates=[]
+                if initial>.60:gates.append((.589,.591))
+                if talent_brake and initial>.58:gates.append((.496,.504))
+                if value<=.38 or talent_release:gates.append((.4009,.4101))
+                for lower,upper in gates:
+                    if not lower<=actual<=upper:continue
+                    if stationary:
+                        speed=sim.read('speed')
+                        if not isfinite(speed) or abs(speed)>.08:
+                            self.notice(i,'Sta stil')
+                            return
+                    if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                            or self.cancel_before>start or not active_game()):return
+                    sim.set(name,value)
+                    time.sleep(.075)
+                    actual=sim.read(name)
+                confirmed=isfinite(actual) and abs(value-actual)<=.016
+            except (SimError,KeyError,TypeError):
+                confirmed=False
+            if not confirmed:
+                self.notice(i,'Controleer')
+                self.targets.pop(name,None)
+                return
+            self.targets[name]=(vehicle,value,time.monotonic())
+            return
         if (power_off or (train=='SNG 3' and name=='CombinedHandle' and value<=0) or
                 (train=='XC 220' and (name in ('Reverser','MasterKey') or
                  (name=='CombinedHandle' and value<=handles.VOYAGER_MIN_BRAKE)))):
@@ -156,7 +227,7 @@ class Control:
             try:
                 actual=sim.read(name)
                 if power_off:
-                    # The ICE and 766 handles can stop at Min on the way to Off.
+                    # These German handles can stop at Min on the way to Off.
                     gated=(initial is not None and initial>.105 and abs(actual-.1)<.005)
                 elif train=='XC 220':
                     gated=(name=='CombinedHandle' and value<handles.VOYAGER_MIN_BRAKE
@@ -282,6 +353,38 @@ class Control:
         sim=self.sim
         d=sim.snapshot
         name=args[0] if args else ''
+        if name=='Throttle' and german_cabs.invalid_selector(d):
+            self.notice(i,'Geen stand')
+            return
+        if name=='BrakeRocker':
+            if (sim.profile['short']!='66 TTC' or d.get('_special',{}).get(name)!=(-1,0,1)
+                    or action not in (('set',name,0),('hold',name,-1,0),('hold',name,1,0))):return
+            if op=='set':
+                for held,(role,_,_) in list(self.active.items()):
+                    if role==name:self.release(held)
+                if sim.snapshot.get('_id')!=vehicle:return
+        if name=='DynamicBrake' and not sim.profile['icm']:
+            steps=d.get('_special',{}).get(name,())
+            valid_step=op=='step' and args[1]==steps and args[2] in (-1,1) and not args[3]
+            if not steps or not (valid_step or (op=='set' and args[1]==steps[0])):return
+            start=time.perf_counter_ns()
+            try:
+                # The 766 has a separate emergency notch outside this range.
+                # A stale command must never move a lever out of that notch.
+                current=sim.read(name)
+                if type(current) not in (int,float) or not any(abs(current-v)<.015 for v in steps):
+                    self.notice(i,'Geen stand')
+                    return
+            except (SimError,KeyError,TypeError):
+                self.notice(i,'Controleer')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
+            if valid_step:
+                index=max(0,min(len(steps)-1,closest(current,steps)+args[2]))
+                self.position(i,name,steps[index],vehicle)
+            else:self.position(i,name,steps[0],vehicle)
+            return
         if name in STATIONARY or name in ('Y','U','W','S','CTRL+W','CTRL+SHIFT+W',
             'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb','tube_brake','valve','arrow','voyager_min','voyager_max'):
             if d.get('speed') is None or abs(d['speed'])>.12:
@@ -290,12 +393,109 @@ class Control:
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return
+        if name in ('TapChanger','PBC294','Valve363'):
+            start=time.perf_counter_ns()
+            error=german_cabs.check_action(sim,action)
+            if error:
+                self.notice(i,error)
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
+        if name=='DoorSide':
+            if (sim.profile['short']!='ÖBB 4024' or op!='set' or args[1] not in (0,.25,.75,1)
+                    or d.get('_special',{}).get(name)!=(0,.25,.5,.75,1)):return
+            start=time.perf_counter_ns()
+            try:
+                # Never turn an old close request into a new unlock.
+                current=sim.read('DoorSide')
+                if (current!=d.get('DoorSide') or current not in (0,.25,.5,.75,1)
+                        or (args[1] in (.25,.75) and current not in (0,1))
+                        or (args[1]==0 and current not in (.25,.5))
+                        or (args[1]==1 and current not in (.5,.75))):
+                    self.notice(i,'Controleer')
+                    return
+                if not abs(sim.read('speed'))<.04:
+                    self.notice(i,'Sta stil')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,args[1])
+                time.sleep(.095)
+                if sim.read(name)!=args[1]:self.notice(i,'Controleer')
+            except (SimError,KeyError,TypeError):
+                self.notice(i,'Controleer')
+            return
+        if name in ('BrakeHandle','BrakeValve'):
+            # The 4024 needs a second, removable handle before Drive.
+            required={'Reverser','MasterKey','CabEnable','BrakeHandle','BrakeValve'}
+            steps=(0,1) if name=='BrakeHandle' else (0,.5)
+            special=d.get('_special',{})
+            if (sim.profile['short']!='ÖBB 4024' or op!='set' or not required.issubset(special)
+                    or special[name]!=steps or args[1] not in steps):return
+            start=time.perf_counter_ns()
+            try:
+                if sim.read('MasterKey')!=1 or not self.talent_active():
+                    self.notice(i,'Stuurstand')
+                    return
+                if not .09<=sim.read('CombinedHandle')<=.115:
+                    self.notice(i,'Max. rem')
+                    return
+                handle=sim.read('BrakeHandle')
+                valve=sim.read('BrakeValve')
+                if name=='BrakeHandle':
+                    if handle!=1-args[1] or valve!=.5:
+                        self.notice(i,'Hold')
+                        return
+                    if args[1]==0 and sim.read('Reverser')!=.5:
+                        self.notice(i,'Richting')
+                        return
+                elif handle!=1 or valve not in (0,.25,.5):
+                    self.notice(i,'Remhendel')
+                    return
+                if not abs(sim.read('speed'))<.08:
+                    self.notice(i,'Sta stil')
+                    return
+            except (SimError,KeyError,TypeError):
+                self.notice(i,'Controleer')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
+            self.position(i,name,args[1],vehicle,stationary=True)
+            return
+        if name=='CabEnable' or (sim.profile['short']=='ÖBB 4024' and name in ('Reverser','MasterKey')):
+            required={'Reverser','MasterKey','CabEnable'}
+            if (sim.profile['short']!='ÖBB 4024' or not required.issubset(d.get('_special',{}))
+                    or (name=='CabEnable' and (op!='set' or args[1] not in (.5,1)))):return
+            start=time.perf_counter_ns()
+            try:
+                if not abs(sim.read('speed'))<.08:
+                    self.notice(i,'Sta stil')
+                    return
+                if not .09<=sim.read('CombinedHandle')<=.51:
+                    self.notice(i,'Eerst nul')
+                    return
+                if name!='Reverser' and not abs(sim.read('Reverser')-.5)<.015:
+                    self.notice(i,'Richting')
+                    return
+                if name!='MasterKey' and sim.read('MasterKey')!=1:
+                    self.notice(i,'Sleutel')
+                    return
+                enabled=sim.read('CabEnable')
+                if (enabled not in (.5,1) or (name=='MasterKey' and enabled!=.5)
+                        or (name=='Reverser' and args[1]!=.5 and not self.talent_active())):
+                    self.notice(i,'Stuurstand')
+                    return
+            except (SimError,KeyError,TypeError):
+                self.notice(i,'Controleer')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         if name in ('Reverser','MasterKey') and d.get('_profile',{}).get('short') not in ('SNG 3','ICMm 3'):
             levels=d.get('_special',{}).get('Reverser',())
-            power=d.get('_handles',{}).get('Throttle')
+            power_name,power=german_cabs.power_reference(d)
             combined=d.get('_handles',{}).get('CombinedHandle')
             if ((not power and not combined)
-                    or (power and abs(d.get('Throttle',99)-power[0])>.01)
+                    or (power and not abs(d.get(power_name,99)-power[0])<=.01)
                     or (combined and d.get('CombinedHandle',99)>handles.neutral(d.get('class'))+.01)):
                 self.notice(i,'Eerst nul')
                 return
@@ -307,14 +507,19 @@ class Control:
                 self.notice(i,'Richting')
                 return
         if name=='BrakeCutIn':
-            if (sim.profile['short'] not in ('DB 766','766 TTC') or op!='set'
+            if (sim.profile['short'] not in ('DB 766','766 TTC','BR 143','BR 111') or op!='set'
                     or d.get('_special',{}).get(name)!=(0,1) or args[1] not in (0,1)):return
             start=time.perf_counter_ns()
+            power_name,power=german_cabs.power_reference(d)
+            brake=d.get('_handles',{}).get('TrainBrake')
+            if not power or not brake:
+                self.notice(i,'Controleer')
+                return
             try:
-                if not abs(sim.read('Throttle'))<.01:
+                if not abs(sim.read(power_name)-power[0])<.01:
                     self.notice(i,'Eerst nul')
                     return
-                if not abs(sim.read('TrainBrake')-.8)<.015:
+                if not abs(sim.read('TrainBrake')-brake[-1])<.015:
                     self.notice(i,'Max. rem')
                     return
                 if not abs(sim.read('speed'))<.08:
@@ -379,7 +584,9 @@ class Control:
                     and sim.profile['short']=='ICMm 3' and isinstance(d.get(name),(int,float))
                     and abs(d[name]-.8)<.001):
                 self.icm_release(i,vehicle)
-            else:self.position(i,name,args[1],vehicle)
+            else:
+                self.position(i,name,args[1],vehicle)
+                german_cabs.cancel_hold(self.active,action)
         elif op=='step':
             name,values,delta,wrap=args
             current=d.get(name)
@@ -434,12 +641,22 @@ class Control:
             nodes=getattr(sim,'nodes',{})
             if any(nodes.get(n,n)==nodes.get(name,name) for n,_,_ in self.active.values()):return
             self.active[i]=(name,rest,vehicle)
-            if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:sim.set(name,1,'Interacting')
+            if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:
+                sim.set(name,1,'Interacting')
+                if sim.snapshot.get('_id')!=vehicle:
+                    self.active.pop(i,None)
+                    return
+                if self.stopping or not sim.valid() or not active_game():
+                    self.release(i)
+                    return
             sim.set(name,down)
         elif op=='emergency':
             self.targets.clear()
+            german_cabs.cancel_hold(self.active,action)
             if not sim.profile['icm']:
                 tap('BACKSPACE')
+                for index,(held,_,_) in list(self.active.items()):
+                    if held in ('TapChanger','PBC294'):self.release(index)
                 return
             try:
                 for index,(held,_,_) in list(self.active.items()):

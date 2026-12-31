@@ -337,7 +337,9 @@ class App:
                     if name=='auto':self.connect()
                     self.win.deiconify()
                     self.win.lift()
-        desk.tick(now)
+        # Pick up a new cab before handling events, then drain queued key-up
+        # events before deciding whether a held key needs another step.
+        desk.tick(now,repeat=False)
         while not self.events.empty():
             version,held=self.events.get()
             for i in self.pressed-held:
@@ -346,6 +348,7 @@ class App:
                 for i in sorted(held-self.pressed):self.touch(i)
             self.pressed=held
             self.lastdraw=0
+        desk.repeat_keys(now)
         if desk.quit:
             self.finish()
             return

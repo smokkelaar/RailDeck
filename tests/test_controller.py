@@ -350,7 +350,7 @@ class CabCommands(unittest.TestCase):
 
     @patch('controller.time.sleep')
     def test_idle_retries_only_the_minimum_detent(self, delay):
-        for train in ('ICE 3M','ICE T','DB 766','766 TTC'):
+        for train in ('ICE 3M','ICE T','DB 766','766 TTC','BR 146.2','146 TTC','BR 185.2','BR 185.5'):
             self.sim.profile={'short':train,'icm':False}
             for initial,readings,writes,ok in ((.19,[.10000001,0],2,True),
                     (.19,[0],1,True),(.19,[.32],1,False),(.1,[.1],1,False),

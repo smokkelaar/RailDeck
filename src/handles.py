@@ -5,6 +5,7 @@ Missing roles use keyboard controls. No emergency or cut-out step is offered.
 """
 
 import re
+import german_cabs
 
 def _actor_name(actor):
     name=str(actor or '').rstrip("'").rsplit('.',1)[-1].rsplit('/',1)[-1]
@@ -74,6 +75,19 @@ _bind("ZGN_NS_ICMm3_sBk ZGN_NS_ICMm3_mBfk",
       power=("Throttle", _steps(11)),
       brake=("TrainBrake", (.3, .4, .467, .534, .601, .668, .735, .8)))
 _traction = (0., .1, .19, .28, .37, .46, .55, .64, .73, .82, .91, 1.)
+_min_axis = (0., .05, *_steps(10)[1:])
+# Input .10 is the Min detent, independent of Off. On the ICE T the
+# interpolated output then goes through (.15, 10%) and (1, 100%).
+_ice_axis = (0., .05, *(.1+(v-.15)*.9/.85 for v in _traction[2:]))
+
+def traction_scale(train,steps):
+    """Physical pickup positions for cabs with a separate Min detent."""
+    if steps!=_traction:return ()
+    if train=='ICE T':return _ice_axis
+    if train in ('ICE 3M','BR 146.2','146 TTC','DB 766','766 TTC','BR 185.2','BR 185.5','ÖBB 1116'):
+        return _min_axis
+    return ()
+
 _db_brake = (.1, .2, .275, .35, .425, .5, .575, .65, .725, .8)
 _bind("""DLG_DB_766pbzfa DRA_DB_766pbzfa MKN_DB_766pbzfa
          EU_DB_766pbzfa TTC_Doppelstock_766pbzfa""",
@@ -176,7 +190,7 @@ def for_cab(actor: str, cab: str) -> dict:
                 'TrainBrake':(cab+'_TrainBrake_IrregularLever',(0.,.25,.5,.75))}
     return {role: (node.format(cab=cab), steps)
             for role, (node, steps) in _profiles.get(_actor_name(actor), {}).items()
-            if "{cab}" not in node or cab in ("F", "B")}
+            if "{cab}" not in node or cab in ("F", "B")} | german_cabs.for_cab(actor,cab)
 
 
 def neutral(actor: str) -> float:
@@ -197,6 +211,14 @@ def direction_controls(train, cab, actor=''):
 
     if train=='LU 1972':return dict(TUBE_SWITCHES)
     if train in ('ICE 3M','ICE T'):return pair('Reverser',None,(0,.5,1))
+    if train=='BR 425':
+        return pair('Reverser',None,(0,.66,1,.33))
+    if train=='ÖBB 4024':
+        # 0 on the master switch uncouples. Offer only Off and Active.
+        return {**pair('Reverser','CabActivationKey',(0,.5,1)),
+                'CabEnable':('CabActivationSwitch',(.5,1)),
+                'BrakeHandle':('TrainBrakeHandle',(0,1)),
+                'BrakeValve':('TrainBrake',(0,.5))}
     if train=='BR 442':
         # TSW actually spells this component "Level" on the DRA and KAH units.
         node='Reverser' if _actor_name(actor).startswith('RVM_DLG_') else 'Reverser (Irregular Level)'
@@ -205,11 +227,13 @@ def direction_controls(train, cab, actor=''):
         return {'ArrowPlug':('ControlPlug',(0,1)),
                 'ArrowHandle':('Throttle',tuple(n/5 for n in range(-5,6)))}
     if train in ('ÖBB 1116','BR 146.2','BR 185.2','BR 185.5','146 TTC') and cab in ('F','B'):
-        return pair('Reverser_'+cab,'ReverserHandle_'+cab,(0,.66,1,.33))
+        controls=pair('Reverser_'+cab,'ReverserHandle_'+cab,(0,.66,1,.33))
+        controls['DynamicBrake']=('DynamicBrake_'+cab,_db_brake)
+        return controls
     if train in ('DB 766','766 TTC'):
         # TSW calls the separate brake key MasterKey on this driving trailer.
         return {**pair('Reverser','ReverserHandle',(0,.666,1,.3333)),
-                'BrakeCutIn':('MasterKey',(0,1))}
+                'BrakeCutIn':('MasterKey',(0,1)), 'DynamicBrake':('DynamicBrake',_db_brake)}
     if train in ('153 PRM','153 Lite') and cab in ('L','S'):
         return pair(cab+'_Reverser_IrregularLever',cab+'_MasterSwitch_IrregularLever',(.25,.5,.75,0))
     if train in ('GWR 150/2','TfW 150/2'):
@@ -220,6 +244,11 @@ def direction_controls(train, cab, actor=''):
         return pair('Reverser(IrregularLever)','MasterKey(SimpleLever)',(0,.3333,.6666,1))
     if train=='323 TTC':
         return pair('Reverser','MasterKey',(0,.333,.667,1))
+    if train=='66 TTC' and cab in ('F','B'):
+        # A spring-centred brake valve changes pressure over time. Do not
+        # present the end stops as absolute brake percentages on the TSC-X.
+        return {**pair('Reverser_'+cab,'ReverserHandle_'+cab,(-1,0,1)),
+                'BrakeRocker':(cab+'_AutoBrake (Irregular Lever)',(-1,0,1))}
     if train in ('CTC-3','CTC-5'):
         # The key-out position is on the selector itself.
         return pair('Reverser',None,(0,.333,.667,1) if train=='CTC-3' else (0,.33,.66,1))
@@ -235,4 +264,4 @@ def direction_controls(train, cab, actor=''):
         return pair('Reverser_'+cab,'ReverserHandle_'+cab,(.333,.666,1,0))
     if train in ('ALP-45DP','NJT ML'):
         return pair('Reverser','ReverserHandle',(.33,.66,1,0))
-    return {}
+    return german_cabs.direction_controls(train,cab,actor)

@@ -253,6 +253,19 @@ class Interaction(unittest.TestCase):
                     self.assertEqual(len({k.action for k in keys}),len(keys))
                     for k in keys:
                         self.assertEqual(k.action[:2],('set',name))
-                        self.assertEqual(k.detail,f'{steps.index(k.action[2])/(len(steps)-1):.0%}')
+                        pos=steps.index(k.action[2])
+                        if p['short'] in ('TfW 150/2','GWR 150/2','153 PRM','153 Lite','323 TTC'):
+                            expected=(f'P{pos}' if pos else 'Uit') if role=='power' else (f'B{pos}' if pos else 'Los')
+                        elif p['short'] in ('802 ×5','802 ×9','XC 220') and role=='power':
+                            expected=f'P{pos}' if pos else 'Uit'
+                        elif p['short'] in ('802 ×5','802 ×9') and role=='brake':
+                            expected=('Los','Min','42%','54%','65%','77%','88%','100%')[pos]
+                        elif name=='Throttle' and handles.traction_scale(p['short'],steps):
+                            value=k.action[2]
+                            output=(.1+(value-.15)*.9/.85 if p['short']=='ICE T' else (value-.1)/.9)
+                            expected=('Uit','Min')[pos] if pos<2 else f'{output:.0%}'
+                        else:
+                            expected=f'{pos/(len(steps)-1):.0%}'
+                        self.assertEqual(k.detail,expected)
 
 if __name__=='__main__':unittest.main()

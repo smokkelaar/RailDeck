@@ -12,7 +12,7 @@ import threading
 import time
 from urllib.parse import quote,unquote
 from profiles import identify, UNKNOWN
-from discover import discover, CAB_PATHS, cab_from_values, get_active_cab, driver_cab, endpoint_writable, canonical_nodes
+from discover import discover, CAB_PATHS, cab_from_values, get_active_cab, driver_cab, shunter_desk, endpoint_writable, canonical_nodes
 import handles
 import lamps
 import protection
@@ -171,6 +171,7 @@ class Sim:
         self.springs=set()
         self.cab_node=''
         self.next_cab_check=0
+        self.next_detail_job=0
         self.slow_sample=0
         self.detail_at=0
 
@@ -327,6 +328,8 @@ class Sim:
             if p['short'] in ('153 PRM','153 Lite'):
                 side,self.cab_node=driver_cab(self.request,self.stop.is_set,include_node=True)
                 if side not in ('L','S'):side,self.cab_node='',''
+            elif p['short'] in ('BR 294','BR 363'):
+                side,self.cab_node=shunter_desk(self.request,actor,self.stop.is_set)
             else:
                 side,self.cab_node=get_active_cab(self.request,self.stop.is_set,include_node=True)
             self.next_cab_check=time.monotonic()+3
@@ -358,6 +361,9 @@ class Sim:
             # Prefer the exact calibrated lever over a discovery alias.
             self.fields.update({k:(ACTOR+'/'+node+'.InputValue','InputValue')
                                 for k,node in self.nodes.items()})
+            if p['short']=='ÖBB 4024':
+                self.fields['BrakeCylinder1']=(ACTOR+'/Simulation/BrakeCylinder_11.Pressure_BAR_G','Pressure_BAR_G')
+                self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.
@@ -418,7 +424,8 @@ class Sim:
         # A Class 153 has a large and a small driving desk, not a reliable
         # front/back mapping. Use only its live DriverInput controls.
         tfw=self.profile['short'] in ('153 PRM','153 Lite')
-        if tfw:cab=''
+        shunter=self.profile['short'] in ('BR 294','BR 363')
+        if tfw or shunter:cab=''
         # A desk can be occupied with its key out. DriverInput only exposes
         # that desk, while CurrentDrivableActor may expose both ends.
         seat_lost=False
@@ -431,6 +438,8 @@ class Sim:
             if tfw:
                 found=driver_cab(self.request,self.stop.is_set)
                 if found in ('L','S'):cab=found
+            elif shunter:
+                cab,_=shunter_desk(self.request,actor,self.stop.is_set)
             elif any(k.endswith(('_F','_B')) for k in self.nodes.values()) or not self.lamps:
                 cab=get_active_cab(self.request,self.stop.is_set)
         if (data.get('class')!=actor or data.get('vehicle')!=vehicle
@@ -452,9 +461,25 @@ class Sim:
         self.failures=0
         missing=[n for n in self.slow if n not in self.registered]
         try:
-            if self.pending_checks:self.check_next()
-            if missing:self.register(missing[:4],self.details)
-            if len(missing)<=4 and (self.dirty.is_set() or self.last>=self.detail_at):
+            # Keep priority for speed and cab identity. If a slow request
+            # used the available time, resume with the next job on the next
+            # frame. One repeatedly slow endpoint cannot starve the others.
+            for _ in range(3):
+                if self.stop.is_set() or time.monotonic()-self.last>=.35:break
+                job=self.next_detail_job
+                self.next_detail_job=(job+1)%3
+                if job==0:
+                    if self.pending_checks:self.check_next()
+                    if self.pending_checks and time.monotonic()-self.last<.08:
+                        self.check_next()
+                    continue
+                if job==1:
+                    if missing:self.register(missing[:2],self.details)
+                    if len(missing)>2 and time.monotonic()-self.last<.18:
+                        self.register(missing[2:4],self.details)
+                    continue
+                if any(n not in self.registered for n in missing):continue
+                if not self.dirty.is_set() and self.last<self.detail_at:continue
                 self.dirty.clear()
                 started=time.monotonic()
                 extra=self.refresh(True)
@@ -517,7 +542,7 @@ class Sim:
                     delay=self._poll()
                 except (KeyError,SimError,OSError,ValueError,TypeError,AttributeError,IndexError) as exc:
                     delay=self.recover(exc)
-                if self.valid() and not self.failures and delay<=.26:
+                if self.valid() and not self.failures and delay<=.28:
                     # Preserve a minimum gap even on a held key. Idle polling
                     # and failure backoff cannot be bypassed by rapid taps.
                     self.stop.wait(min(delay,.045))

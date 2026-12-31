@@ -55,7 +55,7 @@ def prepare_payload(work):
     shutil.copyfile(ROOT/'README.md',payload/'_internal'/'README.md')
     guides=payload/'_internal'/'docs'
     (guides/'assets').mkdir(parents=True,exist_ok=True)
-    for guide in ('TRAINS.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md'):
+    for guide in ('TRAINS.md','TESTING.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md'):
         shutil.copyfile(ROOT/'docs'/guide,guides/guide)
     for picture in ('deck-en.png','preview.png','fleet.png'):
         shutil.copyfile(ROOT/'docs'/'assets'/picture,guides/'assets'/picture)

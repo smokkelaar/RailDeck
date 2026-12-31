@@ -33,7 +33,7 @@ English · Nederlands · Deutsch · Français · Español · 简体中文 · 日
 | [Great Britain](docs/TRAINS.md#great-britain) | 11 | Class 220 Voyager, Class 153, GWR 802, 1972 Tube Stock, Stanier 8F |
 | [United States](docs/TRAINS.md#united-states) | 17 | MBTA HSP46, NJT Arrow III, CSX AC4400CW, Tri-Rail Rotem |
 
-[Find trains by route](docs/TRAINS.md#route-index) · [Compare controls](docs/TRAINS.md#control-guide) · [Cab procedures](docs/QUICKSTART.md#cab-procedures)
+[Find trains by route](docs/TRAINS.md#route-index) · [Compare controls](docs/TRAINS.md#control-guide) · [Cab procedures](docs/QUICKSTART.md#cab-procedures) · [Live test results](docs/TESTING.md)
 
 Demo uses simplified physics and a fictional route. Live driving requires TSW 7 and the matching content. RailDeck includes no game files or DLC.
 
@@ -60,7 +60,7 @@ If I don't own the DLC, you can optionally **gift it to me on Steam** so I can a
 | Folder | Contents |
 | --- | --- |
 | [src](src/) | Windows app, train profiles, controls, API connection and translations |
-| [docs](docs/) | Setup, cab procedures, train catalogue and signing guide |
+| [docs](docs/) | Setup, cab procedures, train catalogue, live tests and signing guide |
 | [tests](tests/) | Offline checks with simulated cabs and controllers |
 | [tools](tools/) | Train guide and deck preview generators |
 | [installer](installer/) | Windows packaging and signing tools |

@@ -1,6 +1,6 @@
 # RailDeck train guide
 
-[RailDeck](../README.md) · [Quick start](QUICKSTART.md) · [Control guide](#control-guide) · [Route index](#route-index)
+[RailDeck](../README.md) · [Quick start](QUICKSTART.md) · [Control guide](#control-guide) · [Route index](#route-index) · [Live tests](TESTING.md)
 
 **46 train profiles** · **77 cab classes** · **5 countries**
 
@@ -124,12 +124,12 @@ The centre direction position is **Off**. Check the traction handle when selecti
 
 **BR 425** · Mannheim – Kaiserslautern · Base cab / Rear cab · PZB
 
-- **Direct driving controls** — combined power and brake · wipers
+- **Direct driving controls** — combined power and brake · reverser with key-out · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Lights on · Lights off · Cab on · Cab off · Reading · Brightness · Gauges · Headlights
-- **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · horn `SPACE`
+- **Shortcuts** — doors `Y`/`U` · horn `SPACE`
 
-Look for the wiper park position on **Cab**. The lighting page has separate switches for cab and passenger lights.
+The selector has a separate Out position. Use **Start-up → Master key** to choose neutral from Out, then choose a direction under **Drive**. Look for the wiper park position on **Cab**.
 
 <a name="train-db-br-442-talent-2"></a>
 
@@ -154,7 +154,7 @@ The centre position is **Neutral**. RailDeck selects the matching reverser for t
 
 **146 TTC** · Training Center · PZB
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers · parking brake
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Lights on · Lights off · Cab · Desk · Dimmer · Gauges · Headlights · High beam
 - **Shortcuts** — doors `Y`/`U`
@@ -167,12 +167,12 @@ Use **Systems** for the parking brake when both contacts are available. For Dres
 
 **BR 111** · Mannheim – Kaiserslautern · PZB
 
-- **Direct driving controls** — train brake · horn · wipers
+- **Direct driving controls** — tap changer with run-up and hold · train brake · master key · brake key · reverser · horn · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Saloon · Cab · Desk · Dimmer · Gauges · Left light · Top light · Right light
-- **Shortcuts** — power +/− `A`/`D` · direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U`
+- **Shortcuts** — doors `Y`/`U`
 
-Use the step keys for the run-up and hold controller. The wiper selector has a park position.
+Hold the power keys to run up or down. Release for Hold and select Idle for Off. The wiper selector has a park position.
 
 <a name="train-db-br-143"></a>
 
@@ -182,19 +182,19 @@ Use the step keys for the run-up and hold controller. The wiper selector has a p
 
 **Dresden – Leipzig**
 
-- **Direct driving controls** — train brake · high and low horns
+- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Lights on · Lights off · Desk · Gauges · Panel · Left light · Top light · Right light
-- **Shortcuts** — power +/− `A`/`D` · direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
 **Dresden – Riesa**
 
-- **Direct driving controls** — train brake · high and low horns · buzzer
+- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns · buzzer
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Lights on · Lights off · Desk · Gauges · Cab · Left light · Top light · Right light
-- **Shortcuts** — power +/− `A`/`D` · direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
-The speed selector uses step keys. The two routes have different brake steps. Only the Dresden – Riesa mapping includes the signal buzzer.
+The speed selector has Off, On and target speeds up to 120 km/h. The two routes have different brake steps. Only the Dresden – Riesa mapping includes the signal buzzer.
 
 <a name="train-db-br-146-2"></a>
 
@@ -202,7 +202,7 @@ The speed selector uses step keys. The two routes have different brake steps. On
 
 **BR 146.2** · Dresden – Leipzig, Dresden – Riesa · 2 cab classes · PZB
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers · parking brake
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Lights on · Lights off · Cab · Desk · Dimmer · Gauges · Headlights · High beam
 - **Shortcuts** — doors `Y`/`U`
@@ -215,7 +215,7 @@ With the service brake applied at a standstill, look under **Systems** for the p
 
 **BR 185.2** · Dresden – Leipzig, Mannheim – Kaiserslautern · 2 cab classes · PZB
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers · parking brake
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Cab · Desk · Dimmer · Gauges · Headlights · Intensity
 
@@ -227,7 +227,7 @@ Wait for the active end to be identified. With the service brake applied at a st
 
 **BR 185.5** · Dresden – Riesa · PZB
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers · parking brake
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Cab · Desk · Dimmer · Gauges · Headlights · Intensity
 
@@ -243,12 +243,12 @@ The MRCE version has its own profile. The parking brake controls appear under **
 
 **BR 294** · DB BR 294 for Dresden – Leipzig · PZB
 
-- **Driving controls** — power and brake use TSW shortcuts
+- **Direct driving controls** — power and brake controller on Notches
 - **Direct safety controls** — PZB switch · Sifa switch
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
 - **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
 
-The deck uses step keys for both driving levers. The light controls distinguish left, top and right lamps at each end.
+The driving strip uses step keys. When TSW identifies the left or right desk, check **Notches** for power and brake positions. Zero releases the brake and reduces power.
 
 <a name="train-dbb-br-363"></a>
 
@@ -256,12 +256,12 @@ The deck uses step keys for both driving levers. The light controls distinguish 
 
 **BR 363** · Dresden – Leipzig, Dresden – Riesa · 2 cab classes · PZB
 
-- **Driving controls** — power and brake use TSW shortcuts
+- **Direct driving controls** — driver's brake valve on Notches
 - **Direct safety controls** — PZB switch · Sifa switch
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
 - **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
 
-Power and braking use step keys. The six individual front and rear lamps are mapped separately.
+Power and braking use step keys. When TSW identifies the left or right desk, check **Notches** for the separate driver’s brake valve. The six front and rear lamps are mapped separately.
 
 <a name="de-driving-trailers-and-cab-cars"></a>
 
@@ -273,7 +273,7 @@ Power and braking use step keys. The six individual front and rear lamps are map
 
 **766 TTC** · Training Center · PZB
 
-- **Direct driving controls** — power · train brake · master key · brake key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · electric brake · master key · brake key · reverser · high and low horns · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Lights on · Lights off · Car on · Car dim · Car off · Cab · Gauges · Headlights
 - **Shortcuts** — doors `Y`/`U`
@@ -286,7 +286,7 @@ Choose this entry for the Training Center driving trailer. The [route versions](
 
 **DB 766** · Dresden – Leipzig, Dresden – Riesa, Mannheim – Kaiserslautern, European Content Pack · 4 cab classes · PZB
 
-- **Direct driving controls** — power · train brake · master key · brake key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · electric brake · master key · brake key · reverser · high and low horns · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl
 - **Direct lights** — Lights on · Lights off · Car on · Car dim · Car off · Cab · Gauges · Headlights
 - **Shortcuts** — doors `Y`/`U`
@@ -307,12 +307,11 @@ The four content sources share one RailDeck profile. The Training Center car has
 
 **ÖBB 4024** · Semmeringbahn · T1 / T2 · PZB
 
-- **Direct driving controls** — combined power and brake · high and low horns · wipers
+- **Direct driving controls** — combined power and brake · master key · cab activation · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Saloon · Cab · Desk · Gauges · Gauge dim · Headlights · Direct light
-- **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U`
 
-The combined handle has a central coast position. **Safety** has a separate Sifa acknowledgement.
+Stop with full service braking. Insert **Master key**. Check **Enable cab** against the HUD. If the cab is inactive, operate the switch with the direction set to Off, then recheck the key. Choose **Drive → Forward**, then **Start-up → Brake handle → Drive**. Check the parking brake under **Systems**. **Left** and **Right** select a door release side. Press that side again to lock the doors. Check the actual door state in TSW. [Dovetail start-up guide](https://support.dovetailgames.com/hc/en-us/articles/28572793263250-Semmeringbahn-Gameplay-Guide)
 
 <a name="at-electric-locomotives"></a>
 
@@ -324,12 +323,12 @@ The combined handle has a central coast position. **Safety** has a separate Sifa
 
 **ÖBB 1116** · Semmeringbahn · PZB
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei)
 - **Direct lights** — Lights on · Lights off · Reading · Desk · Cab L · Cab R · Gauges + · Gauges −
 - **Shortcuts** — doors `Y`/`U` · Befehl `DELETE`
 
-At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. Select **Off** before removing it. **Befehl** uses the game binding.
+At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. Select **Neutral**, then **Forward**. Check **Electric brake** separately. The first power step is **Min**. Select **Off** before removing the handle. **Befehl** uses the game binding.
 
 ## Great Britain
 
@@ -477,12 +476,12 @@ On **Start-up**, select **Control key**, **Control** and **Reverser key** in ord
 
 **66 TTC** · Training Center · AWS
 
-- **Direct driving controls** — power · high and low horns
+- **Direct driving controls** — power · spring-centred train brake · master key · reverser · high and low horns · parking brake
 - **Direct safety controls** — AWS reset
 - **Direct lights** — Desk · Cab · Gauges · Tail lights · Dimmer
-- **Shortcuts** — train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · wipers +/− `V`/`SHIFT+V` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
+- **Shortcuts** — wipers +/− `V`/`SHIFT+V` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
-The throttle can use a direct handle once the active end is known. The train brake uses step commands. Watch the pressure in the cab.
+Once the active end is known, hold the brake keys to apply or release. Let go to hold the current pressure. Watch the cab gauges. The physical brake axis uses relative steps. Check the parking brake in the cab if the deck cannot confirm its state.
 
 <a name="gb-steam-locomotives"></a>
 

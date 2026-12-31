@@ -1,5 +1,11 @@
 """Train controls in NL, EN, DE, FR, ES, ZH and JA order."""
 ROWS=r"""
+Parkeerrem|Park brake|Feststellbr.|Frein parc|Freno est.|停车制动|駐車ブレーキ
+Stuurstand|Enable cab|Führerstand|Activer cab.|Activar cab.|激活驾驶台|運転台入
+Remhendel|Brake handle|Bremshebel|Levier frein|Palanca fr.|制动手柄|ブレーキ弁
+Rijstand|Drive|Fahrt|Marche|Marcha|行驶|運転位置
+Dyn. los|Dyn. off|E-Br. lösen|Frein él. off|Soltar din.|缓解电制动|電制動解除
+Hold|Hold|Halten|Maintien|Mantener|保持|保持
 Remsleutel|Brake key|Bremsschl.|Clé frein|Llave freno|制动钥匙|ブレーキ鍵
 3 keer|3 times|3 Mal|3 fois|3 veces|3 次|3回
 ATB aan|ATB on|ATB ein|ATB actif|ATB sí|开启ATB|ATB入

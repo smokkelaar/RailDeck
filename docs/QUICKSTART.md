@@ -13,7 +13,7 @@ The current installer is unsigned. The SHA-256 file lets you compare the downloa
 Download the installer and its matching `.sha256` file from the same release. In File Explorer, open the download folder in PowerShell. Use the actual installer filename for your version.
 
 ```powershell
-$installer = 'RailDeck-0.1.4-Windows-x64-Setup.exe'
+$installer = 'RailDeck-0.1.5-Windows-x64-Setup.exe'
 $expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
 if ($actual -ne $expected) { throw 'Checksum mismatch. Stop and download again.' }
@@ -87,8 +87,13 @@ TSW provides no writable station-name field. Each action sends one targeted mous
 
 - **DB 766 and 766 TTC** — At a standstill with power at idle, choose **Start-up → Full service** and check **Brake key**. Turn it on if needed. The **Master key** inserts the separate reverser handle. Select a direction, check the brake gauges and release to Running before applying power. The brake key starts on in Demo.
 - **BR 146.2 and 185** — At a standstill, apply the service brake. Use **Systems → Park brake** or **Release** when the cab offers both contacts. The indication uses valve position and cylinder force. Wait for the brake to settle. Traction may still be locked for another reason.
+- **Electric brake** — On the BR 146.2, 185 and 766, look under **Systems**. The two **Dyn. brake** keys change the electric brake by one notch. **Dyn. off** releases it separately. The service brake can already be in Running with the electric brake still applied. Check both indications before setting off.
+- **BR 146.2 departure** — With the service brake applied and power off, check that the parking brake is released. Select **Dyn. off** and check its indication. When ready to move, release the train brake and allow time for the pressure to settle. On an RE 50 test, the train needed about 22 seconds before power was applied. Watch the actual gauges. The menu indicators open the corresponding brake controls without moving either lever.
+- **BR 143 and 111** — With power off and the train stopped, use **Start-up → Full service** and check both keys. The BR 143 speed selector chooses a target speed. On the BR 111, hold a power key to run up or down. Release the key for Hold, then select **Idle** for Off.
+- **BR 425** — Move the selector from Out to Neutral with **Start-up → Master key**. Choose forward or reverse under **Drive**. Check the zero indication before coasting. RailDeck checks for intermediate detents on the way to zero and during a full service brake command.
+- **ÖBB 4024** — Stop with full service braking. Insert **Master key** and check **Enable cab**. If the HUD still shows an inactive cab, keep the direction selector at Off, operate **Enable cab** and check the key again. A switch movement can remove the key. Once active, choose **Drive → Forward**. Select **Start-up → Brake handle → Drive** and check the parking brake under **Systems**. Select the platform side under **Drive** and press it again to lock the doors. Check the doors in TSW before moving. [Semmeringbahn guide](https://support.dovetailgames.com/hc/en-us/articles/28572793263250-Semmeringbahn-Gameplay-Guide)
 - **ICE 3M, ICE T and Talent 2** — Where direct direction selection is available, the centre position is off on the ICE and neutral on the Talent 2. Selecting **Idle** on the ICE checks that the power handle moved past Min.
-- **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose a direction under **Drive**. To remove the handle, set direction to off first.
+- **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose neutral and then a direction under **Drive**. Check both train and electric brake positions. The first power step is **Min**. The next step calls for 10% power. To remove the handle, set direction to Off first.
 - **PZB and Sifa** — A switch indication confirms the switch position only. Check the corresponding system in the cab. Hold spring-loaded controls as long as needed.
 
 ### London Underground 1972 stock

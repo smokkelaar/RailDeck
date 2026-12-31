@@ -185,6 +185,13 @@ def driver_cab(request, cancelled=lambda: False, include_node=False):
     return result if include_node else result[0]
 
 
+def shunter_desk(request, actor, cancelled=lambda: False):
+    """A shunter's left/right desk cannot be inferred from its front/back cab."""
+    import german_cabs
+    names = () if cancelled() else _nodes(_get(request, "list/DriverInput"))
+    return german_cabs.shunter_desk(actor, names)
+
+
 def get_active_cab(request, cancelled=lambda: False, include_node=False):
     """Direct cab reports have no DriverInput node and use an empty check name."""
     reported = _reported_cab(request, cancelled)

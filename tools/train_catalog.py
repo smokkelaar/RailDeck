@@ -153,7 +153,7 @@ def snapshot(p, actor, side):
         if p["short"] in ("153 PRM", "153 Lite"):
             special["AWSAck"] = (side + "_AWSAcknowledge_PushButton", (1, 0))
     nodes = {**levers, **lights, **special}
-    d = {"class": actor, "_profile": p, "speed": 0.0,
+    d = {"class": actor, "_profile": p, "speed": 0.0, "_id": (1,actor,"guide",side),
          "_nodes": {n: v[0] for n, v in nodes.items()}}
     for field, mapping in (("_handles", levers), ("_lamps", lights), ("_special", special)):
         d[field] = {n: v[1] for n, v in mapping.items()}
@@ -180,7 +180,7 @@ class Mapping:
 def describe(p, actor, side):
     d = snapshot(p, actor, side)
     pages = {name: cab.build(name, p, d) for name in
-             ("rijden", "opstart", "licht", "cabine", "safety", "techniek", "sng")}
+             ("rijden", "opstart", "licht", "cabine", "safety", "techniek", "sng", "standen")}
     drive = pages["rijden"]
     start = pages["opstart"]
     safety = pages["safety"]
@@ -205,11 +205,21 @@ def describe(p, actor, side):
         direct.extend(("regulator", "vacuum brake"))
     else:
         if "Throttle" in roles:
-            direct.append("power")
+            direct.append("speed selector" if short == "BR 143" else "power")
+        if "TapChanger" in roles:
+            direct.append("tap changer with run-up and hold")
+        if "PBC294" in roles:
+            direct.append("power and brake controller on Notches")
+        if "Valve363" in roles:
+            direct.append("driver's brake valve on Notches")
         if "TrainBrake" in roles:
             direct.append("train brake")
+        if "BrakeRocker" in roles:
+            direct.append("spring-centred train brake")
     if "LocoBrake" in roles:
         direct.append("independent brake")
+    if "DynamicBrake" in roles:
+        direct.append("electric brake")
     if "TubeDirection" in roles:
         direct.extend(("control key and switch", "direction key and selector", "deadman button"))
     elif "ArrowPlug" in roles:
@@ -219,8 +229,10 @@ def describe(p, actor, side):
             direct.append("master key")
         if "BrakeCutIn" in roles:
             direct.append("brake key")
+        if "CabEnable" in roles:
+            direct.append("cab activation")
         if "Reverser" in roles:
-            direct.append("reverser with key-out" if short in ("CTC-3", "CTC-5") else "reverser")
+            direct.append("reverser with key-out" if short in ("CTC-3", "CTC-5", "BR 425") else "reverser")
     if "HornHigh" in roles:
         if short == "8F TTC":
             direct.append("whistle")
@@ -291,6 +303,8 @@ def compiled_entries(p, entries):
     groups = defaultdict(list)
     for route, actors in entries:
         sides = ("L", "S") if p["short"] in ("153 PRM", "153 Lite") else ("F", "B")
+        if p["short"] in ("BR 294", "BR 363"):
+            sides = ("L", "R")
         variants = {describe(p, actor, side) for actor in actors for side in sides}
         check(len(variants) == 1, f'Split the cab descriptions for {title(p)} on {route}')
         groups[next(iter(variants))].append(route)
@@ -318,11 +332,12 @@ NOTES = {
         "(#train-db-766-2-dbpbzfa) appear under a separate deck key."
     ),
     "BR 143": (
-        "The speed selector uses step keys. The two routes have different brake steps. "
+        "The speed selector has Off, On and target speeds up to 120 km/h. The two routes have different brake steps. "
         "Only the Dresden – Riesa mapping includes the signal buzzer."
     ),
     "BR 111": (
-        "Use the step keys for the run-up and hold controller. The wiper selector has a park position."
+        "Hold the power keys to run up or down. Release for Hold and select Idle for Off. "
+        "The wiper selector has a park position."
     ),
     "BR 146.2": (
         "With the service brake applied at a standstill, look under **Systems** for the parking brake. "
@@ -341,11 +356,12 @@ NOTES = {
         "**Systems** when both contacts are available."
     ),
     "BR 363": (
-        "Power and braking use step keys. The six individual front and rear lamps are mapped separately."
+        "Power and braking use step keys. When TSW identifies the left or right desk, check "
+        "**Notches** for the separate driver’s brake valve. The six front and rear lamps are mapped separately."
     ),
     "BR 294": (
-        "The deck uses step keys for both driving levers. The light controls distinguish left, top "
-        "and right lamps at each end."
+        "The driving strip uses step keys. When TSW identifies the left or right desk, check "
+        "**Notches** for power and brake positions. Zero releases the brake and reduces power."
     ),
     "ICE T": (
         "The centre direction position is **Off**. Check the traction handle when selecting **Idle**, "
@@ -359,15 +375,21 @@ NOTES = {
         "The centre position is **Neutral**. RailDeck selects the matching reverser for the route version."
     ),
     "BR 425": (
-        "Look for the wiper park position on **Cab**. The lighting page has separate switches for cab "
-        "and passenger lights."
+        "The selector has a separate Out position. Use **Start-up → Master key** to choose neutral "
+        "from Out, then choose a direction under **Drive**. Look for the wiper park position on **Cab**."
     ),
     "ÖBB 1116": (
         "At a standstill with power at idle, use **Start-up → Master key** to insert the reverser handle. "
-        "Select **Off** before removing it. **Befehl** uses the game binding."
+        "Select **Neutral**, then **Forward**. Check **Electric brake** separately. The first power step "
+        "is **Min**. Select **Off** before removing the handle. **Befehl** uses the game binding."
     ),
     "ÖBB 4024": (
-        "The combined handle has a central coast position. **Safety** has a separate Sifa acknowledgement."
+        "Stop with full service braking. Insert **Master key**. Check **Enable cab** against the HUD. "
+        "If the cab is inactive, operate the switch with the direction set to Off, then recheck the key. "
+        "Choose **Drive → Forward**, then **Start-up → Brake handle → Drive**. Check the parking brake "
+        "under **Systems**. **Left** and **Right** select a door release side. Press that side again to "
+        "lock the doors. Check the actual door state in TSW. "
+        "[Dovetail start-up guide](https://support.dovetailgames.com/hc/en-us/articles/28572793263250-Semmeringbahn-Gameplay-Guide)"
     ),
     "XC 220": (
         "At a standstill with the selector off and key out, choose **Full service → Master key → Min brake**. "
@@ -405,8 +427,9 @@ NOTES = {
         "Off and Neutral are separate positions. The buzzer is a separate door-panel contact."
     ),
     "66 TTC": (
-        "The throttle can use a direct handle once the active end is known. The train brake uses "
-        "step commands. Watch the pressure in the cab."
+        "Once the active end is known, hold the brake keys to apply or release. Let go to hold "
+        "the current pressure. Watch the cab gauges. The physical brake axis uses relative steps. "
+        "Check the parking brake in the cab if the deck cannot confirm its state."
     ),
     "8F TTC": (
         "The power control moves the regulator and the train brake operates the vacuum brake. "
@@ -510,7 +533,7 @@ def render():
     check({p["short"] for p in trains} == set(NOTES), "Review profile notes after a catalogue change")
     output = [
         "# RailDeck train guide", "",
-        "[RailDeck](../README.md) · [Quick start](QUICKSTART.md) · [Control guide](#control-guide) · [Route index](#route-index)", "",
+        "[RailDeck](../README.md) · [Quick start](QUICKSTART.md) · [Control guide](#control-guide) · [Route index](#route-index) · [Live tests](TESTING.md)", "",
         f"**{len(trains)} train profiles** · **{class_count} cab classes** · **{len(countries)} countries**", "",
         "In **Demo**, choose **Trains → country → train**. Look for the bold deck name below each heading. "
         "In **Auto TSW**, sit in the driving seat and RailDeck selects the matching profile. "

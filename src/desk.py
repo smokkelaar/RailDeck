@@ -115,6 +115,10 @@ class Desk:
         if i<80 and len(a)>1 and a[1] in ('Throttle','TrainBrake','CombinedHandle','LocoBrake','ArrowHandle','A','D',"'",';','[',']'):
             # A stationary lever should pick up the new position before taking over.
             affected={'Throttle':('power',),'TrainBrake':('brake',),'LocoBrake':('loco',)}
+            self.panel.idle_after_brake=False
+            if a[1] in affected or a[1] in ('CombinedHandle','ArrowHandle'):
+                self.panel.sent.pop(a[1],None)
+            else:self.panel.sent.clear()
             for role in affected.get(a[1],('power','brake','loco')):
                 self.panel.armed.discard(role)
                 self.panel.target.pop(role,None)
@@ -191,7 +195,7 @@ class Desk:
         action=axis_action(self.p,self.d,role,value)
         if action:self.execute(80+('power','brake','loco').index(role),action)
 
-    def tick(self,now):
+    def tick(self,now,repeat=True):
         if self.demo:
             self.demo.tick(min(.25,max(0,now-self.last)))
         elif self.sim:
@@ -206,6 +210,9 @@ class Desk:
                 if self.page!='fleet':self.goto('menu')
             self.d=data
         self.last=now
+        if repeat:self.repeat_keys(now)
+
+    def repeat_keys(self,now):
         for i,held in list(self.held.items()):
             a,start,nxt=held
             if a[0]=='exit' and now-start>2:self.quit=True
@@ -234,6 +241,9 @@ class Physical:
         self.levels={}
         self.armed=set()
         self.target={}
+        self.sent={}
+        self.command_epoch=None
+        self.idle_after_brake=False
         self.wait_power_idle=False
         self.previous_linked=set()
 
@@ -258,16 +268,35 @@ class Physical:
             for b in self.buttons-buttons:desk.switch(b,False)
             for b in buttons-self.buttons:desk.switch(b,True)
         self.buttons=buttons
+        if self.command_epoch!=desk.epoch:
+            self.disarm()
+            self.command_epoch=desk.epoch
         absolute=normalized(desk.p,desk.d)
         linked=ranges(desk.p,desk.d)
+        # A USB lever can complete a whole movement between two dashboard
+        # samples. Compare against the last request on the *shared* cab
+        # handle until the game catches up or the request expires.
+        available={node for node,steps in linked.values()}
+        for node,(goal,stamp) in list(self.sent.items()):
+            actual=desk.d.get(node)
+            # A request timeout alone is no evidence that the game rejected
+            # the command. Expire it only after another fresh handle sample.
+            feedback=getattr(desk.sim,'slow_sample' if node=='ArrowHandle' else 'last',None)
+            newer=isinstance(feedback,(int,float)) and feedback>stamp+.9
+            if (node not in available or not isinstance(actual,(int,float))
+                    or abs(actual-goal)<.0001 or (now-stamp>1.35 and newer)):
+                self.sent.pop(node,None)
         loco_available=has_loco(desk.d)
         inhibit=power_blocked(desk.d)
         if inhibit:
+            self.idle_after_brake=False
+            for name in ('Throttle','ArrowHandle','CombinedHandle'):self.sent.pop(name,None)
             self.target.pop('power',None)
             self.levels.pop('power',None)
             self.armed.discard('power')
             desk.shadow.pop('power',None)
         if not loco_available:
+            self.sent.pop('LocoBrake',None)
             # Discard unexecuted steps, including steps still waiting for the
             # worker. Start with a new baseline when the brake returns.
             self.target.pop('loco',None)
@@ -277,6 +306,9 @@ class Physical:
         for role in self.previous_linked.symmetric_difference(linked):
             self.target.pop(role,None)
             self.armed.discard(role)
+        effective=desk.d
+        if self.sent:
+            effective={**desk.d,**{name:goal for name,(goal,_) in self.sent.items()}}
         for role,(key,low,high) in config.get('axes',{}).items():
             if key not in axes or role not in ('power','brake','loco'):continue
             if role=='loco' and not loco_available:continue
@@ -294,7 +326,16 @@ class Physical:
                 if abs(ref-value)>.075 and (ref-old)*(ref-value)>0:continue
                 self.armed.add(role)
             if role in linked:
-                cmd=axis_action(desk.p,desk.d,role,value)
+                cmd=axis_action(desk.p,effective,role,value)
+                if role=='brake' and linked[role][0]=='CombinedHandle':
+                    # The brake can be applied and let go before a busy
+                    # worker accepts either sample. Cancel outstanding
+                    # power even though the brake never reached the sim.
+                    coast=linked[role][1][0]
+                    if cmd:self.idle_after_brake=False
+                    elif ('brake' in self.target and effective.get('CombinedHandle',coast)>coast
+                          and round(value*(len(linked[role][1])-1))==0):
+                        self.idle_after_brake=True
                 if cmd:self.target[role]=(value,now)
                 else:self.target.pop(role,None)
             else:
@@ -319,14 +360,31 @@ class Physical:
                 self.wait_power_idle=braking or self.levels.get('power',0)>0
         self.previous_linked=set(linked)
         if desk.ctrl and desk.ctrl.pending.unfinished_tasks:return
+        if self.idle_after_brake:
+            self.idle_after_brake=False
+            route=linked.get('power')
+            if route and route[0]=='CombinedHandle' and effective.get('CombinedHandle',route[1][0])>route[1][0]:
+                cmd=axis_action(desk.p,effective,'power',0)
+                if cmd:
+                    if desk.ctrl and desk.epoch:self.sent[cmd[1]]=(cmd[2],now)
+                    desk.execute(80,cmd)
+                    return
         for role in ('brake','loco','power'):
             if role not in self.target:continue
             v,stamp=self.target.pop(role)
-            if now-stamp>(.55 if role in linked else 1.25):continue
+            # Keep the latest request for idle while the worker is busy.
+            # Disarming, changing desks or moving the lever cancels it.
+            idle=(role=='power' and role in linked and self.levels.get(role)==v
+                  and axis_action(desk.p,effective,role,v)==('set',linked[role][0],linked[role][1][0]))
+            if not idle and now-stamp>(.55 if role in linked else 1.25):continue
             if role in linked:
-                cmd=axis_action(desk.p,desk.d,role,v)
-                if not cmd or desk.d.get(cmd[1])==cmd[2]:continue
-                desk.axis(role,v)
+                cmd=axis_action(desk.p,effective,role,v)
+                if not cmd:continue
+                current=effective.get(cmd[1])
+                if isinstance(current,(float,int)) and abs(current-cmd[2])<.0001:continue
+                if desk.ctrl and desk.epoch:
+                    self.sent[cmd[1]]=(cmd[2],now)
+                desk.execute(80+('power','brake','loco').index(role),cmd)
             else:
                 delta=1 if v>0 else -1
                 desk.execute(85,('key',relative(desk.p,role,delta)))

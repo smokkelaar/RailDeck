@@ -2,7 +2,7 @@
 
 Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
 
-[**Download voor Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [English overview](../README.md) · [Engelse snelstartgids](QUICKSTART.md) · [Treinlijst](TRAINS.md)
+[**Download voor Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [English overview](../README.md) · [Engelse snelstartgids](QUICKSTART.md) · [Treinlijst](TRAINS.md) · [Proeven in TSW](TESTING.md)
 
 > **Vragen over RailDeck?** Ga naar [Server of Smokkelaar](https://discord.gg/XTkCwmTa97) en kies `#tsw7`. Nederlands en Engels zijn allebei welkom.
 
@@ -66,6 +66,12 @@ De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDec
 - **NJT Arrow III** — De rijrichting en tractie delen één hendel. Gebruik in de neutrale stand **Opstart → Sleutel** om de bedieningsstekker te plaatsen. Kies bij stilstand de richting onder **Rijden**. De tractieas blijft aan die kant van de hendel. Zet voor een richtingswissel eerst de tractie op nul en kies dan neutraal.
 
 - **DB 766 en 766 TTC** — Blijf stilstaan met de tractie op nul. Kies **Opstart → Max. rem** en zet **Remsleutel** aan als die uit staat. Met **Sleutel** plaats je afzonderlijk de rijrichtingshendel. Kies de rijrichting en controleer de remdruk. Los eerst de rem tot de rijstand voordat je tractie geeft. In de demo staat de remsleutel al aan.
+
+- **Elektrische rem op BR 146.2, BR 185 en 766** — Onder **Techniek** zet je de elektrische rem per stand hoger of lager. Kies **Dyn. los** om deze rem afzonderlijk te lossen. Controleer beide hendels. De elektrische rem kan blijven staan terwijl de treinrem al in de rijstand staat.
+- **Wegrijden met de BR 146.2** — Controleer met de dienstrem aangelegd en de tractie op nul of de parkeerrem los staat. Kies **Dyn. los** en controleer de aanduiding. Los bij vertrek ook de treinrem. Wacht tot de remdruk voldoende is gedaald. Bij onze proef met RE 50 wachtten we ongeveer 22 seconden voordat we tractie gaven. De beide remindicaties op het hoofdmenu openen de juiste bedieningspagina zonder zelf een rem te verzetten.
+- **BR 143 en BR 111** — Kies bij stilstand en nul tractie **Opstart → Max. rem** en controleer beide sleutels. Op de 143 kies je een doelsnelheid. Houd bij de 111 de tractieknop vast om op of af te schakelen, laat los om de stand vast te houden en kies **Nul** om uit te schakelen.
+- **BR 425** — Kies **Opstart → Sleutel** om van Uit naar Neutraal te gaan. Kies de richting onder **Rijden**.
+- **ÖBB 4024** — Kies **Opstart → Sleutel → Stuurstand** en daarna de rijrichting. Om af te sluiten zet je de richting op Uit, schakel je de stuurstand uit en neem je de sleutel uit.
 
 ### SNG · bestemming kiezen
 
