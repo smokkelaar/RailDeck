@@ -726,12 +726,12 @@ This cab car belongs to the US Content Pack entry in the catalogue. It uses the 
 
 **Rotem** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · brake cut-in · engine run · generator field · fuel pump
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · cab setup switch · brake cut-in · engine run · generator field · fuel pump
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
-The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the power handle to its traction range before using the power axis.
+Stop in neutral with full service applied and select **Start-up → Cab setup** before the control switches. Return the power handle to its traction range before using the power axis.
 
 <a name="train-tri-rail-rotem-bi-level-palm-cloud"></a>
 
@@ -739,12 +739,12 @@ The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the 
 
 **Palm Cloud** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · brake cut-in · engine run · generator field · fuel pump
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · cab setup switch · brake cut-in · engine run · generator field · fuel pump
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
-Select **Palm Cloud** for this cab car. Insert the handle before choosing a direction. The power axis is available only in the traction range.
+Use **Start-up → Cab setup** at a standstill in neutral with full service applied. Insert the handle before choosing a direction. The power axis is available only in the traction range.
 
 ## Route index
 

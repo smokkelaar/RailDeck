@@ -35,15 +35,18 @@ class USStart(TestCase):
             if not freight and short not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','Rotem','Palm Cloud'):
                 self.assertEqual(roles,{})
                 continue
-            self.assertEqual(len(roles),3 if freight else {'CTC-3':3,'NJT ML':2}.get(short,4))
+            self.assertEqual(len(roles),3 if freight else {'CTC-3':3,'NJT ML':2,'Rotem':5,'Palm Cloud':5}.get(short,4))
             for actor in p['aliases']:
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
                 if p['short']=='NJT ML':d['TrainBrake']=.6
-                if p['short'] in ('Rotem','Palm Cloud'):d['TrainBrake']=.45
+                if p['short'] in ('Rotem','Palm Cloud'):d.update(TrainBrake=.45,Reverser=0)
                 if freight:d['LocoBrake']=1
                 if short=='AC4400':d.update(TrainBrake=.6,Throttle=.2)
-                for index,role in enumerate(roles,10 if freight or short=='NJT ML' else 9):
+                order=list(enumerate(roles,10 if freight or short=='NJT ML' else 9))
+                if short in ('Rotem','Palm Cloud'):
+                    order.insert(0,order.pop())
+                for index,role in order:
                     key=cab.build('opstart',p,d)[index]
                     self.assertEqual(key.action,('set',role,1))
                     sim.set.reset_mock()
@@ -220,6 +223,20 @@ class USStart(TestCase):
                 ctrl.perform(index,keys[index].action,d['_id'])
                 self.assertTrue(cab.build('rijden',sim.profile,d)[index].active)
             self.assertEqual(sim.set.call_args_list,[call('Reverser',n) for n in (1,0,-1,0)])
+
+    def test_tri_rail_control_switches_require_cab_setup(self):
+        for actor in ('RVM_MPB_TR_RotemCars_CabCar_C','RVM_MPB_TR_RotemCars_PalmCloudCabCar_C'):
+            sim,d,ctrl=self.bench(actor)
+            d.update(TrainBrake=.45,Reverser=0,USCabSetup=0)
+            for idx,role in enumerate(('USEngineRun','USGenerator','USControl'),10):
+                key=cab.build('opstart',sim.profile,d)[idx]
+                self.assertFalse(key.action)
+                self.assertEqual(key.detail,'Cabine klaar')
+                d['USCabSetup']=1
+                sim.read.side_effect=lambda n:0 if n=='USCabSetup' else d[n]
+                ctrl.perform(idx,('set',role,1),d['_id'])
+                sim.set.assert_not_called()
+                d['USCabSetup']=0
 
     def test_tri_rail_reverser_requires_live_release_and_an_inserted_handle(self):
         for actor in ('RVM_MPB_TR_RotemCars_CabCar_C','RVM_MPB_TR_RotemCars_PalmCloudCabCar_C'):

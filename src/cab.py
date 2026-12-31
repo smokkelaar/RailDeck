@@ -717,9 +717,13 @@ def build(page,p,d,status='Offline',level=65):
                     'USControl',pump,'power')
             for idx,(role,label,icon) in enumerate((
                     ('USCutIn','Remkraan','brake'),('USEngineRun','Motor aan','power'),
-                    ('USGenerator','Generator','bolt'),fourth),9):
+                    ('USGenerator','Generator','bolt'),fourth,('USCabSetup','Cabine klaar','key')),9):
                 if extra.get(role)!=(0,1) or d.get(role) not in (0,1):continue
                 on=bool(d[role])
+                if (p['short'] in ('Rotem','Palm Cloud') and role in protection.TRI_RAIL_SWITCHES
+                        and not on and d.get('USCabSetup')!=1):
+                    out[idx]=Key(label,icon,'gray',(),'Cabine klaar')
+                    continue
                 out[idx]=Key(label,icon,'green' if on else 'yellow',() if on else ('set',role,1),
                              'Aan' if on else 'Uit',on)
         if page=='opstart' and not demo and protection.freight_valves(p['short']):

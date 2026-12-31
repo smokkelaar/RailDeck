@@ -191,6 +191,8 @@ class LivePages(unittest.TestCase):
                             self.assertEqual(set(mapped), client.confirmed)
                             self.assertTrue(mapped.keys() <= d.keys(), mapped.keys() - d.keys())
                             pages = {name:build(name, p, d) for name in PAGES if name != 'fleet'}
+                            if 'USCabSetup' in mapped:
+                                pages['ready']=build('opstart',p,dict(d,USCabSetup=1))
                             if 'ReleaseLeft' in mapped:
                                 # Closing is deliberately hidden when locked.
                                 for end in ('FL','FR'):

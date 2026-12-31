@@ -4,6 +4,7 @@ Hoornreeks|Sequence|Hornfolge|Séquence|Secuencia|鸣笛序列|警笛パター�
 Besturing|Control|Steuerung|Commande|Control|控制|制御
 Regel./pomp|Ctrl & pump|Strg./Pumpe|Cmd./pompe|Mando/bomba|控制和油泵|制御・燃料ポンプ
 Remkraan|Brake cut-in|Bremse ein|Activer frein|Act. freno|制动投入|ブレーキ入
+Cabine klaar|Cab setup|Führerstand|Config. cab.|Prep. cabina|司机室设置|運転台設定
 Leidend|Lead|Führend|Menante|Cabeza|本务|先頭
 Volgloc|Trail|Geführt|Menée|Remolcada|补机|従位
 Personen|Passenger|Reisezug|Voyageurs|Viajeros|客运|旅客

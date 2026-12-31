@@ -22,7 +22,8 @@ _COMMUTER = {
     'USTraction': 'Fuse_TractionControl',
 }
 _DIESEL = {'USEngineRun':'EngineRun','USGenerator':'GeneratorField'}
-US_START = frozenset((*_COMMUTER,'USControl'))
+US_START = frozenset((*_COMMUTER,'USControl','USCabSetup'))
+TRI_RAIL_SWITCHES = ('USEngineRun','USGenerator','USControl')
 
 
 def startup(train):
@@ -34,7 +35,7 @@ def startup(train):
     elif train=='NJT ML':
         nodes=_DIESEL
     elif train in ('Rotem','Palm Cloud'):
-        nodes={'USCutIn':'AutomaticBrakeCutOut',**_DIESEL,'USControl':'FuelPump'}
+        nodes={'USCutIn':'AutomaticBrakeCutOut',**_DIESEL,'USControl':'FuelPump','USCabSetup':'CabSetup'}
     elif train=='AC4400':
         nodes={**_DIESEL,'USControl':'ControlSwitch'}
     elif train=='GP38-2':

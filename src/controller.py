@@ -821,6 +821,15 @@ class Control:
             service={'HSP46':.7,'NJT ML':.6,'Rotem':.45,'Palm Cloud':.45,'AC4400':.6}.get(train,.65)
             idle=.2 if train=='AC4400' else 0
             try:
+                if name=='USCabSetup':
+                    direction=sim.read('Reverser')
+                    if type(direction) not in (int,float) or direction!=0:
+                        self.notice(i,'Stop + N')
+                        return
+                elif train in ('Rotem','Palm Cloud') and name in protection.TRI_RAIL_SWITCHES:
+                    if d.get('USCabSetup')!=1 or sim.read('USCabSetup')!=1:
+                        self.notice(i,'Cabine klaar')
+                        return
                 pos=sim.read(power)
                 brake=sim.read('TrainBrake')
                 if (type(pos) not in (int,float) or not abs(pos-idle)<(.205 if train=='Arrow III' else .005)

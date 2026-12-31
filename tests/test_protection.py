@@ -244,6 +244,9 @@ class ProtectionTests(unittest.TestCase):
                             elif role in ('USLead','USFreight'):
                                 self.assertIn(profile['short'],('GP38-2','SD40-2','SD40 TTC','AC4400'))
                                 self.assertEqual(values,{'SD40-2':(0,1,2),'SD40 TTC':(0,1,2),'AC4400':(0,1)}.get(profile['short'],(0,.5,1)))
+                            elif role=='USCabSetup':
+                                self.assertIn(profile['short'],('Rotem','Palm Cloud'))
+                                self.assertEqual((node,values),('CabSetup',(0,1)))
                             elif role in ('USCutIn','USEngineRun','USGenerator','USTraction','USControl'):
                                 self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH','NJT ML',
                                                                 'SD40 TTC','Rotem','Palm Cloud','GP38-2','AC4400','SD40-2'))

@@ -193,6 +193,9 @@ def describe(p, actor, side):
     roles = {k.action[1] for page in pages.values() for k in page if k.action and
              k.action[0] in ("step", "set", "hold", "arrow", "valve", "tube_brake",
                              "voyager_min", "voyager_max")}
+    if "USCabSetup" in roles:
+        controls = cab.build("opstart", p, dict(d, USCabSetup=1))
+        roles.update(k.action[1] for k in controls if k.action and k.action[0] == "set")
     if short == "BR 294":
         # Unlock and brake selection are visible in mutually exclusive states.
         for selected in ("", side):
@@ -290,6 +293,8 @@ def describe(p, actor, side):
         direct.append("wheel slip/slide button" if short.startswith("802 ") else "sander")
     if "USCutInButton" in roles:
         direct.append("brake cut-in button and valve feedback")
+    if "USCabSetup" in roles:
+        direct.append("cab setup switch")
     if "USCutIn" in roles:
         direct.append("brake cut-in")
     if "USEngineRun" in roles:
@@ -549,11 +554,11 @@ NOTES = {
         "Insert the reverser handle first. The Training Center profile uses its own throttle and brake steps."
     ),
     "Rotem": (
-        "The standard Tri-Rail cab car and Palm Cloud have separate profiles. "
+        "Stop in neutral with full service applied and select **Start-up → Cab setup** before the control switches. "
         "Return the power handle to its traction range before using the power axis."
     ),
     "Palm Cloud": (
-        "Select **Palm Cloud** for this cab car. Insert the handle before choosing a direction. "
+        "Use **Start-up → Cab setup** at a standstill in neutral with full service applied. Insert the handle before choosing a direction. "
         "The power axis is available only in the traction range."
     ),
 }
