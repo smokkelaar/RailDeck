@@ -12,6 +12,7 @@ Vergrend.|Interlock|Türsperre|Verrou|Bloqueo|联锁|戸閉
 Op slot|Locked|Verriegelt|Verrouillé|Bloqueado|已锁定|施錠
 Niet vast|Unlocked|Entriegelt|Déverrouillé|Sin bloquear|未锁定|未施錠
 Deurcheck|Scan doors|Türprüfung|Vérif. portes|Ver puertas|检查车门|ドア確認
+Deurmenu|Door menu|Türmenü|Menu portes|Menú puertas|车门菜单|ドアメニュー
 Ververs|Refresh|Aktualis.|Actualiser|Actualizar|刷新|再確認
 Bezig|Scanning|Prüfung|En cours|Revisando|检查中|確認中
 Niet getest|Unchecked|Ungeprüft|Non vérifié|Sin revisar|未检查|未確認

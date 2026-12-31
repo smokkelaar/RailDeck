@@ -131,7 +131,9 @@ If the front car looks closed but **Interlock** still shows **Unlocked**, choose
 
 The scan checks up to 16 cars, including the driving car and the last car. It takes several seconds. A car can face the other way in a coupled train, so these keys show counts without assigning a platform side. The scan stops when you leave this page or start moving. In Demo, **Doors** shows the two sides of the simulated cab.
 
-On service 1A84 in Plymouth, two five-car units were coupled. Closing the doors in the cab left a door on car 10 open. RailDeck showed **Unlocked** even though the four door readings on the leading car were zero.
+On service 1A84 in Plymouth, two five-car units were coupled. Closing the doors in the cab left a door on car 10 open. The example below recreates those readings. **Door menu** opens TSW's **Tab** menu when the leading car is closed and the train is still unlocked. Check the platform side and the conductor's instructions.
+
+![Class 802 door page. The driving car is closed and car 10 still has an open door.](assets/doors-en.png)
 
 ### UK reminder button
 

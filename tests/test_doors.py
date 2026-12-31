@@ -21,6 +21,7 @@ class PassengerDoors(TestCase):
         keys=cab.build('deuren',p,d)
         self.assertEqual(keys[2].action,('door_scan',))
         self.assertEqual(keys[3].detail,'Niet vast')
+        self.assertEqual(keys[4].action,('key','TAB'))
         self.assertEqual(keys[8].detail,'Dicht')
         self.assertEqual((keys[17].label,keys[17].detail),('Rijtuig 10','Open ×1'))
         self.assertFalse(any(k.action for k in keys[8:24]))

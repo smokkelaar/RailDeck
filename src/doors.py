@@ -69,11 +69,16 @@ def lock_status(d):
 
 def page(out,p,d,left,right):
     """Live interlock on top, a one-off reading per car below it."""
-    from layout import Key,nav
+    from layout import Key,nav,kb
     import time
     icon,tone,detail=lock_status(d)
     out[3]=Key('Vergrend.',icon,tone,(),detail,tone=='orange')
     out[4:6]=[left,right]
+    if not d.get('demo') and not left.action and not right.action and d.get('DoorInterlock') is False:
+        # Another car can still have an open door, or the guard may be
+        # locking up. Never infer the platform side from a trailing car.
+        out[4]=kb('Deurmenu','link','TAB','cyan','TSW')
+        out[5]=nav('Beveiliging','warning','safety','blue')
     out[6]=nav('Cabine','seat','cabine','blue')
     out[7]=nav('Rijden','train','rijden','cyan')
     out[8:24]=[Key('')]*16

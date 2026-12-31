@@ -58,6 +58,8 @@ To rebuild [the train guide](TRAINS.md) from the current mappings, run `.\.venv\
 
 ### Preview a page
 
+Run `python -B tools/deck_preview.py --coupled-example` to render the Class 802 door check from a fixed sample. Use `--language nl` to preview a different language.
+
 Run `.\.venv\Scripts\python.exe -B tools\deck_preview.py` to regenerate the English home page preview with the demo and the same 32 key frames as the deck. To inspect another page without changing the README asset, pass `--train "XC Class 220 Voyager" --page opstart --language en --out voyager.png`.
 
 ## Keep local data private

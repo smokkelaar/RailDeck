@@ -1,7 +1,8 @@
-"""Export a contact sheet of the 32 key frames in the offline demo."""
+"""Render 32 real key frames from the offline demo or a reproducible example."""
 from argparse import ArgumentParser
 from pathlib import Path
 import sys
+import time
 
 from PIL import Image
 
@@ -24,7 +25,22 @@ def preview(profile, page, language):
             demo.tick(.1)
             if demo.snapshot['speed'] * 3.6 >= 56:
                 break
-    frames = build(page, profile, demo.snapshot)
+    return sheet_for(build(page, profile, demo.snapshot),page)
+
+
+def coupled_example(language):
+    """Recreate the final open door on 1A84, without a TSW connection."""
+    from train_catalog import snapshot
+    set_language(language)
+    train=next(p for p in CATALOG if p['short']=='802 ×5')
+    d=snapshot(train, 'RVM_RIV_GWR_Class802_09_L_DPTF_5Car_C','')
+    d.update(CombinedHandle=-.9, DoorInterlock=False, Reverser=.6666)
+    d['_door_scan']=dict(identity=d['_id'],indices=tuple(range(10)),counts=(0,)*9+(1,),
+                          drivable=0,timestamp=time.monotonic(),running=False)
+    return sheet_for(build('deuren', train,d),'deuren')
+
+
+def sheet_for(frames,page):
     if len(frames) != 32:
         raise ValueError('Expected an XL layout')
     sheet = Image.new('RGB', (8*104+16, 4*104+16), '#060F1B')
@@ -42,7 +58,11 @@ if __name__ == '__main__':
     parser.add_argument('--language', choices=LANGUAGES, default='en')
     parser.add_argument('--train', choices=[p['name'] for p in CATALOG], default=CATALOG[0]['name'])
     parser.add_argument('--page', choices=sorted(set(PAGES) - {'fleet'}), default='menu')
-    parser.add_argument('--out', type=Path, default=ROOT/'docs'/'assets'/'deck-en.png')
+    parser.add_argument('--coupled-example',action='store_true',help='Show car 10 on the Class 802 door page')
+    parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     train = next(p for p in CATALOG if p['name'] == args.train)
-    preview(train, args.page, args.language).save(args.out, 'PNG')
+    name='doors' if args.coupled_example else 'deck'
+    path=args.out or ROOT/'docs'/'assets'/f'{name}-{args.language}.png'
+    sheet=coupled_example(args.language) if args.coupled_example else preview(train,args.page,args.language)
+    sheet.save(path, 'PNG')

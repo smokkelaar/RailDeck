@@ -57,7 +57,7 @@ def prepare_payload(work):
     (guides/'assets').mkdir(parents=True,exist_ok=True)
     for guide in ('TRAINS.md','TESTING.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md'):
         shutil.copyfile(ROOT/'docs'/guide,guides/guide)
-    for picture in ('deck-en.png','preview.png','fleet.png'):
+    for picture in ('deck-en.png','doors-en.png','preview.png','fleet.png'):
         shutil.copyfile(ROOT/'docs'/'assets'/picture,guides/'assets'/picture)
     check_payload(payload)
     subprocess.run([str(payload/'RailDeck.exe'),'--self-test'],check=True,cwd=work,timeout=100)

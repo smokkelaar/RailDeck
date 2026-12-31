@@ -4,7 +4,7 @@
 
 Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **15 profiles**.
 
-**714 of 865 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**716 of 865 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -93,7 +93,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [Class 66 TTC](TRAINS.md#train-class-66-ttc) | 8 / 14 | Pending | — |
 | [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 21 / 23 | Recorded | 2.4 |
 | [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
-| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 17 / 23 | Pending | — |
+| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 19 / 23 | Partial | 3.4 |
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 6 / 12 | Pending | — |
 | [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
 | [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 21 / 23 | Recorded | 2.3 |
@@ -108,7 +108,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **Class 66 TTC** — apply parking brake, master key, power handle, release parking brake, reverser, train brake rocker
 - **GWR Class 150/2** — right door release, sander
 - **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
-- **GWR Class 802 (9 cars)** — close left doors, close right doors, DRA, left door release, right door release, sander
+- **GWR Class 802 (9 cars)** — close left doors, close right doors, left door release, right door release
 - **LU 1972 Mk II Tube Stock** — combined power and brake handle, control key, control switch, direction, reverser key, vigilance button
 - **Stanier 8F TTC** — power handle
 - **TfW Class 150/2** — right door release, sander
