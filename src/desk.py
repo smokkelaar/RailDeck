@@ -109,6 +109,15 @@ class Desk:
         if self.page=='fleet':return fleet(self.region,self.pick)
         return build(self.page,self.p,self.d,self.sim.status if self.sim else 'Demo',self.level)
 
+    def connection_hint(self):
+        """Explain the next step without inspecting processes on each redraw."""
+        state=self.sim.status if self.sim else ''
+        if state=='Kies rit':
+            return 'TSW is verbonden. Kies een dienst en ga op de machinistenstoel zitten.'
+        if state in ('Koppelen','Vertraagd'):
+            return 'Wacht op de cabinegegevens. RailDeck probeert automatisch opnieuw te verbinden.'
+        return 'Gebruik Start TSW. Draait TSW al zonder verbinding? Herstart het spel met -HTTPAPI.'
+
     def execute(self,i,a):
         if not a:return
         if a[0]=='key' and a[1] in ('[',']') and not has_loco(self.d):return
@@ -163,7 +172,8 @@ class Desk:
                 from windows_io import launch
                 try:
                     self.last_launch=now
-                    self.notify(i,'Laden' if launch() else 'Actief')
+                    self.notify(i,'Laden' if launch() else
+                                'Actief' if self.sim.online else 'Geen API')
                 except OSError:self.notify(i,'Geen Steam')
         elif op=='setup' and not self.demo:pass
         elif op!='exit':self.execute(i,a)

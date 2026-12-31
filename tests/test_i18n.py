@@ -42,6 +42,35 @@ class Languages(unittest.TestCase):
             i18n.set_language(code)
             self.assertTrue(desk.keys()[i].active)
 
+    def test_api_ready_is_distinct_from_an_offline_game(self):
+        from types import SimpleNamespace
+        from profiles import UNKNOWN
+        desk=Desk()
+        self.addCleanup(desk.close)
+        game=SimpleNamespace(status='Offline',online=False)
+        with patch.object(desk,'sim',game),patch.object(desk,'demo',None),\
+                patch.object(desk,'d',{}),patch.object(desk,'p',UNKNOWN):
+            self.assertEqual(desk.keys()[7].action,('launch',))
+            disconnected=desk.connection_hint()
+            with patch('windows_io.launch',return_value=False):
+                desk.down(7)
+                desk.up(7)
+            self.assertEqual(desk.tip,'Geen API')
+            game.status='Koppelen'
+            waiting=desk.connection_hint()
+            game.online=True
+            game.status='Kies rit'
+            self.assertFalse(desk.keys()[7].action)
+            self.assertEqual(desk.keys()[7].label,'Kies rit')
+            ready=desk.connection_hint()
+            for language in i18n.LANGUAGES:
+                i18n.set_language(language)
+                self.assertIn('-HTTPAPI',i18n.tr(disconnected))
+                self.assertNotIn('-HTTPAPI',i18n.tr(ready))
+                for message in (disconnected,waiting,ready,'Geen API'):
+                    if language!='nl':
+                        self.assertNotEqual(message,i18n.tr(message))
+
     def test_installer_locales(self):
         with tempfile.TemporaryDirectory() as temp:
             for number,lang in zip((1043,1033,1031,1036,1034,2052,1041),i18n.LANGUAGES):

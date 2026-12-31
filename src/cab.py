@@ -374,6 +374,8 @@ def build(page,p,d,status='Offline',level=65):
         out[4:7]=[demo_key,auto,cfg]
         out[7]=Key('Opnieuw','reset','blue',('pick',p['name']),'Demo') if demo else (
             Key('Start TSW','play','green',('launch',),'Met API') if not connected else pause)
+        if not demo and not connected and status=='Kies rit':
+            out[7]=Key('Kies rit','seat','cyan',(),'TSW 7')
         out[12]=nav('Beveiliging','warning','safety','orange')
         out[13]=nav('Bestemming','map','pis','cyan') if p['short']=='SNG 3' else pause if demo else EMPTY
         out[19]=Key('Afstand','map','green',(),f"{d.get('km',0):.2f} km") if demo else EMPTY

@@ -275,7 +275,7 @@ class App:
         }.get(desk.page,'Menu of Esc brengt je terug. De demo bedient alleen de oefentrein.')
         if not demo and desk.page!='fleet':
             note=('Gebruik de fysieke bediening met TSW op de voorgrond. De virtuele hendels volgen het spel.'
-                  if d else 'Start TSW via Start TSW of voeg -HTTPAPI toe aan de startopties. Kies Demo om offline te oefenen.')
+                  if d else desk.connection_hint())
             if d and p is UNKNOWN:note='Onbekend type. Basisbediening via standaardtoetsen. Controleer de indeling in TSW.'
         if desk.page=='lang':note='Kies een taal op het deck. RailDeck onthoudt je keuze.'
         if desk.page.startswith('pis'):
