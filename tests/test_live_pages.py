@@ -13,6 +13,8 @@ from windows_io import SCAN
 
 
 def confirmed(client, p, actor, side):
+    # Even the fake /info handshake must never read a local TSW installation.
+    client.filename = Mock(read_text=lambda **kw: 'offline')
     api = FakeTSW()
     api.load(actor, 'offline', side)
     if p['icm']:
@@ -42,7 +44,9 @@ class LivePages(unittest.TestCase):
     def test_signaller_uses_the_cab_contact_or_the_interaction_menu(self):
         for short in ('ICMm 3','XC 220'):
             p = next(p for p in CATALOG if p['short'] == short)
-            d, _ = confirmed(simulator.Sim(), p, p['aliases'][0], '')
+            client=simulator.Sim()
+            self.addCleanup(client.close)
+            d, _ = confirmed(client, p, p['aliases'][0], '')
             if p['icm']:
                 for page, idx in [('rijden',22), ('koppelen',14), ('koppelen',22), ('safety',13)]:
                     self.assertEqual(build(page,p,d)[idx].action, ('hold','ContactSignaller',1,0))
