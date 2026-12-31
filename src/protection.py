@@ -34,6 +34,8 @@ def startup(train):
         nodes=_DIESEL
     elif train in ('Rotem','Palm Cloud'):
         nodes={'USCutIn':'AutomaticBrakeCutOut',**_DIESEL,'USControl':'FuelPump'}
+    elif train=='AC4400':
+        nodes={**_DIESEL,'USControl':'ControlSwitch'}
     elif train=='GP38-2':
         nodes={'USEngineRun':'EngineRun','USGenerator':'GenField','USControl':'ControlFuelP'}
     elif train=='SD40 TTC':

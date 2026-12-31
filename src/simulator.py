@@ -232,9 +232,10 @@ class Sim:
 
     def _request(self,route,verb,timeout):
         # TSW will close idle HTTP connections, sometimes within a single frame.
-        # Only adjacent reads in the same worker and cab share a connection.
-        reuse=(verb=='GET' and route.startswith(('get/','list/','subscription?'))
-               and not self.stop.is_set())
+        # A series of reads in one worker and cab may end with one command.
+        # Never retain a connection after a write, failed read or cab change.
+        keep=(verb=='GET' and route.startswith(('get/','list/','subscription?'))
+              and not self.stop.is_set())
         old=getattr(self.reads,'idle',None)
         self.reads.idle=None
         identity=self.identity
@@ -242,7 +243,11 @@ class Sim:
         if old:
             prior,stamp,cab=old
             age=time.monotonic()-stamp
-            if reuse and 0<=age<.008 and cab==identity and prior.sock is not None:
+            final_write=(verb=='PATCH' and route.startswith('set/'+ACTOR+'/')
+                         and ('.InputValue?Value=' in route or '.Interacting?Value=' in route)
+                         and identity is not None
+                         and self.snapshot.get('_id')==identity and not self.stop.is_set())
+            if (keep or final_write) and 0<=age<.008 and cab==identity and prior.sock is not None:
                 c=prior
             else:
                 prior.close()
@@ -253,7 +258,7 @@ class Sim:
             else:
                 c.timeout=timeout
                 c.sock.settimeout(timeout)
-            headers={'DTGCommKey':self.token,'Connection':'keep-alive' if reuse else 'close'}
+            headers={'DTGCommKey':self.token,'Connection':'keep-alive' if keep else 'close'}
             c.request(verb,'/'+route,headers=headers)
             resp=c.getresponse()
             body=resp.read()
@@ -261,7 +266,7 @@ class Sim:
             data=json.loads(body)
             if resp.status!=200 or data.get('Result')=='Error':
                 raise SimError(data.get('errorCode') or data.get('Message','TSW antwoordt niet'))
-            if (reuse and not resp.will_close and c.sock is not None
+            if (keep and not resp.will_close and c.sock is not None
                     and self.identity==identity and not self.stop.is_set()):
                 self.reads.idle=(c,received,identity)
                 c=None
@@ -477,6 +482,8 @@ class Sim:
                 self.fields['PowerNotch']=(ACTOR+'/PowerHandle_'+side+'.Function.GetCurrentOutputValue','ReturnValue')
             elif p['short'] in ('ALP-45DP','NJT ML'):
                 self.fields['PowerNotch']=(ACTOR+'/MasterController.Function.GetCurrentOutputValue','ReturnValue')
+            elif p['short']=='AC4400':
+                self.fields['PowerNotch']=(ACTOR+'/ThrottleAndBrake.Function.GetCurrentOutputValue','ReturnValue')
             if 'Bell' in self.special:
                 # The input can return to rest while the exterior bell keeps ringing.
                 self.fields['BellState']=(ACTOR+'/'+self.special['Bell'][0]+'.Function.GetCurrentOutputValue','ReturnValue')

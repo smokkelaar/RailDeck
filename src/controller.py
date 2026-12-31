@@ -473,19 +473,36 @@ class Control:
                 return
             goal=0 if args[1]==0 else max(0,min(len(steps)-1,pos+args[1]))
             if goal==pos:return
+            if sim.profile['short']=='AC4400' and pos==0:
+                # The AC4400CW locks the move from Idle to Setup in Neutral.
+                # Releasing an already applied brake must remain possible.
+                try:
+                    direction=sim.read('Reverser')
+                    if type(direction) not in (int,float) or direction not in (-1,1):
+                        self.notice(i,'Richting')
+                        return
+                    if handles.brake_index(steps,sim.read(name))!=pos:
+                        self.notice(i,'Eerst nul')
+                        return
+                except (KeyError,SimError,TypeError):
+                    self.notice(i,'Controleer')
+                    return
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or handles.shared_brake(sim.snapshot)!=steps
                     or self.cancel_before>start or not active_game()):return
             try:
                 sim.set(name,steps[goal])
             except SimError as exc:
-                # NJT cabs can drop a write between brake notches. Only
+                # The game can drop a write between brake notches. Only
                 # retry the same absolute brake command from the same notch.
                 # Idle, power, an uncalibrated reading or motion cancel it.
+                ac=sim.profile['short']=='AC4400'
                 if (str(exc) not in ('ConnectionAbortedError','RemoteDisconnected',
                                      'ConnectionResetError','IncompleteRead','TimeoutError')
-                        or sim.profile['short'] not in handles.LAP_BRAKES or not pos or not goal
+                        or (not ac and sim.profile['short'] not in handles.LAP_BRAKES)
+                        or not pos or not goal
                         or handles.brake_index(steps,current)!=pos):raise
+                if ac and (not abs(sim.read('LocoBrake')-1)<.002 or sim.read('Reverser') not in (-1,1)):raise
                 if (sim.read('class')!=vehicle[1] or sim.read('vehicle')!=vehicle[2]
                         or not abs(sim.read('speed'))<.03
                         or not abs(sim.read('TrainBrake')-.6)<.002
@@ -587,10 +604,24 @@ class Control:
                         finally:
                             if same_cab():sim.set(name,0)
                 finally:
-                    if same_cab():sim.set(name,0,'Interacting')
-                time.sleep(.085)
-                if (same_cab() and sim.read('BellState')==args[1] and sim.read(name) in (0,args[1])
-                        and sim.read('BellPressed') in (False,0)):return
+                    if same_cab():
+                        try:
+                            sim.set(name,0,'Interacting')
+                        except SimError:
+                            # A lost reply can also mean the release succeeded.
+                            # Only release again if our own contact is still down.
+                            if not same_cab():raise
+                            pressed=sim.read('BellPressed')
+                            if pressed is True and same_cab():
+                                sim.set(name,0,'Interacting')
+                            elif pressed is not False:raise
+                # The latched output and the returning button can settle on
+                # different frames. Recheck feedback without pressing again.
+                for _ in range(2):
+                    time.sleep(.085)
+                    if not same_cab():return
+                    if (sim.read('BellState')==args[1] and sim.read(name) in (0,args[1])
+                            and sim.read('BellPressed') in (False,0)):return
             except (SimError,KeyError,TypeError):
                 pass
             self.notice(i,'Controleer')
@@ -665,11 +696,12 @@ class Control:
                     or d.get('_nodes',{}).get(name)!=binding[0] or d.get(name)!=0):return
             start=time.perf_counter_ns()
             power='ArrowHandle' if train=='Arrow III' else 'Throttle'
-            service={'HSP46':.7,'NJT ML':.6,'Rotem':.45,'Palm Cloud':.45}.get(train,.65)
+            service={'HSP46':.7,'NJT ML':.6,'Rotem':.45,'Palm Cloud':.45,'AC4400':.6}.get(train,.65)
+            idle=.2 if train=='AC4400' else 0
             try:
                 pos=sim.read(power)
                 brake=sim.read('TrainBrake')
-                if (type(pos) not in (int,float) or not abs(pos)<(.205 if train=='Arrow III' else .005)
+                if (type(pos) not in (int,float) or not abs(pos-idle)<(.205 if train=='Arrow III' else .005)
                         or type(brake) not in (int,float) or not abs(brake-service)<.002):
                     self.notice(i,'Dienstrem')
                     return

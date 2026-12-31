@@ -530,6 +530,7 @@ NOTES = {
         "[NJT brake valve](#us-brakes)."
     ),
     "AC4400": (
+        "With the reverser in Neutral, the cab blocks **Setup**. Select a direction at a standstill. "
         "In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. "
         "Use **Dyn. off** and check for idle before applying power."
     ),

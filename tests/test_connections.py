@@ -1,4 +1,4 @@
-"""Only back-to-back reads from one cab may reuse a TSW HTTP connection."""
+"""One local read sequence, at most one final command and no cross-cab reuse."""
 from concurrent.futures import ThreadPoolExecutor
 from unittest import TestCase
 from unittest.mock import patch, Mock
@@ -45,7 +45,51 @@ class Sockets(TestCase):
         for c in self.opened[:2]:
             c.close.assert_called_once()
 
-    def test_all_writes_use_fresh_connections(self):
+    def test_one_immediate_cab_command_can_use_a_read_socket_then_closes_it(self):
+        self.s.snapshot={'_id':self.s.identity}
+        route='set/CurrentDrivableActor/Throttle.InputValue?Value=0.2000000'
+        self.s.request('get/CurrentDrivableActor/Throttle.InputValue')
+        self.s.request(route,'PATCH')
+        c,=self.opened
+        self.assertEqual(c.request.call_count,2)
+        self.assertEqual(c.request.call_args.kwargs['headers']['Connection'],'close')
+        c.close.assert_called_once()
+        self.s.request(route,'PATCH')
+        self.assertEqual(len(self.opened),2)
+
+    def test_failed_command_does_not_repeat_or_retain_connection(self):
+        self.s.snapshot={'_id':self.s.identity}
+        self.s.request('get/CurrentDrivableActor/Throttle.InputValue')
+        c,=self.opened
+        c.getresponse.side_effect=ConnectionAbortedError()
+        with self.assertRaises(SimError):
+            self.s.request('set/CurrentDrivableActor/Throttle.InputValue?Value=0.3000000','PATCH')
+        self.assertEqual(len(self.opened),1)
+        self.assertEqual(c.request.call_count,2)
+        c.close.assert_called_once()
+        self.s.request('get/A')
+        self.assertEqual(len(self.opened),2)
+
+    def test_momentary_button_cannot_share_press_and_release_on_one_socket(self):
+        self.s.snapshot={'_id':self.s.identity}
+        self.s.request('get/CurrentDrivableActor/Bell.Interacting')
+        path='set/CurrentDrivableActor/Bell.Interacting?Value='
+        self.s.request(path+'1','PATCH')
+        self.s.request(path+'0','PATCH')
+        self.assertEqual([x.request.call_count for x in self.opened],[2,1])
+        for c in self.opened:c.close.assert_called_once()
+
+    def test_stale_snapshot_or_idle_period_requires_fresh_connection(self):
+        for stale,pause,prop in ((True,0,'InputValue'),(False,.045,'InputValue'),(False,.045,'Interacting')):
+            self.opened.clear()
+            self.s.snapshot={} if stale else {'_id':self.s.identity}
+            self.s.request('get/A')
+            self.clock.return_value+=pause
+            self.s.request('set/CurrentDrivableActor/Bell.'+prop+'?Value=1','PATCH')
+            self.assertEqual(len(self.opened),2)
+            for c in self.opened:c.close.assert_called_once()
+
+    def test_unrelated_writes_use_fresh_connections(self):
         for verb in ('PATCH','POST','DELETE'):
             self.opened.clear()
             self.s.request('get/A')

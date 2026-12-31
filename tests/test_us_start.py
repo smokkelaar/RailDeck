@@ -5,6 +5,7 @@ import cab
 from controller import Control
 from profiles import CATALOG
 from protection import for_cab, startup
+from simulator import SimError
 from tests.test_german_cabs import fixture
 
 
@@ -28,18 +29,21 @@ class USStart(TestCase):
 
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
-            roles=startup(p['short'])
-            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC','Rotem','Palm Cloud','GP38-2'):
+            short=p['short']
+            freight=short in ('SD40 TTC','GP38-2','AC4400')
+            roles=startup(short)
+            if not freight and short not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','Rotem','Palm Cloud'):
                 self.assertEqual(roles,{})
                 continue
-            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2,'SD40 TTC':3,'GP38-2':3}.get(p['short'],4))
+            self.assertEqual(len(roles),3 if freight else {'CTC-3':3,'NJT ML':2}.get(short,4))
             for actor in p['aliases']:
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
                 if p['short']=='NJT ML':d['TrainBrake']=.6
                 if p['short'] in ('Rotem','Palm Cloud'):d['TrainBrake']=.45
-                if p['short'] in ('SD40 TTC','GP38-2'):d['LocoBrake']=1
-                for index,role in enumerate(roles,10 if p['short'] in ('NJT ML','SD40 TTC','GP38-2') else 9):
+                if freight:d['LocoBrake']=1
+                if short=='AC4400':d.update(TrainBrake=.6,Throttle=.2)
+                for index,role in enumerate(roles,10 if freight or short=='NJT ML' else 9):
                     key=cab.build('opstart',p,d)[index]
                     self.assertEqual(key.action,('set',role,1))
                     sim.set.reset_mock()
@@ -256,6 +260,40 @@ class USStart(TestCase):
                         ctrl.notice.assert_not_called()
                     finally:
                         ctrl.close()
+
+    def test_bell_release_retry_only_for_a_still_pressed_contact_in_the_same_cab(self):
+        for scenario in ('released','pressed','other_cab','slow','missing'):
+            with self.subTest(scenario=scenario):
+                sim,d,ctrl=self.bench('RVM_AC4400CW_YN2_C')
+                sim.springs.add('Bell')
+                d.update(BellPressed=False,BellState=0,Bell=0)
+                writes=[]
+                def pulse(role,value,prop):
+                    writes.append((value,prop))
+                    if value:
+                        d.update(BellPressed=True,BellState=1)
+                        return
+                    if len(writes)==2:
+                        if scenario=='other_cab':sim.identity=(2,'other','2','F')
+                        if scenario=='released':d['BellPressed']=False
+                        if scenario=='missing':d['BellPressed']=None
+                        if scenario=='slow':return
+                        raise SimError('ConnectionAbortedError')
+                    d['BellPressed']=False
+                def read(role):
+                    if role=='BellPressed' and scenario=='slow' and len(writes)==2:
+                        old=d[role]
+                        d[role]=False
+                        return old
+                    return d[role]
+                sim.read.side_effect=read
+                sim.set.side_effect=pulse
+                ctrl.perform(15,('set','Bell',1),d['_id'])
+                self.assertEqual(writes,[(n,'Interacting') for n in
+                                          ((1,0,0) if scenario=='pressed' else (1,0))])
+                if scenario in ('pressed','released','slow'):
+                    ctrl.notice.assert_not_called()
+                    self.assertFalse(d['BellPressed'])
 
     def test_bell_can_be_tried_and_reset_without_tsw(self):
         from demo import Demo

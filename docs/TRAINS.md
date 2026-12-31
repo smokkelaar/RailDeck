@@ -567,12 +567,12 @@ Check the power handle before applying traction. The train brake is a [timed val
 
 **AC4400** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · brake cut-in to Lead · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · engine run · generator field · control switch · brake cut-in to Lead · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
 
-In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
+With the reverser in Neutral, the cab blocks **Setup**. Select a direction at a standstill. In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
 
 <a name="train-csx-ac4400cw-yn3b"></a>
 
@@ -580,12 +580,12 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **AC4400** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · brake cut-in to Lead · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · engine run · generator field · control switch · brake cut-in to Lead · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
 
-In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
+With the reverser in Neutral, the cab blocks **Setup**. Select a direction at a standstill. In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
 
 <a name="train-csx-gp38-2-yn2"></a>
 

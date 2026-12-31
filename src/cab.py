@@ -459,6 +459,9 @@ def build(page,p,d,status='Offline',level=65):
             if index is None:
                 detail='Eerst nul' if steps and handles.in_power_range(handles.guarded_power(d['class']),d.get('Throttle')) else 'Geen stand'
                 return [Key(title,icon,'gray',(),detail) for icon in ('minus','plus')]
+            if p['short']=='AC4400' and index==0 and d.get('Reverser')==0:
+                return [Key(title,icon,'gray',('shared_brake','Throttle',delta),'Richting')
+                        for icon,delta in [('minus',-1),('plus',1)]]
             return [Key(title,icon,'orange',('shared_brake','Throttle',delta),handles.shared_label(steps,index))
                     for icon,delta in [('minus',-1),('plus',1)]]
         if not demo and name=='DynamicBrake' and name in d.get('_special',{}):
