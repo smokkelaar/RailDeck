@@ -4,6 +4,8 @@
 
 [**Download for Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [Quick start](docs/QUICKSTART.md) · [Train guide](docs/TRAINS.md) · [Nederlandse handleiding](docs/README.nl.md)
 
+The guide follows the current source code. See the [release notes](https://github.com/smokkelaar/RailDeck/releases) for changes included in each Windows installer.
+
 > **Questions about this repository?** Join [Server of Smokkelaar](https://discord.gg/XTkCwmTa97) and use `#tsw7`. Dutch and English are welcome.
 
 ![The 32 keys of the English main menu during an offline NS Koploper run at 56 km/h](docs/assets/deck-en.png)

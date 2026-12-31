@@ -24,6 +24,7 @@ RailDeck runs one instance per session. After a screen-only demo, close RailDeck
 | TSW connection and cab discovery | [simulator.py](../src/simulator.py), [discover.py](../src/discover.py) |
 | Commands, feedback and keyboard fallback | [controller.py](../src/controller.py), [windows_io.py](../src/windows_io.py) |
 | Handles and lighting | [handles.py](../src/handles.py), [lamps.py](../src/lamps.py) |
+| German speed selectors, tap changers and shunting desks | [german_cabs.py](../src/german_cabs.py) |
 | Safety systems, wipers, horns and buzzers | [protection.py](../src/protection.py), [signals_cab.py](../src/signals_cab.py) |
 | SNG destination controls | [pis.py](../src/pis.py), [pis_demo.py](../src/pis_demo.py) |
 | Shared actions and practice model | [desk.py](../src/desk.py), [demo.py](../src/demo.py) |
@@ -40,6 +41,8 @@ RailDeck runs one instance per session. After a screen-only demo, close RailDeck
 5. In TSW, record the route, service, vehicle variant and active cab. Check the detected profile and the controls at rest. Test driving separately with a clear route and working brakes. Verify movement, return to idle, braking and a complete stop. For a keyboard fallback, observe the result in the game. A button label or a queued command alone is insufficient evidence.
 
 ## Offline checks
+
+The [Windows workflow](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml) runs these checks on pushes to `main` and pull requests. It has read-only access to the repository and does not sign or publish builds. Live game tests are tracked separately in [Live test coverage](TESTING.md).
 
 Run these commands from the repository root. They require no active TSW session or USB device.
 
