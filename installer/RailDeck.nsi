@@ -26,8 +26,13 @@ VIAddVersionKey "FileDescription" "RailDeck Setup"
 VIAddVersionKey "FileVersion" "${WIN_VERSION}"
 VIAddVersionKey "LegalCopyright" "RailDeck"
 
-!define MUI_ICON "..\RailDeck.ico"
-!define MUI_UNICON "..\RailDeck.ico"
+!define MUI_ICON "${SOURCE}\RailDeck.ico"
+!define MUI_UNICON "${SOURCE}\RailDeck.ico"
+!ifdef SIGN_UNINSTALLER
+    ; Run after NSIS generates Uninstall.exe and before it embeds the image.
+    ; Fail the compilation on any signing or verification error.
+    !uninstfinalize '"%RAILDECK_BUILD_PYTHON%" -I -B "%RAILDECK_SIGN_HELPER%" --uninstaller "%1"' = 0
+!endif
 !define MUI_ABORTWARNING
 !define MUI_LANGDLL_ALLLANGUAGES
 !insertmacro MUI_PAGE_WELCOME
@@ -114,7 +119,7 @@ FunctionEnd
 ; Generate exact cleanup instructions at build time. Never erase a directory tree.
 ; Python is only needed on the build machine. Keep children ahead of their parents.
 !tempfile OWNED
-!system `python -I -B -c "from pathlib import Path; import sys; root=Path(sys.argv[1]); files=sorted((root/'_internal').rglob('*'),key=lambda p:-len(p.parts)); q=chr(34); d=chr(36); Path(sys.argv[2]).write_text(''.join(('RMDir ' if p.is_dir() else 'Delete ')+q+d+'CleanRoot'+chr(92)+str(p.relative_to(root)).replace(d,d+d)+q+chr(10) for p in files),encoding='utf-8-sig')" "${PAYLOAD}" "${OWNED}"` = 0
+!system `"%RAILDECK_BUILD_PYTHON%" -I -B -c "from pathlib import Path; import sys; root=Path(sys.argv[1]); files=sorted((root/'_internal').rglob('*'),key=lambda p:-len(p.parts)); q=chr(34); d=chr(36); Path(sys.argv[2]).write_text(''.join(('RMDir ' if p.is_dir() else 'Delete ')+q+d+'CleanRoot'+chr(92)+str(p.relative_to(root)).replace(d,d+d)+q+chr(10) for p in files),encoding='utf-8-sig')" "${PAYLOAD}" "${OWNED}"` = 0
 
 !macro Cleanup prefix
 Function ${prefix}CleanOwned

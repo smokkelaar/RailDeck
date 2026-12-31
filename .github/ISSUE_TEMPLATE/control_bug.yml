@@ -1,0 +1,51 @@
+name: Report a control problem
+description: Report a missing control, incorrect indication, delay or detection issue.
+title: "[Control] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep API keys, raw logs, usernames and game files private. A short description is usually enough.
+  - type: input
+    id: version
+    attributes:
+      label: RailDeck version
+      description: Look in the RailDeck window title.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Auto TSW
+        - Demo
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: Controller
+      multiple: true
+      options:
+        - Stream Deck XL
+        - TSC-X
+        - Virtual controls
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: train
+    attributes:
+      label: Train and cab
+      description: Include the variant, route, service and active cab if known.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Include the page, button, initial position, speed and any custom key bindings. What did you expect to see in TSW and on the deck?
+    validations:
+      required: true

@@ -11,10 +11,10 @@ if not exist .venv\raildeck-ready (
   "%PY%" -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.txt || goto failed
   echo ok> .venv\raildeck-ready
 )
-"%PY%" app.py %*
+"%PY%" src\app.py %*
 if errorlevel 1 goto failed
 exit /b 0
 :failed
-echo RailDeck kon niet starten. Controleer Python 3.12 en de melding hierboven.
+echo RailDeck could not start. Check Python 3.12 and the message above.
 pause
 exit /b 1

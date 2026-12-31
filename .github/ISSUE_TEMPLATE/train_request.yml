@@ -1,0 +1,33 @@
+name: Request a train
+description: Suggest a locomotive, trainset, cab car or route variant for RailDeck.
+title: "[Train] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [train guide](https://github.com/smokkelaar/RailDeck/blob/main/docs/TRAINS.md) and existing requests first.
+        A request is enough. If you would like to gift missing DLC on Steam, please message me on Discord in #tsw7 or here on GitHub before buying it. This helps me add, test and maintain the profile. Keep codes, Steam details and API keys private.
+  - type: input
+    id: train
+    attributes:
+      label: Which train or variant?
+      placeholder: Operator, class, formation or livery
+    validations:
+      required: true
+  - type: input
+    id: route
+    attributes:
+      label: TSW 7 route or DLC
+      description: Include the exact name or a Steam store page if available.
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Where can I test it?
+      description: A timetable service, start time, direction and driving cab make the train easier to find.
+  - type: textarea
+    id: controls
+    attributes:
+      label: Which controls matter most?
+      description: Mention unusual switches, brake positions, lighting or cab displays.

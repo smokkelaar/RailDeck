@@ -1,0 +1,117 @@
+# RailDeck quick start
+
+[Home](../README.md) · [Find a train](TRAINS.md#find-a-train) · [Cab procedures](#cab-procedures) · [Troubleshooting](#troubleshooting)
+
+## Install on Windows
+
+Download the file ending in `Windows-x64-Setup.exe` from the [latest release](https://github.com/smokkelaar/RailDeck/releases/latest). Close RailDeck if it is running. Open the installer, choose a language and follow the prompts. RailDeck installs for your account on Windows 10 and 11 x64. No separate Python installation is needed.
+
+### Check your download
+
+The current installer is unsigned. The SHA-256 file lets you compare the downloaded bytes with the published checksum. It cannot verify the publisher's identity.
+
+Download the installer and its matching `.sha256` file from the same release. In File Explorer, open the download folder in PowerShell. Use the actual installer filename for your version.
+
+```powershell
+$installer = 'RailDeck-0.1.4-Windows-x64-Setup.exe'
+$expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'Checksum mismatch. Stop and download again.' }
+'Checksum matches'
+```
+
+## Try the demo
+
+Open **RailDeck Demo** from the Windows Start menu. You only need a mouse. The Koploper is ready to drive.
+
+1. Drag **Power** upwards on the right. Watch the speed on the second key.
+2. Press **Idle**, then drag **Train brake** upwards. Once stopped, press **Release**.
+3. Choose **Trains**, a country and another train. **Restart** starts a fresh run.
+
+The demo uses a fictional route and simplified train protection. Camera and HUD keys give feedback in the demo. They operate the game in Auto mode.
+
+## Find the controls
+
+Press **Menu** or **Esc** in RailDeck to return home. Open **Drive** for doors, direction and horn, **Lights** for cab and passenger lighting, **Safety** for the selected train's systems or **Gauges** for instrument readings.
+
+Select **Language** in the window or **Menu → Deck → Language** on the XL. RailDeck remembers your choice. Install the corresponding Windows fonts for Chinese or Japanese if characters are missing.
+
+## Connect your hardware
+
+**Stream Deck XL** — Connect the 32-key XL by USB. If **Virtual XL** stays on screen, close other apps using the deck and reconnect it. Look for **XL connected**. Use **Deck** to set brightness. Hold **Quit deck** for two seconds to close RailDeck.
+
+**TSC-X** — Click **Calibrate**, select the correct controller and assign each lever an axis. Click **Min** at rest and **Max** at full travel. Click **Learn**, then press a physical button. Select **Enable TSC-X** and **Save**. Remove duplicate assignments in other controller software.
+
+Match each lever to its displayed position before taking over, including after a train change. For trains with a combined handle, braking takes priority. Release the brake and return **Power** to zero before applying power again. The third lever requires a separate locomotive brake with position feedback. The virtual TSC-X can be used to practise without a physical controller.
+
+## Drive in TSW
+
+Open **RailDeck Auto** or select **Auto TSW**. Press **Start TSW** to launch through Steam with `-HTTPAPI`. If you start the game separately, add `-HTTPAPI` in the game's Steam launch options and restart it.
+
+At **Pick service**, choose a run and sit in the driver's seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings. **Keyboard** means a control uses TSW’s default keys for step-by-step changes. A physical handle and the cab handle can then be in different positions.
+
+## Cab procedures
+
+### Class 220 Voyager
+
+1. Stop with power at zero. If the direction selector is off and the key is out, select **Start-up → Full service → Master key**.
+2. Select **Min brake**. This train needs the 20% brake position for direction changes.
+3. Choose **Drive → Neutral**, then **Forward** or **Reverse**. Check the arrow on the HUD before selecting **Release** and applying power.
+4. To shut down at a standstill, select **Min brake → Neutral**, then **Start-up → Direction (Off) → Full service → Master key**.
+
+In the demo the key is already in and the selector starts in forward. Try shutting down first, then practise starting again. The **Headlights** selector cycles through the eight light settings. The buzzer and AWS reset use separate cab contacts.
+
+### NS Koploper
+
+At a standstill in neutral, hold **Cab setup** for one second. Use **ATB on** and check the active indication. If the brake lever is locked, use **Brake pin**. Select a direction before applying power.
+
+Check brake pressure after releasing from brake step 7. If the handle stops at step 6, RailDeck checks that the brake pin is released and retries once. The signaller button uses a direct cab contact on the Koploper and opens the interaction menu on other trains.
+
+### NS SNG
+
+Select **Start-up → Master key** and **Safety → ATB on**. Check the active indication. The door keys follow the feedback from each side. If the combined handle sticks at the transition into braking, RailDeck checks the reported position and retries the requested move once.
+
+Stop and go to **Menu → SNG extras** to apply or release the parking brake. The highlighted key follows the valve and brake force. **…** means the brake is changing state. If neither key lights up, check the cab.
+
+### SNG destination display
+
+1. Stop. In TSW open the **left-hand destination display** in its enlarged view. From the normal driving view, press **1**, then **Left** three times. Click the display to enlarge it. Use the right mouse button for the cursor if needed.
+2. Open **Menu → Destination** on the deck. Check the display visually. TSW reports whether a digital display is open but cannot identify which one.
+3. Select the unit and confirm the yellow highlight in the cab. Press **Change → A – Z** and choose a first letter.
+4. Under **Stations**, select the corresponding screen position. Count left to right, six per row. For example, check position **2** under **Z** for Zwolle. Verify the destination on the train.
+5. Select the unit again and press **Restore** to return to the timetable. **Source** shows the manual or automatic setting reported for the current cab.
+
+TSW provides no writable station-name field. Each action sends one targeted mouse click to the game. Keep the mouse still. The positions were calibrated with two coupled units. Check the actual layout on other formations, aspect ratios and game versions. Demo uses a practice list and sends no clicks to TSW.
+
+### Germany and Austria
+
+- **DB 766 and 766 TTC** — At a standstill with power at idle, choose **Start-up → Full service** and check **Brake key**. Turn it on if needed. The **Master key** inserts the separate reverser handle. Select a direction, check the brake gauges and release to Running before applying power. The brake key starts on in Demo.
+- **BR 146.2 and 185** — At a standstill, apply the service brake. Use **Systems → Park brake** or **Release** when the cab offers both contacts. The indication uses valve position and cylinder force. Wait for the brake to settle. Traction may still be locked for another reason.
+- **ICE 3M, ICE T and Talent 2** — Where direct direction selection is available, the centre position is off on the ICE and neutral on the Talent 2. Selecting **Idle** on the ICE checks that the power handle moved past Min.
+- **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose a direction under **Drive**. To remove the handle, set direction to off first.
+- **PZB and Sifa** — A switch indication confirms the switch position only. Check the corresponding system in the cab. Hold spring-loaded controls as long as needed.
+
+### London Underground 1972 stock
+
+At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Reverser key**. Select **Inter** and operate the vigilance button. From **Shutdown**, move through **Emer. notch → Service → EP max** to reach the normal brake range. Check each position in the cab. The physical axis is unavailable in special positions.
+
+### United States
+
+- **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.
+- **NJT ALP-46, ALP-45DP and Multi-Level** — The lever chooses a valve position. Brake pressure depends on how long you hold that position. Clear dynamic braking before taking power on a shared handle.
+- **NJT Arrow III** — Direction and power share a handle. At neutral, use **Start-up → Master key** to insert the operating plug. Select direction under **Drive** at a standstill. Return to idle and then neutral before changing direction.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Offline or no speed | Restart TSW with `-HTTPAPI`, sit in a supported train, select Auto and check the active cab. A gauge can be blank if the train omits that value. |
+| Key has no visible effect | Keep the game in the foreground. Check the default bindings, the cab interlocks and whether the control requires a standstill. |
+| Physical lever stays inactive | Check calibration and match the lever to its cab position. Cancel conflicting controller mappings and check for a special brake position. |
+| Another instance opens | Close RailDeck completely before changing hardware mode. Minimising keeps the devices connected. |
+
+[Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml) with the route, train, service and active cab. Keep your local API key private.
+
+## Remove RailDeck
+
+Close RailDeck and uninstall it through Windows Settings under **Apps**. Calibration and language preferences remain in `%LOCALAPPDATA%\RailDeck`.

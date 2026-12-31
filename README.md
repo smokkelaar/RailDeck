@@ -1,119 +1,72 @@
 # RailDeck
 
-Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
+**Drive Train Sim World 7 with a Stream Deck XL, a TSC-X or both.** RailDeck switches controls when you change trains. Try the entire fleet with a mouse in the offline demo.
 
-**[Download RailDeck 0.1.3 for Windows x64](https://github.com/smokkelaar/RailDeck/releases/download/v0.1.3/RailDeck-0.1.3-Windows-x64-Setup.exe)** · [Release notes and checksum](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1.3) · [First release 0.1](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1)
+[**Download for Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [Quick start](docs/QUICKSTART.md) · [Train guide](docs/TRAINS.md) · [Nederlandse handleiding](docs/README.nl.md)
 
-**English** · Run the installer on 64-bit Windows 10 or 11. No separate Python installation is needed. Open **RailDeck Demo** from Start to practise or **RailDeck Auto** for live play. Use **Language** in the window or **Menu → Deck → Language** on the XL. The TSC-X needs one-time calibration. [Train list](TRAINS.md) · [Hardware setup](#tsc-x)
+> **Questions about this repository?** Join [Server of Smokkelaar](https://discord.gg/XTkCwmTa97) and use `#tsw7`. Dutch and English are welcome.
 
-[English quick start](QUICKSTART.md) · Nederlands · English · Deutsch · Français · Español · 简体中文 · 日本語
+![The 32 keys of the English main menu during an offline NS Koploper run at 56 km/h](docs/assets/deck-en.png)
 
-![Virtueel Stream Deck en TSC-X met een oefenrit in de Koploper](preview.png)
+## Your first drive
 
-## Beginnen
+1. **Install** on Windows 10 or 11 x64. Open [Releases](https://github.com/smokkelaar/RailDeck/releases/latest), choose the file ending in `Windows-x64-Setup.exe` and select a language. The installer includes Python. Close RailDeck first when updating.
+2. **Practise offline** from **Start → RailDeck Demo**. Drag **Power** up, watch the speed on key 2, press **Idle** and apply **Train brake**. Choose **Trains → country → train** to switch cabs.
+3. **Connect your controls** using the [hardware guide](docs/QUICKSTART.md#connect-your-hardware). Use the XL on its own, calibrate the TSC-X for independent use, or combine them.
+4. **Drive in TSW** from **Start → RailDeck Auto**. Choose **Start TSW** or add `-HTTPAPI` to the game's Steam launch options and restart TSW. Sit in the driver's seat and keep the game in the foreground.
 
-1. Sluit een eventueel geopende versie van RailDeck. Download de installer hierboven en kies de taal. Bij een update kun je over de vorige installatie heen installeren. Het bestand is niet digitaal ondertekend. De release bevat een SHA-256-controlebestand.
-2. De installer plaatst de app voor de huidige gebruiker in `%LOCALAPPDATA%\Programs\RailDeck`. Gebruik **RailDeck Demo** in het startmenu om te oefenen. **RailDeck Auto** en de bureaubladsnelkoppeling volgen TSW.
-3. Via **Taal** in het venster of **Menu → Deck → Taal** op de XL wissel je zonder herstart. RailDeck bewaart je voorkeur. De taal van TSW zelf blijft gelijk. Voor Chinese en Japanse tekst gebruikt RailDeck de bijbehorende Windows-lettertypen.
-4. Verwijderen kan via de geïnstalleerde apps van Windows. De kalibratie en taalkeuze blijven bewaard in `%LOCALAPPDATA%\RailDeck`.
+The current Windows installer is **unsigned**. A matching SHA-256 file is available under Assets. [Check your download](docs/QUICKSTART.md#check-your-download) · [Signing preparation](docs/CODE_SIGNING.md)
 
-### Vanuit de broncode starten
+Switch languages in **Menu → Deck → Language**. RailDeck remembers your choice.
 
-1. Installeer [Python voor Windows](https://www.python.org/downloads/windows/) met de Python Launcher en Tcl/Tk. Getest met Python 3.12 x64.
-2. Kies op GitHub **Code → Download ZIP** en pak het bestand uit. Open de uitgepakte map en dubbelklik op **Start.cmd**. Bij de eerste start installeert het script de pakketten uit `requirements.txt` in een aparte map `.venv`. Hiervoor is internet nodig.
-3. De Koploper staat rijklaar in de demo. Schuif **Tractie** rechts omhoog. Bekijk de snelheid op toets twee en zet de tractie met **Nul** terug. Sleep **Treinrem** omhoog, wacht tot je stilstaat en druk **Rem los**.
-4. Via **Treinen → land → trein** begin je een nieuwe oefenrit. Met **Menu** of **Esc** ga je terug. Minimaliseren houdt de fysieke bediening actief. Sluit het venster om het deck vrij te geven.
+English · Nederlands · Deutsch · Français · Español · 简体中文 · 日本語
 
-De app ondersteunt één actieve sessie. De opdrachten `Start.cmd --demo` en `Start.cmd --auto` kiezen een modus. Met `Start.cmd --screen` start je zonder USB of joystick. Sluit een lopende sessie eerst af om de hardwarekeuze te wijzigen.
+## Which trains are included?
 
-## 46 profielen en 77 cabineklassen
+[**46 profiles covering 77 cab classes**](docs/TRAINS.md#find-a-train). The guide lists the deck label, vehicle variants, route packs and available controls for each train.
 
-![Treinkiezer met Duitse treinprofielen](fleet.png)
+| Country | Profiles | Examples |
+| --- | ---: | --- |
+| [Netherlands](docs/TRAINS.md#netherlands) | 2 | NS ICMm3 Koploper, SNG3 Sprinter |
+| [Germany](docs/TRAINS.md#germany) | 14 | ICE 3M, ICE T, Talent 2, BR 146.2, BR 185, DB 766 |
+| [Austria](docs/TRAINS.md#austria) | 2 | ÖBB 1116 Taurus, ÖBB 4024 Talent |
+| [Great Britain](docs/TRAINS.md#great-britain) | 11 | Class 220 Voyager, Class 153, GWR 802, 1972 Tube Stock, Stanier 8F |
+| [United States](docs/TRAINS.md#united-states) | 17 | MBTA HSP46, NJT Arrow III, CSX AC4400CW, Tri-Rail Rotem |
 
-De [treinlijst](TRAINS.md) vermeldt alle profielen, gegroepeerde varianten, hendels en lichtbediening. De catalogus is ingebouwd. Je kunt alle profielen oefenen zonder de betreffende DLC te bezitten. In TSW heb je de betreffende content nodig. De app bevat geen treinen of spelbestanden.
+[Find trains by route](docs/TRAINS.md#route-index) · [Compare controls](docs/TRAINS.md#control-guide) · [Cab procedures](docs/QUICKSTART.md#cab-procedures)
 
-- **Rijden** groepeert richting, deuren, verlichting en tyfoon. De onderste rij blijft op de bedieningspagina’s beschikbaar voor tractie, rem, bevestiging en noodrem.
-- **Licht** bevat extra schakelaars per cabine. Op de SNG kun je bijvoorbeeld de treinverlichting en leeslamp bedienen. Op de Koploper zijn ook de afzonderlijke seinlampen beschikbaar.
-- **Beveiliging** groepeert functies voor onder meer ATB, PZB en AWS. Op de Koploper en de SNG vraagt **ATB aan** alleen om inschakelen. De knop geeft pas **Actief** aan als TSW de werking bevestigt. **ATB kwit** op de Koploper bedient het afzonderlijke bevestigingscontact. Bij andere treinen kan de beveiligingstoets een schakelaar omzetten.
-- **Standen** biedt snelle keuzes voor directe hendels. **Meters** toont onder meer snelheid, luchtdruk en de volgende beperking als de gegevens beschikbaar zijn.
+Demo uses simplified physics and a fictional route. Live driving requires TSW 7 and the matching content. RailDeck includes no game files or DLC.
 
-De demo gebruikt een fictieve lijn met snelheidswisselingen. De versnelling en remvertraging verschillen per voertuiggroep. De beveiliging is een vereenvoudigd oefenmodel. Camera- en HUD-toetsen tonen alleen feedback. Gebruik **Opnieuw** voor een verse rit.
+## How the controls work
 
-## Auto TSW
+**Menu** takes you back to one home screen. Open **Drive** for direction, doors and horn, **Lights** for the switches available in your cab or **Gauges** for live readings. The bottom row on driving pages keeps power, brakes and emergency braking within reach.
 
-Kies **Auto TSW**. Met **Start TSW** op het hoofdmenu start de Steam-versie met `-HTTPAPI`. Wie het spel apart opent, voegt `-HTTPAPI` toe bij de Steam-startopties van TSW 7. Start het spel opnieuw als deze optie net is toegevoegd. Ga op de bestuurdersstoel zitten en laat TSW op de voorgrond staan.
+In Auto, RailDeck reads the active vehicle through the local TSW API at `127.0.0.1:31270`. It matches the vehicle class, checks the active cab where available and selects the corresponding controls. An unknown train gets basic controls. The connection key stays on your computer.
 
-RailDeck volgt de klasse, het voertuignummer en waar beschikbaar de actieve cabine via het lokale adres `127.0.0.1:31270`. Het leest de door het spel aangemaakte CommAPIKey lokaal. Deel de sleutel nooit. Auto wisselt de bediening bij een ander voertuig. Bij een onbekend type verschijnt de basisbediening. De virtuele hendels dienen in Auto als uitlezing. Bedienen doe je dan via de fysieke apparaten.
+- Direct controls can operate switches such as passenger lighting on supported trains. **Keyboard** indicates a relative shortcut using the default TSW bindings. A reading can stay blank when TSW provides no feedback.
+- The [SNG destination screen](docs/QUICKSTART.md#sng-destination-display) uses individual clicks on the enlarged in-game display. Check the screen and formation before sending a command.
+- A recognised train can still have untested variants, shortcuts or functions during motion. The virtual TSC-X has been tested with simulated input. Physical calibration still needs verification on a real unit.
 
-De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDeck directe hendels en extra verlichting zodra de API de benodigde namen, schrijfbaarheid en waarden bevestigt. Per hendel is er een terugval op TSW-toetsen. **Via toets** betekent dat de bediening relatief werkt. De fysieke stand en de stand in het spel kunnen dan verschillen. Een gecombineerde hendel gebruikt dezelfde as voor tractie en remmen. Bij ontbrekende data kunnen meters leeg blijven.
+## Request a train
 
-### In de cabine
+Missing a locomotive or a route variant? [Open a train request](https://github.com/smokkelaar/RailDeck/issues/new?template=train_request.yml) or message me in **#tsw7** on [Discord](https://discord.gg/XTkCwmTa97). Include the exact train, route or DLC and a service I can use to test it.
 
-- **Koploper** — Houd bij stilstand in neutraal **Basis aan** één seconde vast. Schakel **ATB aan** in en controleer de indicatie. Gebruik bij een vergrendelde remhendel **Rempen**. Kies een rijrichting voordat je tractie geeft.
-- **SNG** — Kies **Opstart → Sleutel** en daarna **Beveiliging → ATB aan**. De deurknoppen volgen de terugmelding van de deuren aan elke kant. De gecombineerde hendel kan op de overgang naar de rem blijven steken. RailDeck controleert de stand en herhaalt de gevraagde beweging daar zo nodig één keer.
-- **Parkeerrem SNG** — Kies bij stilstand **Menu → SNG extra → Parkeer aan** of **Parkeer los**. De markering volgt de klepstand én de gemeten remkracht. **Vast** betekent dat de parkeerrem kracht levert en **Los** dat de remkracht nul is. Tijdens het omschakelen zie je **…**. Bij ontbrekende terugmelding blijven beide knoppen op **Druk** staan. Controleer dan de stand in de cabine.
-- **ÖBB 1116 Taurus** — Zet bij stilstand de tractie op nul. Steek de rijrichtingshendel in via **Opstart → Sleutel**. Kies onder **Rijden** voor vooruit, neutraal of achteruit. Voor het uitnemen zet je de hendel eerst op **Opstart → Richting → Uit** en druk je nogmaals op **Sleutel**.
-- **Rijrichting** — Bij onder meer de Class 150, 153 en 802 is uit een aparte stand naast neutraal. Zet de tractie op nul en kies de rijrichting bij stilstand. Waar TSW de standen doorgeeft, zie je de actieve keuze op het deck. Met **Richting +** en **Richting –** ga je per stap door de standen van het spel. Bij de Class 220 bleef de rijrichting in de proef op uit staan. Controleer bij die trein de sleutel en de rijrichting in de cabine.
-- **Duitse treinen** — Waar beschikbaar bedienen **PZB** en **Sifa** de eigen schakelaars van de trein. De stand van een schakelaar is geen controle van de volledige beveiliging. Houd veercontacten als **Wachsam**, **Vrijgeven** en **Befehl** ingedrukt zolang dat nodig is.
-- **Wissers** — Gebruik **Cabine** voor stappen omhoog en omlaag. De parkeerstand staat op een eigen positie bij de ICE T, ICE 3M, BR 425, de 766 en de Londense metro.
-- **Londense metro uit 1972** — Open **Opstart**. Zet bij stilstand de stuursleutel, stuurstroom en rijsleutel aan. Kies **Inter** en activeer de dodemansknop. Vanuit **Afsluiten** bereik je via **Noodstand → Dienstrem → EP max** het gewone rembereik. Controleer elke stand in de cabine. Bij de speciale remstanden blijft de fysieke as buiten gebruik. De rode **Noodrem** rechtsonder blijft altijd bereikbaar.
-- **Amerikaanse remhendels** — Bij een ondersteunde automatische rem toont **Opstart** de standen **Dienstrem**, **Suppression** en **Handle off** apart. De fysieke remas gebruikt alleen het normale rembereik. Kies bij stilstand eerst **Dienstrem** als de hendel in Handle off staat.
-- **NJT ALP-46, ALP-45DP en Multi-Level** — De remas kiest een klepstand. Van laag naar hoog zijn dat lossen, vasthouden, lap en dienstrem. De druk hangt af van de tijd in de gekozen stand. Op de ALP-46 deelt de tractiehendel zijn bereik met de dynamische rem.
-- **NJT Arrow III** — De rijrichting en tractie delen één hendel. Gebruik in de neutrale stand **Opstart → Sleutel** om de bedieningsstekker te plaatsen. Kies bij stilstand de richting onder **Rijden**. De tractieas blijft aan die kant van de hendel. Zet voor een richtingswissel eerst de tractie op nul en kies dan neutraal.
+If I don't own the DLC, you can optionally **gift it to me on Steam** so I can add, test and maintain the profile. Please message me on Discord or GitHub first so we can confirm the right add-on, avoid duplicates and arrange Steam details privately. Requests are welcome without a gift. Please keep gift codes and personal details out of public issues.
 
-### SNG · bestemming kiezen
+[Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-1. Zet de trein stil. Open op de SNG het **linker scherm met Bestemming** in de vergrote schermweergave van TSW. Vanuit de normale zitplaats kom je er met **1** en driemaal **pijl links**. Klik op het scherm om het uit te vergroten. Gebruik zo nodig de rechtermuisknop voor de muiscursor.
-2. Kies **Menu → Bestemming** op het deck. Controleer zelf dat het juiste scherm voor je staat. TSW meldt dát een digitaal scherm actief is, maar geeft niet door welk scherm dat is.
-3. Kies het stel dat je wilt aanpassen en controleer de gele markering. Druk **Wijzigen → A – Z** en kies een beginletter. Via **Stations** selecteer je de overeenkomstige positie op het scherm van de trein. Tel van links naar rechts, zes per rij. Bij **Z** staat Zwolle op positie **2**. Controleer de nieuwe bestemming op de trein.
-4. Kies opnieuw het betreffende stel en druk **Herstellen** voor de automatische dienstbestemming. De knop **Bron** toont de gemelde handmatige of automatische stand van de huidige cabine.
+## Work on RailDeck
 
-De stationsnaam is geen schrijfbaar API-veld. Elke schermtoets stuurt één gerichte muisklik in het actieve spelvenster. Houd de muis daarbij stil. De posities zijn afgestemd op het vergrote SNG-scherm bij twee gekoppelde stellen. Controleer de positie bij een andere samenstelling, schermverhouding of spelversie. Het deck voert geen zoekopdrachten zelfstandig uit. In de demo kun je met twee stellen en een oefenlijst werken zonder dat RailDeck muisinvoer verstuurt.
+| Folder | Contents |
+| --- | --- |
+| [src](src/) | Windows app, train profiles, controls, API connection and translations |
+| [docs](docs/) | Setup, cab procedures, train catalogue and signing guide |
+| [tests](tests/) | Offline checks with simulated cabs and controllers |
+| [tools](tools/) | Train guide and deck preview generators |
+| [installer](installer/) | Windows packaging and signing tools |
 
-De toetsbediening gaat uit van de standaardindeling. Controleer de remrichting bij stilstand in de TSW-toetsinstellingen. Voor aparte automatische remmen gebruikt de terugval apostrof voor meer en puntkomma voor minder rem. Pas zo nodig `relative()` in `cab.py` aan. Zie ook de [bedieningsgids van Dovetail](https://support.dovetailgames.com/hc/en-us/articles/36105734473234-Train-Sim-World-Controls-Guide).
+With Python 3.12 x64 and Tk installed, run `Start.cmd --demo --screen` to try the source version without hardware. The first run downloads dependencies into a local virtual environment.
 
-## TSC-X
+[Development and tests](docs/DEVELOPMENT.md) · [Build the installer](installer/README.md) · [Release history](https://github.com/smokkelaar/RailDeck/releases)
 
-De virtuele TSC-X heeft drie hendels en elf knoppen. Probeer de twee virtuele panelen samen in de demo. De app leest een fysieke joystick via Windows WinMM en heeft geen Stream Deck nodig om te rijden.
-
-1. Sluit de controller aan en open **Kalibreer**. Selecteer zo nodig de juiste joystick. Controleer of de meters op de hendels reageren.
-2. Wijs de assen toe. Leg de ruststand en uiterste stand per hendel vast. Leer de gewenste knoppen door ze in te drukken. Schakel de fysieke bediening in en sla op.
-3. Probeer eerst de demo. Na aansluiten en bij een treinwissel neemt RailDeck de eerste asstanden als uitgangspunt. Breng een absolute hendel eerst naar de stand die je op het scherm ziet. Beweeg hem daarna om over te nemen.
-4. Schakel dubbele toewijzingen in andere controllerprogramma’s uit. Laat één toepassing per hendel de opdrachten naar het spel sturen.
-
-Bij een gecombineerde tractie- en remhendel in TSW krijgt de rem voorrang als je beide fysieke assen beweegt. Breng na het remmen de tractiehendel eerst terug naar nul voordat je weer vermogen vraagt.
-
-De toewijzing is lokaal en gedeeld. RailDeck vertaalt die naar de gekozen trein. De derde as bedient de locrem. In Auto moet TSW een afzonderlijke locrem met een geldige stand melden. Een aantal Amerikaanse locomotieven heeft een directe koppeling. Bij de overige locomotieven werkt de as met relatieve toetsen. Op een gedeelde tractiehendel van de AC4400, ALP-45DP, NJT Multi-Level en Tri-Rail moet de dynamische rem eerst naar de neutrale stand voordat RailDeck tractie overneemt. Documentatie van de fabrikant staat bij [Sim Workshop](https://www.simworkshop.net/products/tsc-x-train-simulator-controller).
-
-## Stream Deck XL
-
-De fysieke koppeling is bedoeld voor de XL met 32 toetsen en USB-ID `0fd9:008f`. Sluit andere programma’s die hetzelfde deck bedienen. RailDeck probeert na loskoppelen opnieuw verbinding te maken. Zonder XL blijven het venster en een ingeschakelde TSC-X beschikbaar. In **Deck** kun je de helderheid wijzigen. Houd **Deck uit** twee seconden ingedrukt om af te sluiten.
-
-## Controle en ontwikkeling
-
-De offline tests gebruiken gesimuleerde TSW-antwoorden en joystickrapporten. Ze controleren onder meer de profielkeuze, verwisseling van cabines, directe standen, focusverlies en het loskoppelen. De profielen zijn nog niet allemaal live gereden. Fysieke TSC-X-kalibratie en de werking van individuele cabinefuncties moeten op de eigen installatie worden geverifieerd.
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -v
-.\.venv\Scripts\python.exe app.py --demo
-```
-
-| Bestand | Functie |
-|---|---|
-| `profiles.py`, `inventory.json` | Profielnamen en exacte cabineklassen |
-| `cab.py`, `layout.py`, `keyart.py` | Knopindeling, Koploper en afbeeldingen |
-| `handles.py`, `lamps.py`, `discover.py` | Hendelstanden, lichtschakelaars en API-detectie |
-| `protection.py`, `signals_cab.py` | Beveiliging, wissers, tyfoons en zoemers |
-| `pis.py`, `pis_demo.py` | SNG-bestemmingsscherm en oefenlijst |
-| `i18n.py`, `locale_*.py` | Taalkeuze en vertalingen |
-| `installer/build.py`, `installer/RailDeck.nsi` | Windows-build en installatie |
-| `simulator.py`, `controller.py`, `windows_io.py` | Aanmelding bij TSW, terugkoppeling en invoer |
-| `desk.py`, `demo.py` | Gedeelde bediening en offline oefenrit |
-| `tscx.py`, `calibration.py`, `device.py` | Fysieke controllers |
-| `app.py`, `virtual.py` | Windows-venster en virtuele hendels |
-
-Instellingen en het lokale logboek staan in `%LOCALAPPDATA%\RailDeck`. Bij een probleem zijn treintype, route, cabinezijde, bedieningsmodus en het resultaat van de toets nuttig. Laat sleutels, gebruikersnamen, saves en spelbestanden weg.
-
-Onafhankelijk hobbyproject voor simulatie. Niet verbonden aan Dovetail Games, Elgato of Sim Workshop.
+Independent simulator project. RailDeck is unaffiliated with Dovetail Games, Elgato and Sim Workshop.

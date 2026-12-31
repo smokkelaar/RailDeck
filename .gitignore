@@ -19,3 +19,13 @@ metadata.json
 *.local.json
 *.lnk
 .DS_Store
+
+# Keep signing material and local installer outputs out of version control.
+*.pfx
+*.p12
+*.pem
+*.cer
+*.pvk
+*.exe
+*.msi
+*.sha256
