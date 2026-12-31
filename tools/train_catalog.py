@@ -213,8 +213,8 @@ def describe(p, actor, side):
         direct.extend(("shared direction and power handle", "train brake"))
     elif short == "8F TTC":
         import steam_cab
-        check({"Throttle", "TrainBrake", *steam_cab.ROLES} <= roles, "Missing steam controls")
-        direct.extend(("regulator", "vacuum brake", "cylinder cocks", "firebox door", "blower",
+        check({"Throttle", "TrainBrake", "SteamSand", "Reverser", *steam_cab.ROLES} <= roles, "Missing steam controls")
+        direct.extend(("regulator", "vacuum brake", "front and rear sanding", "cylinder cocks", "firebox door", "blower",
                        "small and large ejectors", "front and rear dampers",
                        "live and exhaust steam injectors with separate water valves"))
     else:
@@ -498,8 +498,10 @@ NOTES = {
         "Check the parking brake in the cab if the deck cannot confirm its state."
     ),
     "8F TTC": (
-        "Open Start-up for the two ejectors and both dampers. Systems has the steam and water controls "
-        "for each injector. Check the in-cab gauges and the fireman setting before changing a valve."
+        "Stop with the regulator closed and both brakes fully applied. On Drive, select Neutral before changing "
+        "direction. Forward and Reverse request 75%. The two Direction keys adjust the wheel in 5-point steps. "
+        "Hold the front or rear sand key under Safety. Start-up has the ejectors and dampers. Systems has "
+        "both injectors. The automatic fireman can move a control back."
     ),
     "CTC-3": (
         "Key-out is a position on the reverser. Select full service if the brake starts in Handle Off."

@@ -251,6 +251,8 @@ def neutral(actor: str) -> float:
     return _coast.get(_actor_name(actor), 0.)
 
 
+STEAM_CUTOFF=(-1,0,1)+tuple(i/15 for i in range(-14,15) if i)
+
 def direction_controls(train, cab, actor=''):
     """Direct reverser positions, always reverse, neutral, forward, then optional off.
 
@@ -263,6 +265,10 @@ def direction_controls(train, cab, actor=''):
         return controls
 
     if train=='LU 1972':return dict(TUBE_SWITCHES)
+    if train=='8F TTC' and _actor_name(actor)=='RVM_TTC_8F_Engine_C':
+        # The winding lever returns to zero after each turn. The separate
+        # RailDriver input accepts a signed target for the wheel instead.
+        return pair('Reverser_RailDriver',None,STEAM_CUTOFF)
     if train in ('ICE 3M','ICE T'):return pair('Reverser',None,(0,.5,1))
     if train=='BR 425':
         return pair('Reverser',None,(0,.66,1,.33))

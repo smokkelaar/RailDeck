@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **25 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **26 profiles**.
 
-**799 of 967 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**816 of 969 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -95,7 +95,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
 | [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 19 / 23 | Partial | 3.4 |
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 12 / 12 | Recorded | 2.9 |
-| [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 18 | Pending | — |
+| [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 16 / 20 | Recorded | 2.2 |
 | [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 21 / 23 | Recorded | 2.3 |
 | [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 33 | Partial | 1.2 |
 | [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 22 / 33 | Pending | — |
@@ -109,7 +109,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **GWR Class 150/2** — right door release, sander
 - **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
 - **GWR Class 802 (9 cars)** — close left doors, close right doors, left door release, right door release
-- **Stanier 8F TTC** — blower, cylinder cocks, exhaust steam injector, exhaust steam injector water valve, firebox door, front damper, large ejector, live steam injector, live steam injector water valve, power handle, rear damper, small ejector
+- **Stanier 8F TTC** — blower, firebox door, front damper, rear damper
 - **TfW Class 150/2** — right door release, sander
 - **TfW Class 153 PRM** — AWS acknowledgement, door closing, high horn, left door release, low horn, right door release, sander, train brake
 - **TfW Class 153 PRM Lite** — AWS acknowledgement, high horn, left door release, low horn, power handle, right door release, sander, train brake, wipers
@@ -137,7 +137,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 18 / 20 | Recorded | 1.3 |
 | [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 16 / 21 | Recorded | 2.7 |
 | [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 19 | Pending | — |
-| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 19 | Pending | — |
+| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 16 / 19 | Pending | — |
 
 <details>
 <summary>Still to check · United States</summary>
@@ -157,6 +157,6 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **NJT Multi-Level Cab Car** — brake cut-in button, master key
 - **SD40-2 TTC** — control switch, engine run, freight brake cut-in, MU-2A lead selector, power handle
 - **Tri-Rail Rotem Bi-Level Cab Car** — brake cut-in, control switch, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser, sander
-- **Tri-Rail Rotem Bi-Level Palm Cloud** — brake cut-in, control switch, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser, sander
+- **Tri-Rail Rotem Bi-Level Palm Cloud** — control switch, engine run, power handle
 
 </details>

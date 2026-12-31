@@ -173,9 +173,12 @@ Choose **Forward** and check the cab before releasing the brakes. A full EP brak
 
 Use the regulator and vacuum brake on **Drive**. For the other controls, check which tasks the fireman is handling in TSW before changing a setting.
 
+- To set the reverser, stop, close the regulator and fully apply both the steam brake and the combined vacuum brake. In the demo, use the highest service brake step. On **Drive**, select **Neutral** before changing direction. The forward and reverse keys wind the wheel to +75% and −75%. The two direction steps adjust cut-off by about five percentage points. Let the wheel settle before the next tap. The first step may read 6% in the cab.
+- On **Safety**, hold the front or rear sand key and release it to return the lever to centre. The off key also centres the lever.
 - **Start-up** has a pair of keys for each ejector and for each damper. The front and rear dampers have five positions, including fully open and fully closed.
 - **Systems** puts the steam and water controls for each injector in separate pairs. Use the first two pairs after the blower for steam and the last two for water. In each group the live steam injector comes first, then the exhaust steam injector.
 - Both pages have the cylinder cocks, firebox door and blower in the same positions. Each tap moves one control. If the fireman or another input moves the valve, check its new reading before tapping again.
+- With the automatic fireman active, the firebox door and dampers may move back. In the training run the blower reading was visible, but changes from RailDeck could not be confirmed.
 
 The percentage shows the valve position. Check steam pressure and the water level in the cab. The [live test table](TESTING.md) lists which controls have returned matching readings in TSW.
 

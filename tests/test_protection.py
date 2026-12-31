@@ -221,6 +221,11 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertEqual(node,role)
                                 self.assertEqual(values[0],0)
                                 self.assertEqual(values[-1],1)
+                            elif role=='SteamSand':
+                                self.assertEqual(profile['short'],'8F TTC')
+                                self.assertEqual(node,'Sander')
+                                self.assertEqual(values,(-1,0,1))
+                                self.assertNotIn('Sander',actions)
                             elif role in ('Wipers','WiperLeft','WiperRight'):
                                 labels = wiper_labels(profile['short'])
                                 self.assertEqual(len(values), len(set(values)))

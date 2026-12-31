@@ -302,10 +302,19 @@ def security(p,d):
                      'Aan' if on else 'Uit',on)
     signaller=(hold('Seinpost','link','ContactSignaller') if p['icm']
                else kb('Seinpost','link','TAB',detail='Menu'))
-    sand='Wielslip' if p['short'] in doors.INTERCITY else 'Zand'
-    return [switch,dead,ack,free,override,signaller,bell,momentary('Sander',sand,'down',kb(sand,'down','X')),
-            reminder,
-            momentary('AlertAck','Sifa kwit' if s=='PZB' else 'Alert','check',kb('Alert','check','Q','yellow')),
+    if p['short']=='8F TTC':
+        free=override=EMPTY  # Keep the TSC-X release and override slots unassigned.
+        value=protection.steam_sand_position(d)
+        # Cab and coupling reuse the front sand key from the safety page.
+        contacts=[EMPTY]*3 if value is None else [
+            Key('Zand voor','up','yellow',('hold','SteamSand',1,0),'Vasthouden',value>.95),
+            Key('Zand achter','down','yellow',('hold','SteamSand',-1,0),'Vasthouden',value<-.95),
+            Key('Zand uit','minus','cyan',('set','SteamSand',0),'',abs(value)<.05)]
+    else:
+        sand='Wielslip' if p['short'] in doors.INTERCITY else 'Zand'
+        contacts=[momentary('Sander',sand,'down',kb(sand,'down','X')),reminder,
+                  momentary('AlertAck','Sifa kwit' if s=='PZB' else 'Alert','check',kb('Alert','check','Q','yellow'))]
+    return [switch,dead,ack,free,override,signaller,bell,*contacts,
             nav('Opstart','key','opstart'),nav('Rijden','train','rijden'),nav('Meters','gauge','meters'),
             nav('Licht','light','licht'),nav('Cabine','seat','cabine'),kb('Pauze','pause','ESC','gray')]
 
@@ -594,6 +603,10 @@ def build(page,p,d,status='Offline',level=65):
         if 'SequenceHorn' in extra and 'SequenceHorn' in d:
             out[15]=hold('Hoornreeks','horn','SequenceHorn',*extra['SequenceHorn'])
         if sec[6].action[:2]==('set','Bell'):out[15]=sec[6]
+        if steam and (demo or direction==handles.STEAM_CUTOFF):
+            out[16],out[17],out[18],out[12],out[13]=steam_cab.wheel_keys(d)
+        elif steam:
+            out[16:19]=[EMPTY,Key('Richting','minus','gray',detail='Geen stand'),EMPTY]
         if minimum:out[22]=minimum
         if p['freight']:out[8:10]=adj('Locrem','LocoBrake',']','[')
     if page=='licht':

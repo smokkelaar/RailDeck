@@ -349,6 +349,10 @@ Wisser L|Wiper L|Wischer L|Essuie-gl. G|Limpia izq.|左雨刷|左ワイパー
 Wisser R|Wiper R|Wischer R|Essuie-gl. D|Limpia der.|右雨刷|右ワイパー
 Wit|White|Weiß|Blanc|Blanco|白|白
 Zand|Sand|Sanden|Sablière|Arena|撒砂|砂まき
+Zand voor|Front sand|Sand vorn|Sable AV|Arena del.|前部撒砂|前方砂まき
+Zand achter|Rear sand|Sand hinten|Sable AR|Arena tras.|后部撒砂|後方砂まき
+Zand uit|Sand off|Sand aus|Sable arrêt|Sin arena|停止撒砂|砂まき停止
+Vasthouden|Hold down|Gedrückt halten|Maintenir|Mantener|按住|長押し
 Wielslip|Slip/slide|Schlupf|Patinage|Patinaje|防滑|空転・滑走
 Zoemer|Buzzer|Summer|Buzzer|Zumbador|蜂鸣器|ブザー
 """

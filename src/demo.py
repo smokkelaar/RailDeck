@@ -81,6 +81,7 @@ class Demo:
         if self.profile.get('short')=='8F TTC':
             from steam_cab import ROLES
             d.update(dict.fromkeys(ROLES,0.))
+            d.update(SteamWheel=75.,SteamSand=0.)
         d['Bell']=0
         if self.profile.get('short') in ('DB 766','766 TTC'):
             d['BrakeCutIn']=1
@@ -273,6 +274,13 @@ class Demo:
             return 'Geen stroom'
         if name in ('Reverser','TubeDirection') and d['Throttle'] > 0:
             return 'Eerst nul'
+        if name=='Reverser' and 'SteamWheel' in d:
+            if d['TrainBrake']<self.brakes[-1]-.01:return 'Max. rem'
+            target=round((value-.5)*150,1)
+            if not -75<=target<=75:return 'Controleer'
+            if d['SteamWheel']*target<0:return 'Eerst nul'
+            d['SteamWheel']=target
+            value=1 if target>0 else 0 if target<0 else .5
         if name=='TubeDirection':
             d['Reverser']={-.3333:0., .3333:1., .66:1.}.get(value,.5)
         d[name] = value

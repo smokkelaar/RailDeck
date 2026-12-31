@@ -580,6 +580,61 @@ class Control:
                 return
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or self.cancel_before>start or not active_game()):return
+        if sim.profile['short']=='8F TTC' and name=='Reverser':
+            start=time.perf_counter_ns()
+            if (op!='set' or len(action)!=3 or action[2] not in handles.STEAM_CUTOFF
+                    or d.get('_nodes',{}).get(name)!='Reverser_RailDriver'
+                    or d.get('_special',{}).get(name)!=handles.STEAM_CUTOFF):return
+            goal=action[2]
+            try:
+                # The engine's generic HUD direction stays inactive even
+                # when the winding wheel shows Forwards. Read the wheel itself.
+                if sim.read('SteamEnabled') is not True:
+                    self.notice(i,'Geblokkeerd')
+                    return
+                for field,needed,msg in (('Throttle',0,'Eerst nul'),('TrainBrake',1,'Dienstrem'),
+                                          ('SteamBrakeInput',1,'Locrem')):
+                    actual=sim.read(field)
+                    if type(actual) not in (float,int) or not abs(actual-needed)<.002:
+                        self.notice(i,msg)
+                        return
+                angle=steam_cab.wheel(sim.read('SteamWheel'))
+                if angle is None:
+                    self.notice(i,'Controleer')
+                    return
+                if abs(angle)>=.5 and angle*goal<0:
+                    self.notice(i,'Eerst nul')
+                    return
+                if goal not in (-1,0,1) and goal not in (
+                        steam_cab.wheel_target(angle,-1),steam_cab.wheel_target(angle,1)):
+                    self.notice(i,'Controleer')
+                    return
+                speed=sim.read('speed')
+                if type(speed) not in (int,float) or not abs(speed)<.04:
+                    self.notice(i,'Sta stil')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,goal)
+                for _ in range(2):
+                    time.sleep(.095)
+                    if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                            or self.cancel_before>start or not active_game()):return
+                    after=steam_cab.wheel(sim.read('SteamWheel'))
+                    if after is not None:
+                        if abs(after-goal*75)<(.5 if not goal else 1.05):
+                            sim.changed(True)
+                            return
+                        # A full wheel throw takes several seconds. Keep
+                        # the worker free for the brakes while the wheel turns.
+                        if (min(angle,goal*75)<after<max(angle,goal*75)
+                                and abs(sim.read(name)-goal)<.001):
+                            sim.changed(True)
+                            return
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
+            return
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return

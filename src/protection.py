@@ -13,6 +13,7 @@ _SWITCH = (0, 1)
 _INVERTED_SWITCH = (1, 0)
 _BUTTON = (1, 0)
 _ROCKER = (1, .5)
+_STEAM_SAND = (-1, 0, 1)
 
 _COMMUTER = {
     'USCutIn': 'AutomaticBrakeCutoutValve',
@@ -76,6 +77,24 @@ def sander(train, cab):
     if train in ('GWR 150/2','TfW 150/2'):return 'Sanding_PushButton'
     if train in doors.INTERCITY:return 'Sander(PushButton)'
     return None
+
+
+def steam_sand_position(d):
+    """Signed lever feedback for the 8F only. Never infer it from a sand button."""
+    if d.get('demo'):
+        value=d.get('SteamSand',0)
+    else:
+        seat=d.get('_id')
+        if (not isinstance(seat,(tuple,list)) or len(seat)!=4
+                or seat[1]!=d.get('class') or seat[2] in ('',None)
+                or (d.get('_profile') or {}).get('short')!='8F TTC'
+                or not steam_cab._matches(seat[1],seat[3])
+                or (d.get('_nodes') or {}).get('SteamSand')!='Sander'
+                or (d.get('_special') or {}).get('SteamSand')!=_STEAM_SAND):
+            return None
+        value=d.get('SteamSand')
+    if type(value) in (float,int) and -1<=value<=1:
+        return value
 
 
 def bell(train, cab):
@@ -268,8 +287,9 @@ def for_cab(actor, cab):
         controls['ParkApply']=(on,_BUTTON)
         controls['ParkRelease']=(off,_BUTTON)
     controls.update(doors.controls(train,cab))
-    if train=='8F TTC':
+    if train=='8F TTC' and steam_cab._matches(actor,cab):
         controls.update(steam_cab.for_cab(actor,cab))
+        controls['SteamSand']=('Sander',_STEAM_SAND)
     controls.update(startup(train))
     controls.update(freight_valves(train))
     sand=sander(train,cab)

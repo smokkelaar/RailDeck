@@ -222,7 +222,7 @@ class LivePages(unittest.TestCase):
                                     node, values = mapped[a[1]]
                                     self.assertEqual(d['_nodes'][a[1]], node)
                                     if a[0] == 'hold':
-                                        if a[1]=='BrakeRocker':
+                                        if a[1] in ('BrakeRocker','SteamSand'):
                                             self.assertIn(a[2:], ((-1,0),(1,0)))
                                             self.assertEqual(values,(-1,0,1))
                                             continue
@@ -284,7 +284,8 @@ class LivePages(unittest.TestCase):
             elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):
                 command = ()
             elif role == 'sand':
-                command = (('hold','Sander',1,0) if 'Sander' in d.get('_special',{}) else ('key', 'X'))
+                command = (('hold','SteamSand',1,0) if 'SteamSand' in d.get('_special',{}) else
+                           ('hold','Sander',1,0) if 'Sander' in d.get('_special',{}) else ('key', 'X'))
             elif role == 'safety' and p['safety'] == 'ATB':
                 command = ('enable_atb',)
             elif role == 'lights':

@@ -497,11 +497,10 @@ Once the active end is known, hold the brake keys to apply or release. Let go to
 
 **8F TTC** · Training Center
 
-- **Direct driving controls** — regulator · vacuum brake · cylinder cocks · firebox door · blower · small and large ejectors · front and rear dampers · live and exhaust steam injectors with separate water valves · whistle
+- **Direct driving controls** — regulator · vacuum brake · front and rear sanding · cylinder cocks · firebox door · blower · small and large ejectors · front and rear dampers · live and exhaust steam injectors with separate water valves · reverser · whistle
 - **Direct lights** — Lamp 1 · Lamp 2 · Lamp 3 · Lamp 4
-- **Shortcuts** — direction +/− `W`/`S`
 
-Open Start-up for the two ejectors and both dampers. Systems has the steam and water controls for each injector. Check the in-cab gauges and the fireman setting before changing a valve.
+Stop with the regulator closed and both brakes fully applied. On Drive, select Neutral before changing direction. Forward and Reverse request 75%. The two Direction keys adjust the wheel in 5-point steps. Hold the front or rear sand key under Safety. Start-up has the ejectors and dampers. Systems has both injectors. The automatic fireman can move a control back.
 
 ## United States
 

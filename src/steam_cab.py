@@ -40,6 +40,39 @@ def _number(value):
     return type(value) in (float, int) and 0 <= value <= 1 and isfinite(value)
 
 
+def wheel(value):
+    """Mechanical output in signed percentage points, independent of HUD direction."""
+    if type(value) in (float,int) and -75.01<=value<=75.01:
+        return value
+
+
+def wheel_target(value,delta):
+    if wheel(value) is None or delta not in (-1,1):
+        return None
+    step=round(value/5)+delta
+    if -15<=step<=15 and not (abs(value)>=.5 and value*step<0):
+        return step/15
+
+
+def wheel_keys(d):
+    from layout import Key
+    value=wheel(d.get('SteamWheel'))
+    def command(goal):
+        # Practice mode uses 0 / .5 / 1 for reverse, neutral and forward.
+        return ('set','Reverser',(goal+1)/2 if d.get('demo') else goal)
+    def button(label,icon,goal):
+        selected=value is not None and (abs(value)<.5 if not goal else value*goal>0 and abs(value)>=.5)
+        return Key(label,icon,'green',command(goal),
+                   f'{abs(value):.0f}%' if selected else '',selected)
+    keys=[button('Vooruit','up',1),button('Neutraal','minus',0),button('Achteruit','down',-1)]
+    for delta,icon in ((-1,'minus'),(1,'plus')):
+        goal=wheel_target(value,delta)
+        keys.append(Key('Richting',icon,'cyan' if goal is not None else 'gray',
+                        command(goal) if goal is not None else (),
+                        f'{goal*75:+.0f}%' if goal is not None else ''))
+    return keys
+
+
 def _position(d, role):
     seat = d.get('_id')
     if (not isinstance(role, str) or role not in ROLES or d.get('demo')

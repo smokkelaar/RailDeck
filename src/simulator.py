@@ -474,6 +474,10 @@ class Sim:
                 self.fields['Engine294']=(ACTOR+'.Function.GetIsEngineRunning','ReturnValue')
             if p['short']=='ÖBB 4024':
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
+            if p['short']=='8F TTC':
+                self.fields['SteamWheel']=(ACTOR+'/Reverser.Function.GetCurrentOutputValue','ReturnValue')
+                self.fields['SteamBrakeInput']=(ACTOR+'/SteamBrake.InputValue','InputValue')
+                self.fields['SteamEnabled']=(ACTOR+'/Reverser_RailDriver.Property.bInputEnabled','Value')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
             elif p['short'] in ('Rotem','Palm Cloud','GP38-2'):
