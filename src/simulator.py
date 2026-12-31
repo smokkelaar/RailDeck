@@ -296,6 +296,10 @@ class Sim:
                             if demand<.01:return
                             if demand<.19:raise
                         elif same_detent(actual,value,steps):return
+                        elif logical=='Throttle' and handles.guarded_power(identity[1]):
+                            # A new reading could be on the other side of idle.
+                            # Re-evaluate the live range on the next key press.
+                            raise
                     else:
                         current=self.request('get/'+ACTOR+'/'+name+'.Interacting',timeout=.4)['Values']
                         if current.get('Interacting')==bool(value):return
@@ -356,6 +360,9 @@ class Sim:
 
     def options(self,name):
         if name in self.special:return self.special[name][1]
+        if name=='Throttle' and name in self.handles:
+            normal=self.handles[name][1]
+            return normal+handles.shared_brake(self.snapshot)[1:]
         if name=='TrainBrake' and name in self.handles:
             if self.profile['short']=='BR 111':
                 # The valve can lag the lever by one change. The small
@@ -393,8 +400,6 @@ class Sim:
             elif p is not UNKNOWN:
                 self.special={**protection.for_cab(actor,side),**signals_cab.for_cab(actor,side)}
                 self.special.update(handles.direction_controls(p['short'],side,actor))
-                if p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
-                    self.special['AWSAck']=(side+'_AWSAcknowledge_PushButton',(1,0))
             monitored=('Reverser','MasterKey','Wipers','CabLight','TrainLights',
                        'GaugeLights','InstrumentLights','Headlights','TailLights',
                        'Pantograph','MCB','DynamicBrake','LocoBrake','Sander')
@@ -420,6 +425,10 @@ class Sim:
             self.fields.update(pressure_fields(actor,listing))
             if actor=='RVM_MKN_DB_BR111_C':
                 self.fields['ValveDemand']=(ACTOR+'/Simulation/ForceRunDown_1.TrainBrake','TrainBrake')
+            elif p['short'] in ('153 PRM','153 Lite') and side in ('L','S'):
+                for end in ('FL','BL','FR','BR'):
+                    self.fields['Door'+end]=(ACTOR+'/Door_Passenger_'+end+'.InputValue','InputValue')
+                self.fields['Interlock153']=(ACTOR+'.Function.GetDoorInterlockState','HasInterlock?')
             elif actor=='RVM_DLG_DB_BR294_C' and side in ('L','R'):
                 self.fields['Desk294']=(ACTOR+'.Function.GetActiveControlStand',None)
                 self.fields['BrakeMode294']=(ACTOR+'.Function.GetBrakeSelection','State')
@@ -462,6 +471,7 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
+                                 'ReleaseLeft','ReleaseRight','DoorClose',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

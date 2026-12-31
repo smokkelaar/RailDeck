@@ -62,16 +62,16 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 6 / 12 | Pending | — |
 | [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
 | [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 15 / 19 | Pending | — |
-| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 13 / 16 | Pending | — |
-| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 13 / 16 | Pending | — |
+| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 31 | Partial | 1.2 |
+| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 22 / 31 | Pending | — |
 | [XC Class 220 Voyager](TRAINS.md#train-xc-class-220-voyager) | 15 / 16 | Recorded | 19.9 |
 
 ### United States
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 13 | Pending | — |
-| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 13 | Pending | — |
+| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 14 | Pending | — |
+| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 14 | Pending | — |
 | [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 12 / 15 | Pending | — |
 | [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 15 | Pending | — |
 | [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 15 | Pending | — |
@@ -80,10 +80,10 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 14 | Pending | — |
 | [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 13 / 15 | Pending | — |
 | [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 11 / 12 | Pending | — |
-| [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 15 | Pending | — |
-| [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 15 | Pending | — |
+| [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 16 | Pending | — |
+| [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 16 | Pending | — |
 | [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 13 | Pending | — |
-| [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 15 | Pending | — |
+| [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 16 | Pending | — |
 | [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 14 | Pending | — |
-| [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 10 | Pending | — |
-| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 10 | Pending | — |
+| [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 11 | Pending | — |
+| [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 11 | Pending | — |

@@ -41,6 +41,68 @@ def confirmed(client, p, actor, side):
 
 
 class LivePages(unittest.TestCase):
+    def test_153_cab_buttons_match_physical_train_and_controller(self):
+        for short in ('153 PRM','153 Lite'):
+            p=next(p for p in CATALOG if p['short']==short)
+            for side in ('L','S'):
+                actor=p['aliases'][0]
+                parts=protection.for_cab(actor,side)
+                roles={k:v[1] for k,v in parts.items()}
+                d={'_profile':p,'_special':roles, '_id':(7,actor,'unit',side),
+                   'speed':0., **dict.fromkeys(parts,0)}
+                def buttons():
+                    keys=build('rijden',p,d)
+                    return tuple(keys[TSC_MAP[key][1]] for key in ('doors_l','doors_r'))
+                self.assertEqual(tuple(k.action for k in buttons()),(('key','Y'),('key','U')))
+                d.update(DoorFL=0,DoorFR=0,DoorBL=0,DoorBR=0,Interlock153=True)
+                self.assertEqual(tuple(k.action for k in buttons()),
+                                 (('hold','ReleaseLeft',1,0),('hold','ReleaseRight',1,0)))
+                for end in ('FL','BL','FR','BR'):
+                    d['Door'+end]=.22
+                    pair=buttons()
+                    self.assertEqual([k.action for k in pair],[('hold','DoorClose',1,0)]*2)
+                    left=end[1]==('L' if side=='L' else 'R')
+                    self.assertEqual([k.active for k in pair],[left,not left])
+                    d['Door'+end]=0
+                self.assertEqual(parts['AWSAck'],(side+'_AWSAcknowledge_PushButton',(1,0)))
+                left,right=('L','R') if side=='L' else ('R','L')
+                self.assertEqual(parts['ReleaseLeft'],(f'PassDoorRelease_{left}_PushButton',(1,0)))
+                self.assertEqual(parts['ReleaseRight'],(f'PassDoorRelease_{right}_PushButton',(1,0)))
+                d['Interlock153']=False
+                self.assertEqual([k.action for k in buttons()],[('hold','DoorClose',1,0)]*2)
+                self.assertEqual([k.action for k in build('cabine',p,d)[16:18]],[('key','Y'),('key','U')])
+
+    @patch('controller.active_game',return_value=True)
+    def test_153_door_release_rechecks_cab_speed_and_door_positions(self, focus):
+        from controller import Control
+        state={'_special':{'ReleaseLeft':(1,0),'DoorClose':(1,0)},'_id':('cab',),'speed':0.,
+               'DoorFL':0,'DoorBL':0,'DoorFR':0,'DoorBR':0,'Interlock153':True}
+        sim=Mock(profile={'short':'153 PRM'},snapshot=state,springs=set(),nodes={})
+        sim.read.side_effect=lambda n:state[n]
+        sim.valid.return_value=True
+        ctrl=Control(sim,Mock())
+        self.addCleanup(ctrl.close)
+        press=lambda role:ctrl.perform(8,('hold',role,1,0),state['_id'])
+        state['DoorBR']=1
+        press('ReleaseLeft')
+        sim.set.assert_not_called()
+        press('DoorClose')
+        sim.set.assert_called_once_with('DoorClose',1)
+        ctrl.release(8)
+        sim.set.reset_mock()
+        state.update(DoorBR=0,speed=.08)
+        press('ReleaseLeft')
+        sim.set.assert_not_called()
+        state['speed']=0
+        state['Interlock153']=False
+        press('ReleaseLeft')
+        sim.set.assert_not_called()
+        state['Interlock153']=True
+        press('ReleaseLeft')
+        sim.set.assert_called_once_with('ReleaseLeft',1)
+        ctrl.release(8)
+        sim.set.assert_called_with('ReleaseLeft',0)
+
     def test_signaller_uses_the_cab_contact_or_the_interaction_menu(self):
         for short in ('ICMm 3','XC 220'):
             p = next(p for p in CATALOG if p['short'] == short)

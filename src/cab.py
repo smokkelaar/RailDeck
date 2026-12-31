@@ -30,6 +30,9 @@ def sng_parking(d):
 
 def electric_brake(d):
     """Translate a known handle detent to a percentage, separate from pressure."""
+    shared=handles.shared_brake(d)
+    if shared:
+        return handles.shared_label(shared,handles.brake_index(shared,d.get('Throttle')))
     steps=d.get('_special',{}).get('DynamicBrake',())
     value=d.get('DynamicBrake')
     if (len(steps)<2 or type(value) not in (int,float) or not isfinite(value)
@@ -357,7 +360,8 @@ def build(page,p,d,status='Offline',level=65):
     common=page in ('menu','meters','deck','beeld','hud','rijden')
     base=page if page!='safety' and (common or p['icm']) else 'rijden'
     display_data=d
-    if german_cabs.invalid_selector(d):
+    if (german_cabs.invalid_selector(d) or
+            'Throttle' in d and (type(d['Throttle']) not in (int,float) or not isfinite(d['Throttle']))):
         display_data={k:v for k,v in d.items() if k!='Throttle'}
     out=layout(base,display_data,status,connected,level)
     if base!=page:out[0]=nav('Menu','menu','menu','yellow',True,PAGES[page])
@@ -382,7 +386,7 @@ def build(page,p,d,status='Offline',level=65):
         if p['short']=='SNG 3':out[19]=nav('SNG extra','levers','sng','purple')
         out[20]=Key('Treintype','train',TONES.get(p['region'],'blue'),(),p['short']) if connected else EMPTY
         out[21]=Key('Maximum','speed','cyan',(),str(p['vmax'])+' km/h') if demo else EMPTY
-        if not demo and 'DynamicBrake' in d.get('_special',{}):
+        if not demo and ('DynamicBrake' in d.get('_special',{}) or handles.shared_brake(d)):
             state=electric_brake(d)
             out[19]=nav('Dyn. rem','brake','techniek','green' if state=='Los' else 'orange',
                         state not in ('Los','Geen stand'),state)
@@ -425,6 +429,14 @@ def build(page,p,d,status='Offline',level=65):
         return [button(title+' +',icon,inc,'',color,('set',name,1)),
                 button(title+' –',icon,dec,'',color,('set',name,0))]
     def adj(title,name,up,down):
+        if not demo and name=='DynamicBrake' and handles.guarded_power(d.get('class')):
+            steps=handles.shared_brake(d)
+            index=handles.brake_index(steps,d.get('Throttle'))
+            if index is None:
+                detail='Eerst nul' if steps and handles.in_power_range(handles.guarded_power(d['class']),d.get('Throttle')) else 'Geen stand'
+                return [Key(title,icon,'gray',(),detail) for icon in ('minus','plus')]
+            return [Key(title,icon,'orange',('shared_brake','Throttle',delta),handles.shared_label(steps,index))
+                    for icon,delta in [('minus',-1),('plus',1)]]
         if not demo and name=='DynamicBrake' and name in d.get('_special',{}):
             steps=d['_special'][name]
             detail=electric_brake(d)
@@ -472,6 +484,24 @@ def build(page,p,d,status='Offline',level=65):
     horn=kb('Tyfoon','horn','SPACE','cyan')
     door_l=button('Links','doorL','Y','PassengerDoor_FL','green')
     door_r=button('Rechts','doorR','U','PassengerDoor_FR','green')
+    if (p['short'] in ('153 PRM','153 Lite') and not demo and page!='cabine' and
+            type(d.get('Interlock153')) is bool and
+            all(extra.get(k)==(1,0) and k in d for k in ('ReleaseLeft','ReleaseRight','DoorClose'))):
+        readings=[d.get('Door'+end) for end in ('FL','BL','FR','BR')]
+        if all(type(v) in (float,int) and 0<=v<=1 for v in readings):
+            # The passenger door readings are relative to the vehicle. The
+            # S cab faces the other way, so FR and BR are on the driver's left.
+            seat=d.get('_id')
+            if isinstance(seat,tuple) and len(seat)==4 and seat[3]=='S':
+                readings=readings[2:]+readings[:2]
+            def door153(title,side,name,offset):
+                opened=any(v>.01 for v in readings[offset:offset+2])
+                closing=not d['Interlock153'] or any(v>.01 for v in readings)
+                return Key(title,'door'+side,'orange' if closing else 'green',
+                           ('hold','DoorClose' if closing else name,1,0),
+                           'Sluiten' if closing else 'Vrijgeven',opened)
+            door_l=door153('Links','L','ReleaseLeft',0)
+            door_r=door153('Rechts','R','ReleaseRight',2)
     if p['short']=='ÖBB 4024' and not demo and 'DoorSide' in extra:
         value=d.get('DoorSide')
         def unlock(left):
@@ -566,7 +596,10 @@ def build(page,p,d,status='Offline',level=65):
                                  state if active or state=='…' else 'Druk',active)
             if not p['dual']:
                 out[16:20]=[nav('Opstart','key','opstart'),nav('Meters','gauge','meters'),sec[0],sec[1]]
-            if (not demo and 'DynamicBrake' in extra and out[10].action
+            if not demo and out[10].action[:1]==('shared_brake',):
+                out[20]=Key('Dyn. los','brake-','orange',('shared_brake','Throttle',0),
+                            out[10].detail,out[10].detail=='Los')
+            elif (not demo and 'DynamicBrake' in extra and out[10].action
                     and out[10].action[:2]==('step','DynamicBrake')):
                 release=extra['DynamicBrake'][0]
                 out[20]=Key('Dyn. los','brake-','orange',('set','DynamicBrake',release),
@@ -641,6 +674,11 @@ def build(page,p,d,status='Offline',level=65):
                    nav('Techniek','bolt','techniek'),nav('Meters','gauge','meters'),nav('Rijden','train','rijden')]
         if page=='cabine':
             out[19:21]=[nav('Koppelen','link','koppelen'),nav('Opstart','key','opstart')]
+            if p['short'] in ('153 PRM','153 Lite') and not demo:
+                # The conductor can have a door already open at the start of
+                # a service. Keep the two game commands available separately.
+                out[16:18]=[kb(title,icon,code,'gray',code) for title,icon,code in
+                            (('Links','doorL','Y'),('Rechts','doorR','U'))]
             if p['short'] in ('BR 143','BR 111') and not demo:
                 # Keep the driver's own wiper on Drive and the TSC-X.
                 # The cab page follows the physical left and right windows.
@@ -674,7 +712,9 @@ def build(page,p,d,status='Offline',level=65):
                     pos=round(i*last/slots)
                     amount=scale[pos] if scale else pos/last
                     cmd=axis_action(p,d,role,amount)
-                    active=bool(cmd and isinstance(current,(float,int)) and abs(cmd[2]-current)<.001)
+                    active=bool(cmd and type(current) in (float,int) and abs(cmd[2]-current)<.001)
+                    if cmd and name=='Throttle' and p['short']=='ALP-46' and pos==0 and not demo:
+                        active=handles.brake_index(handles.shared_brake(d),current)==0
                     out[offset+i]=Key(title,'levers',tone,cmd,lever_detail(p,name,steps,pos),active)
             else:
                 out[offset:offset+8]=[kb(title+' –','minus',relative(p,role,-1)),kb(title+' +','plus',relative(p,role,1)),

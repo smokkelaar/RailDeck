@@ -169,6 +169,52 @@ def in_power_range(control,value):
     return type(value) in (float,int) and steps[0]-tolerance<=value<=steps[-1]+.001
 
 
+# A single physical lever, two different operating ranges. The automatic
+# train brake and TSC-X brake axis stay independent of these positions.
+_ac44=(.2,-.2,-.3,-.4,-.5,-.6,-.7,-.8,-.9,-1.)
+_rotem=(0.,-.15,-.4,-.5,-.6,-.7,-.8,-.9,-1.)
+_njt=tuple(-i/10 for i in range(11))
+SHARED_BRAKE={
+    'RVM_MRT_NJT_ALP-46_C':(.515,.475,.44,.385,.33,.275,.22,.165,.11,.055,0.),
+    'AC4400CW_RVM_C':_ac44, 'RVM_AC4400CW_YN2_C':_ac44,
+    'RVM_MPB_TR_RotemCars_CabCar_C':_rotem,
+    'RVM_MPB_TR_RotemCars_PalmCloudCabCar_C':_rotem,
+    'RVM_MRT_NJT_ALP45DP_C':_njt,
+    'RVM_TTC_NJT_BiLevels_CabCar_C':_njt,
+}
+
+
+def shared_brake(d):
+    """Only enable an identified, calibrated handle on the active desk."""
+    actor=_actor_name(d.get('class'))
+    seat=d.get('_id')
+    if (d.get('demo') or actor not in SHARED_BRAKE or not isinstance(seat,tuple)
+            or len(seat)!=4 or _actor_name(seat[1])!=actor):return ()
+    node,steps=SHARED_POWER[actor]
+    if ('{cab}' in node and seat[3] not in ('F','B')
+            or d.get('_nodes',{}).get('Throttle')!=node.format(cab=seat[3])
+            or d.get('_handles',{}).get('Throttle')!=steps):return ()
+    return SHARED_BRAKE[actor]
+
+
+def brake_index(steps,value):
+    if type(value) not in (float,int):return None
+    for index,notch in enumerate(steps):
+        # The ALP-46 lever can settle at .510 for an idle command of .515.
+        if abs(value-notch)<(.006 if notch==.515 else .001):return index
+    return None
+
+
+def shared_label(steps,index):
+    if index is None:return 'Geen stand'
+    if not index:return 'Los'
+    if steps in (_rotem,_ac44):
+        if index==1:return 'Setup'
+        if steps==_rotem:return f'{.01+.99*(index-2)/(len(steps)-3):.0%}'
+        index-=1
+    return f'B{index}'
+
+
 def _independent(actors,values,node='IndependentBrake'):
     for actor in actors.split():
         _profiles.setdefault(actor,{})['LocoBrake']=(node,values)

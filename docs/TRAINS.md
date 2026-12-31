@@ -46,6 +46,8 @@ The entries list the main driving controls and selected shortcuts. When a grey k
 
 ### US brakes
 
+For a shared power and dynamic brake handle, select **Idle** and check the cab. Open **Systems** and press **Dyn. brake +** for each step. On AC4400CW and Tri-Rail cab cars the first step is **Setup**. Use **Dyn. brake −** to back off one step, or **Dyn. off** to request idle. If the handle is between mapped positions, return it to idle in the cab. The separate train brake stays available.
+
 Where **Start-up** offers **Service**, **Suppression** and **Handle off**, the brake axis covers the ordinary service range. If the brake starts in Handle Off, select **Service** at a standstill and check the cab indication.
 
 On the NJT ALP-46, ALP-45DP and Multi-Level cab car, the brake lever selects a valve position. The positions on the axis are release, hold (labelled **Locked**), **Lap** and **Service**. Watch the pressure as the valve stays in position.
@@ -387,10 +389,10 @@ Select the TfW entry for Cardiff. Its lighting bank includes a tail light contro
 
 **153 PRM** · Cardiff City Commuter · AWS
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · left and right door release with a shared close button · master key · reverser · high and low horns · wipers
 - **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
-- **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
 RailDeck needs to identify the large (L) or small (S) desk. Match the light buttons to the desk letter. The PRM Lite vehicle has its own profile.
 
@@ -400,10 +402,10 @@ RailDeck needs to identify the large (L) or small (S) desk. Match the light butt
 
 **153 Lite** · Cardiff City Commuter · AWS
 
-- **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · left and right door release with a shared close button · master key · reverser · high and low horns · wipers
 - **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
-- **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
+- **Shortcuts** — door shortcuts on Cab `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
 The large and small desks use distinct controls. If the direction or acknowledgement button is missing, check that TSW has identified the active desk.
 
@@ -530,7 +532,7 @@ In neutral, insert the control plug with **Start-up → Master key**. Select dir
 
 **ALP-46** · Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers
 - **Shortcuts** — doors `Y`/`U`
@@ -547,7 +549,7 @@ Return the shared power handle from dynamic braking to the power range before ta
 
 **ALP-45DP** · NJT ALP-45DP for Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers · Rear marker
 - **Shortcuts** — doors `Y`/`U` · acknowledge `Q`
 
@@ -563,12 +565,12 @@ Check the power handle before applying traction. The train brake is a [timed val
 
 **AC4400** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
 
-The power handle also has a dynamic braking range. Move it back into the power range in the cab before using the traction axis.
+In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
 
 <a name="train-csx-ac4400cw-yn3b"></a>
 
@@ -576,12 +578,12 @@ The power handle also has a dynamic braking range. Move it back into the power r
 
 **AC4400** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · reverser · horn
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
 
-The power handle also has a dynamic braking range. Move it back into the power range in the cab before using the traction axis.
+In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. Use **Dyn. off** and check for idle before applying power.
 
 <a name="train-csx-gp38-2-yn2"></a>
 
@@ -709,7 +711,7 @@ The reverser includes key-out. Check the selected direction and brake detent aft
 
 **NJT ML** · US Content Pack · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Brightness · Map light · Cab · Gauges · Vestibule · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U`
@@ -722,7 +724,7 @@ This cab car belongs to the US Content Pack entry in the catalogue. It uses the 
 
 **Rotem** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · horn
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -735,7 +737,7 @@ The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the 
 
 **Palm Cloud** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · horn
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`

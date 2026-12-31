@@ -1,5 +1,7 @@
 # RailDeck
 
+[![Windows checks](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml)
+
 **Drive Train Sim World 7 with a Stream Deck XL (2022), a TSC-X or both.** RailDeck switches controls when you change trains. Try the entire fleet with a mouse in the offline demo.
 
 [**Download for Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [Quick start](docs/QUICKSTART.md) · [Train guide](docs/TRAINS.md) · [Nederlandse handleiding](docs/README.nl.md)

@@ -140,7 +140,14 @@ def for_cab(actor, cab):
         controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)
         controls['Wipers'] = ('WindscreenWiper', (.333, 0, .666, 1))
     elif train in ('153 PRM','153 Lite') and cab in ('L','S'):
+        controls['AWSAck'] = (cab+'_AWSAcknowledge_PushButton', _BUTTON)
         controls['DRASwitch'] = (cab+'_DRA_PushButton', _SWITCH)
+        # TSW names these buttons in vehicle coordinates. The short
+        # driving cab faces the other way, just like its door readings.
+        left, right = ('L','R') if cab=='L' else ('R','L')
+        controls['ReleaseLeft'] = (f'PassDoorRelease_{left}_PushButton', _BUTTON)
+        controls['ReleaseRight'] = (f'PassDoorRelease_{right}_PushButton', _BUTTON)
+        controls['DoorClose'] = ('PassDoorClose_PushButton', _BUTTON)
         controls['Wipers'] = (cab+'_DriverWasher_IrregularLever', (.5, 0, 1))
     elif train in ('GWR 150/2', 'TfW 150/2'):
         controls['DRASwitch'] = ('DRA', _SWITCH)

@@ -226,7 +226,8 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:
                                 self.assertIn(role, ('PZBAck', 'PZBRelease', 'PZBOverride',
-                                                     'AlertAck', 'AWSAck','ParkApply','ParkRelease'))
+                                                     'AlertAck', 'AWSAck','ParkApply','ParkRelease',
+                                                     'ReleaseLeft','ReleaseRight','DoorClose'))
                                 self.assertIn(values, ((1, 0), (1, .5)))
 
 

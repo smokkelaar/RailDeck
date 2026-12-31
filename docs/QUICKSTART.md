@@ -121,6 +121,12 @@ The right and left desks have separate controls. Start with the locomotive secur
 
 The power and brake controller is relative. **Hold** keeps the current setting. **Release** releases the brake and reduces power. Check the locomotive and the signal in TSW before moving. For the full in-game procedure, use the [BR 294 introduction](https://tswdb.net/scenario/226/br-294-introduction).
 
+### Class 153 doors
+
+On **Drive**, left and right refer to the view from the driver's seat. RailDeck checks for the large (L) or small (S) desk. In the short cab it reverses both the release buttons and the door indicators. Stop at the platform before releasing a side. When the interlock drops, both keys change to **Close**. Watch the doors and wait for the cab interlock before departing.
+
+Some services start with doors already open. If the boarding prompt stays on screen, check the side in TSW's **Tab** menu. **Cab** also has the game's default door shortcuts **Y** and **U**. The conductor may close the doors.
+
 ### UK reminder button
 
 On the Class 150/2, 153, 220, 323 and 802, **Safety → DRA** shows the driver's reminder appliance when TSW provides a reading. Red means it is set. Use the direct button only at a standstill and check the cab before resetting it. The button leaves the isolation switch alone.
@@ -131,6 +137,7 @@ At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Re
 
 ### United States
 
+- **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.
 - **NJT ALP-46, ALP-45DP and Multi-Level** — The lever chooses a valve position. Brake pressure depends on how long you hold that position. Clear dynamic braking before taking power on a shared handle.
 - **NJT Arrow III** — Direction and power share a handle. At neutral, use **Start-up → Master key** to insert the operating plug. Select direction under **Drive** at a standstill. Return to idle and then neutral before changing direction.

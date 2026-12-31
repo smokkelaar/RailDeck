@@ -149,15 +149,14 @@ def snapshot(p, actor, side):
             **signals_cab.for_cab(actor, side),
             **handles.direction_controls(p["short"], side, actor),
         }
-        # The live simulator registers this per desk in Sim.prepare.
-        if p["short"] in ("153 PRM", "153 Lite"):
-            special["AWSAck"] = (side + "_AWSAcknowledge_PushButton", (1, 0))
     nodes = {**levers, **lights, **special}
     d = {"class": actor, "_profile": p, "speed": 0.0, "_id": (1,actor,"guide",side),
          "_nodes": {n: v[0] for n, v in nodes.items()}}
     for field, mapping in (("_handles", levers), ("_lamps", lights), ("_special", special)):
         d[field] = {n: v[1] for n, v in mapping.items()}
     d.update({n: v[1][0] for n, v in nodes.items()})
+    if "DoorClose" in special:
+        d.update(DoorFL=0, DoorBL=0, DoorFR=0, DoorBR=0, Interlock153=True)
     if p["icm"]:
         d.update(dict.fromkeys(simulator.CONTROLS, 0.0))
     if "CombinedHandle" in levers:
@@ -236,10 +235,16 @@ def describe(p, actor, side):
         direct.append("independent brake")
     if "DynamicBrake" in roles:
         direct.append("electric brake")
+    if pages["techniek"][11].action[:1] == ("shared_brake",):
+        direct.append("[dynamic brake on the power handle](#us-brakes)")
     if "EmergencyValve" in roles:
         direct.append("emergency valve")
     if "DoorSide" in roles:
         direct.append("door side selector")
+    if {"ReleaseLeft","ReleaseRight"} <= roles:
+        open_right=cab.build("rijden",p,dict(d, DoorFR=1, DoorBR=1))
+        check(open_right[9].action==("hold","DoorClose",1,0), "No door close action")
+        direct.append("left and right door release with a shared close button")
     if "TubeDirection" in roles:
         direct.extend(("control key and switch", "direction key and selector", "deadman button"))
     elif "ArrowPlug" in roles:
@@ -292,6 +297,8 @@ def describe(p, actor, side):
         keys("master key", start[8])
     if not p["freight"]:
         keys("doors", drive[8], drive[9])
+        if "DoorClose" in d:
+            keys("door shortcuts on Cab",pages["cabine"][16],pages["cabine"][17])
     keys("horn", drive[14])
     keys("wipers +/−", pages["cabine"][8], pages["cabine"][9])
     if p["safety"] == "PZB":
@@ -488,8 +495,8 @@ NOTES = {
         "[NJT brake valve](#us-brakes)."
     ),
     "AC4400": (
-        "The power handle also has a dynamic braking range. Move it back into the power range in the cab "
-        "before using the traction axis."
+        "In **Systems**, the first step from idle selects **Setup**. The next steps select B1 to B8. "
+        "Use **Dyn. off** and check for idle before applying power."
     ),
     "GP38-2": (
         "Use the livery tag to pick this version in Demo. The train and independent brakes have separate controls."
@@ -606,6 +613,10 @@ def render():
         "| Emergency brake | Direct on the Koploper and on BR 143, BR 111 and 766 cabs that report a dedicated valve. Other profiles send " + code("BACKSPACE") + ". Check the result in TSW. [Using the red key](QUICKSTART.md#emergency-braking-in-tsw) |",
         "",
         "### US brakes", "",
+        "For a shared power and dynamic brake handle, select **Idle** and check the cab. Open **Systems** "
+        "and press **Dyn. brake +** for each step. On AC4400CW and Tri-Rail cab cars the first step is **Setup**. "
+        "Use **Dyn. brake −** to back off one step, or **Dyn. off** to request idle. If the handle is between "
+        "mapped positions, return it to idle in the cab. The separate train brake stays available.", "",
         "Where **Start-up** offers **Service**, **Suppression** and **Handle off**, the brake axis covers the ordinary service range. "
         "If the brake starts in Handle Off, select **Service** at a standstill and check the cab indication.", "",
         "On the NJT ALP-46, ALP-45DP and Multi-Level cab car, the brake lever selects a valve position. "

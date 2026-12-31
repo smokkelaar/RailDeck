@@ -1,0 +1,89 @@
+"""Offline brake throws on Class 150 and 153 driving desks."""
+from unittest import TestCase
+from unittest.mock import Mock, call, patch
+
+import cab
+from controller import Control
+from simulator import SimError
+from tests.test_german_cabs import fixture
+
+
+BRAKE = 'TrainBrake'
+PRM = 'RVM_TFW_Class153_PRM_C'
+DESKS = [(actor, side) for actor in (PRM, 'RVM_TFW_Class153_PRMLite_C') for side in 'LS']
+DESKS += [(f'RVM_{operator}_Class150_{car}_C', 'F')
+          for operator in ('TFW', 'GWR') for car in ('DMS', 'DMSL')]
+
+
+class SprinterBrakeTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch('controller.time.sleep'))
+        self.enterContext(patch('controller.tap', side_effect=AssertionError('Unexpected key')))
+        self.focus = self.enterContext(patch('controller.active_game', return_value=True))
+
+    def throw(self, start, goal, feedback, actor=PRM, side='L', interrupt=None):
+        sim, desk = fixture(actor, side, TrainBrake=start)
+        ctrl = Control(sim, Mock())
+        try:
+            page = 'rijden' if goal == desk['_handles'][BRAKE][0] else 'standen'
+            keys = cab.build(page, sim.profile, desk)
+            index, action = next((i, k.action) for i, k in enumerate(keys)
+                                 if k.action == ('set', BRAKE, goal))
+            if interrupt:
+                def stop(field):
+                    self.assertEqual(field, BRAKE)
+                    interrupt(sim, ctrl)
+                    return .5
+                sim.read.side_effect = stop
+            else:
+                sim.read.side_effect = feedback
+            ctrl.perform(index, action, desk['_id'])
+            return sim, ctrl, index
+        finally:
+            ctrl.close()
+
+    def test_only_the_requested_target_is_written(self):
+        for actor, side in DESKS:
+            for start, goal, feedback in (
+                    (.75, 0., [.5, 0.]),   # Class 153 stopped at .5 on the first release.
+                    (.75, 0., [.5, .25, 0.]),
+                    (0., .75, [.25, .5, .75]),
+                    (0., .75, [.75]),
+                    (.75, .25, [.5, .25])):
+                with self.subTest(actor=actor, side=side, feedback=feedback):
+                    sim, ctrl, _ = self.throw(start, goal, feedback, actor, side)
+                    self.assertEqual(sim.set.call_args_list, [call(BRAKE, goal)] * len(feedback))
+                    self.assertEqual(sim.read.call_args_list, [call(BRAKE)] * len(feedback))
+                    self.assertEqual(ctrl.targets[BRAKE][:2], (sim.identity, goal))
+                    ctrl.notice.assert_not_called()
+
+    def test_stalled_reversed_or_invalid_feedback_stops_the_throw(self):
+        invalid = ([.75], [.5, .5], [.5, .75], [.508, .492], [.4], [1.], [None],
+                   [False], [float('nan')], [KeyError(BRAKE)], [.5, SimError('Offline')])
+        cases = [(.75, 0., feedback) for feedback in invalid]
+        cases += [(0., .75, [.242, .258]), (0., .5, [.75]), (.75, .25, [0.])]
+        for start, goal, feedback in cases:
+            with self.subTest(start=start, goal=goal, feedback=feedback):
+                sim, ctrl, index = self.throw(start, goal, feedback)
+                self.assertEqual(sim.set.call_args_list, [call(BRAKE, goal)] * len(feedback))
+                self.assertNotIn(BRAKE, ctrl.targets)
+                ctrl.notice.assert_called_once_with(index, 'Controleer')
+
+    def test_interruption_after_first_write_prevents_retry(self):
+        def change_cab(sim, ctrl):
+            sim.identity = sim.snapshot['_id'] = (43, PRM, 'vehicle', 'S')
+
+        for cause, interrupt in (
+                ('cab', change_cab),
+                ('cancel', lambda sim, ctrl: setattr(ctrl, 'cancel_before', float('inf'))),
+                ('stale', lambda sim, ctrl: setattr(sim.valid, 'return_value', False)),
+                ('focus', lambda sim, ctrl: setattr(self.focus, 'return_value', False))):
+            with self.subTest(cause=cause):
+                self.focus.return_value = True
+                sim, ctrl, _ = self.throw(.75, 0., None, interrupt=interrupt)
+                sim.set.assert_called_once_with(BRAKE, 0.)
+                self.assertNotIn(BRAKE, ctrl.targets)
+
+    def test_other_train_keeps_single_write(self):
+        sim, _, _ = self.throw(.8, .1, [.5], 'RVM_DLG_DB_BR146-2_C', 'F')
+        sim.set.assert_called_once_with(BRAKE, .1)

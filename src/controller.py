@@ -13,7 +13,8 @@ from windows_io import active_game,tap,display_press
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
-              'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',*handles.TUBE_SWITCHES}
+              'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',
+              'ReleaseLeft','ReleaseRight','DoorClose',*handles.TUBE_SWITCHES}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -164,7 +165,7 @@ class Control:
                 return
             gate=handles.guarded_power(sim.snapshot.get('class'))
             if gate:
-                if not handles.in_power_range(gate,sim.read('Throttle')):
+                if value not in gate[1] or not handles.in_power_range(gate,sim.read('Throttle')):
                     self.targets.pop(name,None)
                     self.notice(i,'Dyn. rem')
                     return
@@ -188,25 +189,27 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
-        if train in ('BR 143','BR 111') and name=='TrainBrake':
+        if train in ('BR 143','BR 111','153 PRM','153 Lite','GWR 150/2','TfW 150/2') and name=='TrainBrake':
             # Some valves advance only to the next notch on a long throw.
             # A second write is allowed only after measured progress toward
             # the same command, inside the calibrated service range.
             steps=sim.snapshot.get('_handles',{}).get(name,())
-            previous=initial
+            def brake_detent(reading):
+                if type(reading) in (float,int):
+                    return next((v for v in steps if abs(reading-v)<.012),None)
+            previous=brake_detent(initial)
             try:
                 for _ in steps:
                     time.sleep(.07)
-                    actual=sim.read(name)
-                    if abs(actual-value)<.012:
+                    actual=brake_detent(sim.read(name))
+                    if actual is None or value not in steps:
+                        break
+                    if actual==value:
                         if train=='BR 111' and value==.1 and not self.release_111(vehicle,start):
                             break
                         self.targets[name]=(vehicle,value,time.monotonic())
                         return
-                    if (value not in steps or not isinstance(previous,(int,float))
-                            or not steps[0]-.01<=previous<=steps[-1]+.01
-                            or not any(abs(actual-v)<.012 for v in steps)
-                            or not (previous-.015>actual>value or previous+.015<actual<value)):
+                    if previous is None or not (previous>actual>value or previous<actual<value):
                         break
                     if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                             or self.cancel_before>start or not active_game()):return
@@ -416,6 +419,26 @@ class Control:
         sim=self.sim
         d=sim.snapshot
         name=args[0] if args else ''
+        if op=='shared_brake':
+            # Never cross from power to braking, or vice versa, on a stale
+            # dashboard reading. One deliberate press per dynamic brake step.
+            if name!='Throttle' or len(args)!=2 or args[1] not in (-1,0,1):return
+            start=time.perf_counter_ns()
+            steps=handles.shared_brake(d)
+            if not steps or d.get('_id')!=vehicle:return
+            self.targets.pop(name,None)
+            current=sim.read(name)
+            pos=handles.brake_index(steps,current)
+            if pos is None:
+                self.notice(i,'Eerst nul' if type(current) in (float,int) and current>steps[0] else 'Geen stand')
+                return
+            goal=0 if args[1]==0 else max(0,min(len(steps)-1,pos+args[1]))
+            if goal==pos:return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or handles.shared_brake(sim.snapshot)!=steps
+                    or self.cancel_before>start or not active_game()):return
+            sim.set(name,steps[goal])
+            return
         if name=='Throttle' and german_cabs.invalid_selector(d):
             self.notice(i,'Geen stand')
             return
@@ -526,6 +549,21 @@ class Control:
             if sim.snapshot.get('_id')==vehicle and sim.read(name)!=goal:
                 self.notice(i,'Controleer')
             return
+        if name in ('ReleaseLeft','ReleaseRight','DoorClose'):
+            if (sim.profile['short'] not in ('153 PRM','153 Lite') or
+                    action!=('hold',name,1,0) or d.get('_special',{}).get(name)!=(1,0)):
+                return
+            start=time.perf_counter_ns()
+            if name!='DoorClose':
+                if (sim.read('Interlock153') is not True or
+                        any(sim.read('Door'+end)!=0 for end in ('FL','BL','FR','BR'))):
+                    self.notice(i,'Controleer')
+                    return
+            if not abs(sim.read('speed'))<.04:
+                self.notice(i,'Sta stil')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         if name=='DoorSide':
             if (sim.profile['short']!='ÖBB 4024' or op!='set' or args[1] not in (0,.25,.75,1)
                     or d.get('_special',{}).get(name)!=(0,.25,.5,.75,1)):return
