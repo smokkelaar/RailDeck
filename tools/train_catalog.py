@@ -188,6 +188,12 @@ def describe(p, actor, side):
     roles = {k.action[1] for page in pages.values() for k in page if k.action and
              k.action[0] in ("step", "set", "hold", "arrow", "valve", "tube_brake",
                              "voyager_min", "voyager_max")}
+    if short == "BR 294":
+        # Unlock and brake selection are visible in mutually exclusive states.
+        for selected in ("", side):
+            stand = {"LeftStand": selected == "L", "RightStand": selected == "R"}
+            notches = cab.build("standen", p, dict(d, Desk294=stand, Engine294=False))
+            roles.update(k.action[1] for k in notches if k.action and k.action[0] in ("hold","set"))
     direct, protection_keys, shortcuts = [], [], []
 
     def keys(label, *buttons):
@@ -210,6 +216,16 @@ def describe(p, actor, side):
             direct.append("tap changer with run-up and hold")
         if "PBC294" in roles:
             direct.append("power and brake controller on Notches")
+        if "Panel294" in roles:
+            direct.append("control stand unlock")
+        if "Choice294" in roles:
+            direct.append("locomotive or train brake selector")
+        if "Air294" in roles:
+            direct.append("indirect brake cut-in")
+        if "Start294" in roles:
+            direct.append("engine start")
+        if "Reset294" in roles:
+            direct.append("traction lock release")
         if "Valve363" in roles:
             direct.append("driver's brake valve on Notches")
         if "TrainBrake" in roles:
@@ -263,6 +279,7 @@ def describe(p, actor, side):
         ("SifaSwitch", "Sifa switch"), ("PZBAck", "Wachsam"),
         ("PZBRelease", "Release (Frei)"), ("PZBOverride", "Befehl"),
         ("AWSSwitch", "AWS switch"), ("AWSAck", "AWS reset"), ("DSDSwitch", "DSD switch"),
+        ("DRASwitch", "driver's reminder appliance"),
         ("AlertAck", "Sifa acknowledge" if p["safety"] == "PZB" else "alerter acknowledge"),
     ):
         if role in roles:
@@ -364,8 +381,11 @@ NOTES = {
         "**Notches** for the separate driver’s brake valve. The six front and rear lamps are mapped separately."
     ),
     "BR 294": (
-        "The driving strip uses step keys. When TSW identifies the left or right desk, check "
-        "**Notches** for power and brake positions. Zero releases the brake and reduces power."
+        "The driving strip uses step keys. On **Notches**, check the side shown on **Panel**. "
+        "A seat can be occupied while both control stands are locked. With the locomotive stopped and "
+        "secured, hold **Panel** to request control. A green indicator confirms the active stand. "
+        "Select **Loco brake** or **Train brake** and check the cab indicator. "
+        "Zero releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294)."
     ),
     "ICE T": (
         "The centre direction position is **Off**. Check the traction handle when selecting **Idle**, "

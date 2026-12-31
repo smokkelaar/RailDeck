@@ -164,6 +164,8 @@ Dienstrem|Service|Betriebsbr.|Service|Servicio|常用制动|常用ブレーキ
 Lap|Lap|Abschluss|Maintien|Retención|保压|保ち
 EP max|EP max|EP max|EP maxi|EP máx.|EP 最大|EP 最大
 Locrem|Loco brake|Lokbremse|Frein loco|Freno loco|单独制动|単弁
+Treinrem|Train brake|Zugbremse|Frein train|Freno tren|列车制动|列車ブレーキ
+Indirect|Indirect|Indirekt|Indirect|Indirecto|间接制动|間接ブレーキ
 Los|Released|Gelöst|Desserré|Suelto|缓解|緩解
 Losmaken|Uncouple|Abkuppeln|Dételer|Desacoplar|解挂|解放
 Markering|Markers|Markierung|Repères|Marcadores|标记|マーカー

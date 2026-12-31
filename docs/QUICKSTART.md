@@ -109,6 +109,22 @@ TSW provides no writable station-name field. Each action sends one targeted mous
 - **ÖBB 1116 Taurus** — Stop, set power to idle and insert the reverser with **Start-up → Master key**. Choose neutral and then a direction under **Drive**. Check both train and electric brake positions. The first power step is **Min**. The next step calls for 10% power. To remove the handle, set direction to Off first.
 - **PZB and Sifa** — A switch indication confirms the switch position only. Check the corresponding system in the cab. Hold spring-loaded controls as long as needed.
 
+### BR 294
+
+The right and left desks have separate controls. Start with the locomotive secured and watch the pressure gauges in TSW. This procedure was checked on the right desk in the Dresden – Leipzig light engine service from Weißig.
+
+1. Select **Notches**. Check **L** or **R** on **Panel**, then hold it until the corresponding control stand is active. The seat alone cannot tell you whether the desk is unlocked.
+2. Select the direction under **Drive**. Wait for the direction arrow in the cab. The gearbox takes about three seconds to change over.
+3. If the engine has stopped automatically, hold **Engine** at a standstill with the brake applied. On the test service, a short press moved the switch without restarting the engine. A ten-second hold followed by release restarted it. Wait for the engine indication.
+4. With the handbrake applied, at least 1 bar in the brake cylinder and main reservoir pressure above 5 bar, **Indirect → Normal** opens the indirect brake valve. Watch the brake pipe refill.
+5. Select **Loco brake** or **Train brake**. The green key follows the actual brake selection after the switch springs back to centre.
+
+The power and brake controller is relative. **Hold** keeps the current setting. **Release** releases the brake and reduces power. Check the locomotive and the signal in TSW before moving. For the full in-game procedure, use the [BR 294 introduction](https://tswdb.net/scenario/226/br-294-introduction).
+
+### UK reminder button
+
+On the Class 150/2, 153, 220, 323 and 802, **Safety → DRA** shows the driver's reminder appliance when TSW provides a reading. Red means it is set. Use the direct button only at a standstill and check the cab before resetting it. The button leaves the isolation switch alone.
+
 ### London Underground 1972 stock
 
 At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Reverser key**. Select **Inter** and operate the vigilance button. From **Shutdown**, move through **Emer. notch → Service → EP max** to reach the normal brake range. Check each position in the cab. The physical axis is unavailable in special positions.

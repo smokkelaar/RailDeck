@@ -273,10 +273,15 @@ def security(p,d):
         ack=momentary('AlertAck','Bevestig','check',ack)
     if s=='Geen':switch=dead=EMPTY
     bell=momentary('Buzzer','Zoemer','bell',kb('Bel','bell','B'))
+    reminder=kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY
+    if s=='AWS' and roles.get('DRASwitch')==(0,1) and d.get('DRASwitch') in (0,1):
+        on=d['DRASwitch']==1
+        reminder=Key('DRA','reset','red' if on else 'gray',('set','DRASwitch',int(not on)),
+                     'Aan' if on else 'Uit',on)
     signaller=(hold('Seinpost','link','ContactSignaller') if p['icm']
                else kb('Seinpost','link','TAB',detail='Menu'))
     return [switch,dead,ack,free,override,signaller,bell,kb('Zand','down','X'),
-            kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY,
+            reminder,
             momentary('AlertAck','Sifa kwit' if s=='PZB' else 'Alert','check',kb('Alert','check','Q','yellow')),
             nav('Opstart','key','opstart'),nav('Rijden','train','rijden'),nav('Meters','gauge','meters'),
             nav('Licht','light','licht'),nav('Cabine','seat','cabine'),kb('Pauze','pause','ESC','gray')]
@@ -508,6 +513,15 @@ def build(page,p,d,status='Offline',level=65):
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         if direction and p['short'] in ('ICE 3M','ICE T','ÖBB 4024'):
             center=Key('Uit','power','gray',('set','Reverser',neutral),'Richting',abs(d['Reverser']-neutral)<.02)
+        if not demo and p['short']=='BR 294' and isinstance(d.get('Direction294'),dict):
+            # Inactive controls can report reverse while no stand is selected.
+            # The proxy can show .5 with reverse already engaged.
+            info=d['Direction294']
+            identity=d.get('_id')
+            if (identity and identity[3] in ('L','R') and info.get('IsActive') is True
+                    and german_cabs.active_stand(d.get('Desk294'))==identity[3]):
+                forward=kb('Richting +','up','W','green','W',info.get('Direction')==1)
+                back=kb('Richting –','down','S','green','S',info.get('Direction')==-1)
         if p['short']=='LU 1972' and (demo or ('TubeDirection' in extra and 'TubeDirection' in d)):
             selections=tube_start(d)
             forward,center,back=selections[6],selections[5],selections[4]

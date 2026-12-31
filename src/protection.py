@@ -134,23 +134,28 @@ def for_cab(actor, cab):
         # Bij deze drie typen ligt Uit tussen twee wisstanden.
         controls['Wipers'] = ('WiperSwitch', (1/3, 0, 2/3, 1))
     elif train == 'XC 220':
+        controls['DRASwitch'] = ('DRA', _SWITCH)
         controls['AWSAck'] = ('AWS/TPWS_Reset', _BUTTON)
         controls['AWSSwitch'] = ('AWS_Isolation', _INVERTED_SWITCH)
         controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)
         controls['Wipers'] = ('WindscreenWiper', (.333, 0, .666, 1))
     elif train in ('153 PRM','153 Lite') and cab in ('L','S'):
+        controls['DRASwitch'] = (cab+'_DRA_PushButton', _SWITCH)
         controls['Wipers'] = (cab+'_DriverWasher_IrregularLever', (.5, 0, 1))
     elif train in ('GWR 150/2', 'TfW 150/2'):
+        controls['DRASwitch'] = ('DRA', _SWITCH)
         controls['AWSAck'] = ('AWS_Reset_PushButton', _BUTTON)
         dsd = 'DSD_Iso' if train == 'GWR 150/2' else 'DSD_Isolation_PushButton'
         controls['DSDSwitch'] = (dsd, _SWITCH)
         controls['Wipers'] = ('Wipers_IrregularLever', (.5, 1, 0))
     elif train in ('802 ×5', '802 ×9'):
+        controls['DRASwitch'] = ('DRA(PushButton)', _SWITCH)
         controls['AWSAck'] = ('AWS_Acknowledge(PushButton)', _BUTTON)
         controls['AWSSwitch'] = ('AWSIsolation(SimpleLever)', _INVERTED_SWITCH)
         controls['DSDSwitch'] = ('DSDIsolation(SimpleLever)', _INVERTED_SWITCH)
         controls['Wipers'] = ('WindscreenWiperSpeed(IrregularLever)', (0, .2, .4, .6, .8, 1))
     elif train == '323 TTC':
+        controls['DRASwitch'] = ('DRA_Switch', _SWITCH)
         controls['AWSAck'] = ('AWS_Reset', _BUTTON)
         controls['AWSSwitch'] = ('AWS_Isolation', _INVERTED_SWITCH)
         controls['DSDSwitch'] = ('DSD_Isolation', _INVERTED_SWITCH)

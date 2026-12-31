@@ -10,7 +10,7 @@ Last reviewed on **31 December 2026**. The test log includes 46 profiles in Trai
 - **Recorded** means one run contains traction from standstill, speed above 0.3 km/h, return to idle, braking while moving and a confirmed stop. These can be very short, low-speed tests.
 - **Partial** means movement was measured and at least one stage still needs confirmation. **Pending** means the log lacks a qualifying movement sample.
 - **Speed seen** gives the highest speed sampled during the indicated type of test. A recorded test takes precedence over a partial one. The number is in km/h and does not indicate the top speed of a train.
-- For BR 294 and BR 363 the counts do not include the separate left and right desk levers. A full count for a shunter leaves those controls unverified.
+- For a shunter the count includes side-specific levers only after the test log identifies the occupied desk. A confirmed function on the right leaves the left side to be tested.
 - The figures exclude general keyboard shortcuts, individual display clicks and offline tests. They describe the mapped functions in the tested cabs. They do not measure USB latency, route completion or high-speed performance.
 
 The TSC-X input tests use simulated joystick reports. Physical controller calibration is still open. To help verify a result, please include the exact route, service, driving cab, control and RailDeck version in a report.
@@ -35,7 +35,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [DB BR 143](TRAINS.md#train-db-br-143) | 21 / 24 | Recorded | 4.8 |
 | [DB BR 146.2](TRAINS.md#train-db-br-146-2) | 22 / 23 | Recorded | 4.2 |
 | [DB BR 185.2](TRAINS.md#train-db-br-185-2) | 21 / 21 | Recorded | 4.0 |
-| [DB BR 294](TRAINS.md#train-db-br-294) | 10 / 10 | Pending | — |
+| [DB BR 294](TRAINS.md#train-db-br-294) | 14 / 16 | Pending | — |
 | [DB BR 406 ICE 3M](TRAINS.md#train-db-br-406-ice-3m) | 17 / 17 | Partial | 0.8 |
 | [DB BR 411 ICE T](TRAINS.md#train-db-br-411-ice-t) | 16 / 16 | Recorded | 1.2 |
 | [DB BR 425](TRAINS.md#train-db-br-425) | 15 / 16 | Recorded | 5.9 |
@@ -54,17 +54,17 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 14 / 16 | Pending | — |
+| [Class 323 TTC](TRAINS.md#train-class-323-ttc) | 14 / 17 | Pending | — |
 | [Class 66 TTC](TRAINS.md#train-class-66-ttc) | 8 / 14 | Pending | — |
-| [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 17 / 18 | Pending | — |
-| [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 17 / 17 | Pending | — |
-| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 17 / 17 | Pending | — |
+| [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 17 / 19 | Pending | — |
+| [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 17 / 18 | Pending | — |
+| [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 17 / 18 | Pending | — |
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 6 / 12 | Pending | — |
 | [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
-| [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 15 / 18 | Pending | — |
-| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 13 / 15 | Pending | — |
-| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 13 / 15 | Pending | — |
-| [XC Class 220 Voyager](TRAINS.md#train-xc-class-220-voyager) | 15 / 15 | Recorded | 19.9 |
+| [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 15 / 19 | Pending | — |
+| [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 13 / 16 | Pending | — |
+| [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 13 / 16 | Pending | — |
+| [XC Class 220 Voyager](TRAINS.md#train-xc-class-220-voyager) | 15 / 16 | Recorded | 19.9 |
 
 ### United States
 

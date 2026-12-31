@@ -243,12 +243,12 @@ The MRCE version has its own profile. The parking brake controls appear under **
 
 **BR 294** · DB BR 294 for Dresden – Leipzig · PZB
 
-- **Direct driving controls** — power and brake controller on Notches
+- **Direct driving controls** — power and brake controller on Notches · control stand unlock · locomotive or train brake selector · indirect brake cut-in · engine start · traction lock release
 - **Direct safety controls** — PZB switch · Sifa switch
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
 - **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
 
-The driving strip uses step keys. When TSW identifies the left or right desk, check **Notches** for power and brake positions. Zero releases the brake and reduces power.
+The driving strip uses step keys. On **Notches**, check the side shown on **Panel**. A seat can be occupied while both control stands are locked. With the locomotive stopped and secured, hold **Panel** to request control. A green indicator confirms the active stand. Select **Loco brake** or **Train brake** and check the cab indicator. Zero releases the brake and reduces power. See [setting up the BR 294](QUICKSTART.md#br-294).
 
 <a name="train-dbb-br-363"></a>
 
@@ -345,7 +345,7 @@ At a standstill with power at idle, use **Start-up → Master key** to insert th
 **323 TTC** · Training Center · DMS A / DMS B · AWS
 
 - **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS switch · AWS reset · DSD switch
+- **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Headlights · Tail lights
 - **Shortcuts** — doors `Y`/`U`
 
@@ -362,7 +362,7 @@ Off and Neutral are separate positions. The buzzer is a separate door-panel cont
 **GWR 150/2** · Riviera Line · DMS / DMSL · AWS
 
 - **Direct driving controls** — power · train brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS reset · DSD switch
+- **Direct safety controls** — AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Crew · Gauges · Markers · Headlights
 - **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER`
 
@@ -375,7 +375,7 @@ The Riviera Line version has a headlight control in its lighting bank. For Cardi
 **TfW 150/2** · Cardiff City Commuter · DMS / DMSL · AWS
 
 - **Direct driving controls** — power · train brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS reset · DSD switch
+- **Direct safety controls** — AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Lights on · Lights off · Desk · Cab · Crew · Gauges · Markers · Tail lights
 - **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER`
 
@@ -388,7 +388,7 @@ Select the TfW entry for Cardiff. Its lighting bank includes a tail light contro
 **153 PRM** · Cardiff City Commuter · AWS
 
 - **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers
-- **Direct safety controls** — AWS reset
+- **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
 - **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
@@ -401,7 +401,7 @@ RailDeck needs to identify the large (L) or small (S) desk. Match the light butt
 **153 Lite** · Cardiff City Commuter · AWS
 
 - **Direct driving controls** — power · train brake · master key · reverser · high and low horns · wipers
-- **Direct safety controls** — AWS reset
+- **Direct safety controls** — AWS reset · driver's reminder appliance
 - **Direct lights** — Lights L on · Lights L off · Cab L · Board L · Lights S on · Lights S off · Cab S · Board S
 - **Shortcuts** — doors `Y`/`U` · AWS switch `CTRL+ENTER` · DSD switch `SHIFT+ENTER`
 
@@ -414,7 +414,7 @@ The large and small desks use distinct controls. If the direction or acknowledge
 **XC 220** · Class 220 Voyager for the Riviera Line · DMSL / DMF · AWS
 
 - **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS switch · AWS reset · DSD switch
+- **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Headlights · Desk · Cab · Ditch lights · Gauges
 - **Shortcuts** — doors `Y`/`U`
 
@@ -431,7 +431,7 @@ At a standstill with the selector off and key out, choose **Full service → Mas
 **802 ×5** · Riviera Line · DPTF / DPTS · AWS
 
 - **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS switch · AWS reset · DSD switch
+- **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Read L · Read R · Desk · Cab · Centre · Spotlight · Headlights
 - **Shortcuts** — doors `Y`/`U`
 
@@ -444,7 +444,7 @@ Choose the five-car unit by its **×5** label. Direction Off and Neutral are sep
 **802 ×9** · Riviera Line · DPTF / DPTS · AWS
 
 - **Direct driving controls** — combined power and brake · master key · reverser · high and low horns · buzzer · wipers
-- **Direct safety controls** — AWS switch · AWS reset · DSD switch
+- **Direct safety controls** — AWS switch · AWS reset · DSD switch · driver's reminder appliance
 - **Direct lights** — Read L · Read R · Desk · Cab · Centre · Spotlight · Headlights
 - **Shortcuts** — doors `Y`/`U`
 

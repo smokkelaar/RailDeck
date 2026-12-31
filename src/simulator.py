@@ -28,6 +28,8 @@ def pressure_fields(actor,listing=None):
         nodes['BrakeCylinder1']='BrakeCylinder_11'
     if actor in ('RVM_DLG_DB_766pbzfa_C','RVM_DLG_DB_BR143_C'):
         nodes.update(BP='AirPipe (BP)',MR='MainRes',BrakeCylinder1='BrakeCylinder')
+    elif actor=='RVM_DLG_DB_BR294_C':
+        nodes.update(BP='AirPipe (BP)',MR='MainReservoir',BrakeCylinder1='BrakeCylinder')
     elif actor=='RVM_MKN_DB_BR111_C':
         nodes.update(BP='HL',MR='HLB')
     elif (isinstance(listing,dict) and listing.get('NodePath')==ACTOR+'/Simulation'
@@ -418,6 +420,11 @@ class Sim:
             self.fields.update(pressure_fields(actor,listing))
             if actor=='RVM_MKN_DB_BR111_C':
                 self.fields['ValveDemand']=(ACTOR+'/Simulation/ForceRunDown_1.TrainBrake','TrainBrake')
+            elif actor=='RVM_DLG_DB_BR294_C' and side in ('L','R'):
+                self.fields['Desk294']=(ACTOR+'.Function.GetActiveControlStand',None)
+                self.fields['BrakeMode294']=(ACTOR+'.Function.GetBrakeSelection','State')
+                self.fields['Direction294']=(ACTOR+'.Function.HUD_GetDirection',None)
+                self.fields['Engine294']=(ACTOR+'.Function.GetIsEngineRunning','ReturnValue')
             if p['short']=='ÖBB 4024':
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if 'ParkApply' in self.special:
@@ -454,7 +461,7 @@ class Sim:
                 self.confirmed.add(k)
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
-                                 'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease',
+                                 'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

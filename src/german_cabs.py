@@ -15,6 +15,11 @@ _363 = ('RVM_DLG_DBB_BR363_C', 'RVM_DRA_DBB_BR363_C')
 _ON = {_143_DLG: .075, _143_DRA: .1}
 _TAP = 'TapChanger'
 _PBC = 'PBC294'
+_PANEL = 'Panel294'
+_CHOICE = 'Choice294'
+_AIR = 'Air294'
+_START = 'Start294'
+_RESET = 'Reset294'
 _VALVE = 'Valve363'
 
 
@@ -63,7 +68,12 @@ def direction_controls(train, cab, actor=''):
     model = _actor(actor)
     if cab in ('L', 'R'):
         if train == 'BR 294' and model == _294:
-            return {_PBC: ('PBC_'+cab, (-1., -.5, 0., .5, 1.))}
+            return {_PBC: ('PBC_'+cab, (-1., -.5, 0., .5, 1.)),
+                    _PANEL: ('PanelTakeOver_'+cab, (0, 1)),
+                    _CHOICE: ('BrakeSelection_'+cab, (0., .5, 1.)),
+                    _AIR: ('IndirectBrakeCutoff', (0., .5, 1.)),
+                    _START: ('EngineStartSwitch', (.666, 1.)),
+                    _RESET: ('TractionLockRelease_'+cab, (.5, 1.))}
         if train == 'BR 363' and model in _363:
             # Driving, lap and service application. Omit handle off and emergency.
             return {_VALVE: ('DriversBrakeValve_'+cab, (.25, .57, .73))}
@@ -156,6 +166,16 @@ def power_keys(d):
     return None
 
 
+def active_stand(values):
+    """The occupied seat and the unlocked control stand are independent."""
+    if not isinstance(values,dict):
+        return None
+    left,right=values.get('LeftStand'),values.get('RightStand')
+    if type(left) is not bool or type(right) is not bool or (left and right):
+        return None
+    return 'L' if left else 'R' if right else ''
+
+
 def notch_keys(d):
     """Overrides for *standen*. The shunters retain their keyboard driving strip."""
     from layout import Key
@@ -171,12 +191,37 @@ def notch_keys(d):
                                         _near(d[_TAP], .3)), 11: up}
     if any(_near(d[_PBC], v) for v in _available(d, _PBC)):
         # Zero releases the brake AND decreases traction. Keep it explicit.
-        return {
+        row = {
             11: Key('Rem meer', 'brake+', 'orange', ('hold', _PBC, -1., -.5)),
             12: Key('Rem', 'brake', 'orange', ('set', _PBC, -.5), 'Hold', _near(d[_PBC], -.5)),
             13: Key('Rem los', 'brake-', 'orange', ('set', _PBC, 0.), 'P−', _near(d[_PBC], 0.)),
             14: Key('Tractie', 'levers', 'green', ('set', _PBC, .5), 'Hold', _near(d[_PBC], .5)),
             15: Key('Tractie', 'plus', 'green', ('hold', _PBC, 1., .5), '+')}
+        side=d['_id'][3]
+        selected=active_stand(d.get('Desk294'))
+        if _available(d,_PANEL):
+            row[19]=Key('Paneel','seat','green' if selected==side else 'blue',
+                        ('hold',_PANEL,1,0) if selected=='' else (), side, selected==side)
+        if _available(d,_CHOICE) and selected==side:
+            # The spring selector has already returned to centre by the time
+            # the brake selection changes. Read the resulting state instead.
+            mode=d.get('BrakeMode294')
+            for value,label in enumerate(('Locrem','Treinrem')):
+                on=type(mode) in (float,int) and mode==value
+                row[20+value]=Key(label,'brake','green' if on else 'orange',
+                                  ('hold',_CHOICE,value,.5),'Aan' if on else '',on)
+        if _available(d,_AIR) and selected==side:
+            normal=_near(d[_AIR],.5)
+            row[22]=Key('Indirect','brake','green' if normal else 'orange',
+                        ('set',_AIR,.5),'Normaal',normal)
+        if _available(d,_START) and selected==side:
+            running=d.get('Engine294')
+            row[23]=Key('Motor','power','green' if running else 'orange',
+                        ('hold',_START,1,.666) if running is False else (),
+                        'Aan' if running else 'Start' if running is False else '–',running is True)
+        if _available(d,_RESET) and selected==side:
+            row[10]=Key('Tractie','unlock','orange',('hold',_RESET,1,.5),'Reset')
+        return row
     if _available(d, _VALVE) and any(_near(d[_VALVE], v) for v in (.25, .41, .57, .73)):
         return {19+i: Key(text, 'brake', 'orange', ('set', _VALVE, value), '', _near(d[_VALVE], value))
                 for i,(text,value) in enumerate((('Rijden', .25), ('Lap', .57), ('Rem meer', .73)))}
@@ -185,7 +230,7 @@ def notch_keys(d):
 
 def check_action(sim, action):
     """Validate a special command immediately before dispatch. Return a short notice."""
-    if len(action) < 2 or action[1] not in (_TAP, _PBC, _VALVE):
+    if len(action) < 2 or action[1] not in (_TAP, _PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET):
         return ''
     from simulator import SimError
     d, name = sim.snapshot, action[1]
@@ -199,9 +244,36 @@ def check_action(sim, action):
         current = sim.read(name)
         # Both shunting desks exist under the same vehicle. Read the channel
         # through DriverInput too, before acting on the vehicle-side endpoint.
-        if name in (_PBC, _VALVE) and (sim.cab_node != d['_nodes'][name]
-                                       or not _near(sim.read('at_desk'), current)):
-            return 'Geen cabine'
+        if name in (_PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET):
+            anchor=_VALVE if name==_VALVE else _PBC
+            lever=current if name==anchor else sim.read(anchor)
+            if sim.cab_node!=d['_nodes'][anchor] or not _near(sim.read('at_desk'),lever):
+                return 'Geen cabine'
+            if anchor==_PBC:
+                side=d['_id'][3]
+                selected=active_stand(sim.read('Desk294'))
+                if name in (_PANEL,_CHOICE,_AIR,_START,_RESET):
+                    if selected!=('' if name==_PANEL else side):
+                        return 'Geen cabine'
+                    if not abs(sim.read('speed'))<.04:
+                        return 'Sta stil'
+                    if not (_near(lever,-.5) or _near(lever,0.)):
+                        return 'Eerst nul'
+                    if not (sim.read('hand')>=.99 or sim.read('BrakeCylinder1')>=1.):
+                        return 'Rem'
+                    if name==_START and (sim.read('Engine294') is not False or
+                                         not _near(current,.666)):
+                        return 'Controleer'
+                    if name==_RESET and (sim.read('lock') is not True or
+                                         not _near(current,.5)):
+                        return 'Controleer'
+                    if name==_AIR:
+                        if not _near(sim.read('hand'),1.) or not sim.read('BrakeCylinder1')>=1.:
+                            return 'Rem'
+                        if not sim.read('MR')>5.:
+                            return 'Controleer'
+                elif selected!=side and not (selected=='' and action[2]<0):
+                    return 'Paneel'
         if not _near(current, d[name]) and not (
                 action == ('set', _TAP, 0.) and any(_near(current, v) for v in d['_special'][_TAP])):
             return 'Controleer'

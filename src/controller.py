@@ -13,7 +13,7 @@ from windows_io import active_game,tap,display_press
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
-              'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug',*handles.TUBE_SWITCHES}
+              'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',*handles.TUBE_SWITCHES}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -456,7 +456,26 @@ class Control:
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return
-        if name in ('TapChanger','PBC294','Valve363'):
+        if name=='DRASwitch':
+            # Use the normal reminder button only. Never change DRA isolation.
+            if op!='set' or d.get('_special',{}).get(name)!=(0,1) or args[1] not in (0,1):
+                return
+            start=time.perf_counter_ns()
+            if not abs(sim.read('speed'))<.04:
+                self.notice(i,'Sta stil')
+                return
+            goal=args[1]
+            old=sim.read(name)
+            if old==goal:return
+            if old!=1-goal or self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle:
+                self.notice(i,'Controleer')
+                return
+            if self.cancel_before>start or not active_game():return
+            sim.set(name,goal)
+            time.sleep(.075)
+            if sim.read(name)!=goal:self.notice(i,'Controleer')
+            return
+        if name in ('TapChanger','PBC294','Valve363','Panel294','Choice294','Air294','Start294','Reset294'):
             start=time.perf_counter_ns()
             error=german_cabs.check_action(sim,action)
             if error:
@@ -464,6 +483,12 @@ class Control:
                 return
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or self.cancel_before>start or not active_game()):return
+            if name=='Air294':
+                if abs(sim.read(name)-.5)<.001:return
+                sim.set(name,.5)
+                time.sleep(.15)
+                if not abs(sim.read(name)-.5)<.001:self.notice(i,'Controleer')
+                return
         if name=='EmergencyValve':
             if (sim.profile['short'] not in ('DB 766','766 TTC','BR 143','BR 111')
                     or d.get('_special',{}).get(name)!=(0,1)):return
@@ -686,6 +711,12 @@ class Control:
                 self.icm_release(i,vehicle)
             else:
                 self.position(i,name,args[1],vehicle)
+                if (name=='PBC294' and name in sim.springs and
+                        any(held==name and owner==vehicle for held,_,owner in self.active.values())
+                        and sim.snapshot.get('_id')==vehicle):
+                    # A second key can explicitly select Hold before key-up.
+                    # End the interaction without replaying the old rest value.
+                    sim.set(name,0,'Interacting')
                 german_cabs.cancel_hold(self.active,action)
         elif op=='step':
             name,values,delta,wrap=args

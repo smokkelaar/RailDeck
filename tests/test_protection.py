@@ -1,10 +1,64 @@
 import unittest
+from unittest.mock import patch, Mock
 
 from profiles import CATALOG
 from protection import for_cab, wiper_labels
 
 
 class ProtectionTests(unittest.TestCase):
+    def test_reminder_uses_normal_button_in_the_selected_cab(self):
+        from cab import build
+        mapping={'XC 220':'DRA','GWR 150/2':'DRA','TfW 150/2':'DRA',
+                 '153 PRM':'{}_DRA_PushButton','153 Lite':'{}_DRA_PushButton',
+                 '802 ×5':'DRA(PushButton)','802 ×9':'DRA(PushButton)','323 TTC':'DRA_Switch'}
+        seen=set()
+        for p in CATALOG:
+            short=p['short']
+            if short not in mapping:continue
+            seen.add(short)
+            for actor in p['aliases']:
+                split=short.startswith('153')
+                if split:
+                    self.assertNotIn('DRASwitch',for_cab(actor,''))
+                for side in (('L','S') if split else ('',)):
+                    d={'_profile':p,'_special':{'DRASwitch':(0,1)},'speed':0.}
+                    node=mapping[short].format(side)
+                    self.assertEqual(for_cab(actor,side)['DRASwitch'],(node,(0,1)))
+                    for state in (0,1):
+                        d['DRASwitch']=state
+                        key=build('safety',p,d)[16]
+                        self.assertEqual(key.action,('set','DRASwitch',1-state))
+                        self.assertEqual(key.active,bool(state))
+                    d.pop('DRASwitch')
+                    self.assertEqual(build('safety',p,d)[16].action,('key','PAGEDOWN'))
+        self.assertEqual(seen,set(mapping))
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_reminder_set_reset_and_stale_press(self,delay,focus):
+        from controller import Control
+        state={'_special':{'DRASwitch':(0,1)},'speed':0.,'_id':('cab',),'DRASwitch':0}
+        sim=Mock(snapshot=state,profile={'short':'XC 220'})
+        sim.valid.return_value=True
+        sim.read.side_effect=lambda n:state[n]
+        sim.set.side_effect=lambda n,v:state.update({n:v})
+        ctrl=Control(sim,Mock())
+        self.addCleanup(ctrl.close)
+        def send(value):ctrl.perform(16,('set','DRASwitch',value),state['_id'])
+        send(1)
+        send(1)
+        sim.set.assert_called_once_with('DRASwitch',1)
+        state['speed']=.05
+        send(0)
+        self.assertEqual(state['DRASwitch'],1)
+        state['speed']=0.
+        send(0)
+        self.assertEqual(state['DRASwitch'],0)
+        sim.set.reset_mock()
+        focus.return_value=False
+        send(1)
+        sim.set.assert_not_called()
+
     def test_driver_wiper_on_both_153_desks(self):
         for p in CATALOG:
             if p['short'] not in ('153 PRM','153 Lite'):continue
@@ -105,6 +159,7 @@ class ProtectionTests(unittest.TestCase):
         self.assertEqual(for_cab('RVM_GWR_Class150_DMSL_C', ''), {
             'AWSAck': ('AWS_Reset_PushButton', (1, 0)),
             'DSDSwitch': ('DSD_Iso', (0, 1)),
+            'DRASwitch': ('DRA', (0, 1)),
             'Wipers': ('Wipers_IrregularLever', (.5, 1, 0)),
         })
         self.assertEqual(for_cab('RVM_SEH_EWS_Class66_C', ''), {})
@@ -167,7 +222,7 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertEqual(profile['short'],'ÖBB 4024')
                                 self.assertEqual(node,'DoorsSideSelectionSwitch')
                                 self.assertEqual(values,(0,.25,.5,.75,1))
-                            elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve'):
+                            elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve','DRASwitch'):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:
                                 self.assertIn(role, ('PZBAck', 'PZBRelease', 'PZBOverride',

@@ -31,6 +31,9 @@ def fixture(actor, side='F', **values):
                profile=profile, springs=set(), lamps={}, slow_sample=0., last=0.)
     sim.valid.return_value = True
     desk = next((role for role in ('PBC294', 'Valve363') if role in both), '')
+    if actor==DIESEL:
+        d.setdefault('Desk294',{'LeftStand':side=='L','RightStand':side=='R'})
+        d.setdefault('Choice294',.5)
     sim.cab_node = sim.nodes.get(desk, '')
     sim.read.side_effect = lambda field: d[desk if field == 'at_desk' else field]
     return sim, d
@@ -241,6 +244,62 @@ class GermanCabs(TestCase):
         sim.valid.side_effect = None
         self.assertTrue(gc.check_action(sim, row[15].action))
 
+    def test_294_occupied_table_and_active_table_are_independent(self):
+        for side in ('L','R'):
+            vacant={'LeftStand':False,'RightStand':False}
+            live={'LeftStand':side=='L','RightStand':side=='R'}
+            other={'LeftStand':side=='R','RightStand':side=='L'}
+            sim,d=fixture(DIESEL,side,PBC294=0.,hand=1.,Desk294=vacant,Choice294=.5)
+            row=gc.notch_keys(d)
+            unlock=('hold','Panel294',1,0)
+            self.assertEqual(row[19].action,unlock)
+            self.assertFalse(gc.check_action(sim,unlock))
+            self.assertEqual(gc.check_action(sim,row[14].action),'Paneel')
+            self.assertNotIn(20,row)
+            d['speed']=.05
+            self.assertEqual(gc.check_action(sim,unlock),'Sta stil')
+            d.update(speed=0.,hand=0.,BrakeCylinder1=.2)
+            self.assertEqual(gc.check_action(sim,unlock),'Rem')
+            d.update(Desk294=live,BrakeCylinder1=2.)
+            row=gc.notch_keys(d)
+            self.assertFalse(row[19].action)
+            for idx,goal in ((20,0),(21,1)):
+                self.assertEqual(row[idx].action,('hold','Choice294',goal,.5))
+                self.assertFalse(gc.check_action(sim,row[idx].action))
+            for bad in (other,{'LeftStand':True,'RightStand':True},None,
+                        {'LeftStand':0,'RightStand':1}):
+                d['Desk294']=bad
+                self.assertFalse(gc.notch_keys(d)[19].action)
+                self.assertNotIn(20,gc.notch_keys(d))
+                self.assertTrue(gc.check_action(sim,row[14].action))
+
+    def test_294_real_brake_selection_and_direction_override_proxy(self):
+        from simulator import pressure_fields
+        pipes=pressure_fields(DIESEL)
+        self.assertIn('MainReservoir.Pressure_BAR_G',pipes['MR'][0])
+        self.assertIn('AirPipe (BP).Pressure_BAR_G',pipes['BP'][0])
+        self.assertIn('BrakeCylinder.Pressure_BAR_G',pipes['BrakeCylinder1'][0])
+        sim,d=fixture(DIESEL,'R',hand=1.,MR=9.,BrakeCylinder1=3.65,PBC294=0.,
+                      Direction294={'Direction':-1,'IsActive':True},BrakeMode294=0)
+        row=cab.build('standen',d['_profile'],d)
+        self.assertTrue(row[20].active)
+        self.assertFalse(row[21].active)
+        self.assertEqual(row[22].action,('set','Air294',.5))
+        self.assertFalse(gc.check_action(sim,row[22].action))
+        self.assertTrue(gc.check_action(sim,('set','Air294',0)))
+        self.assertTrue(cab.build('rijden',d['_profile'],d)[18].active)
+        d.update(BrakeMode294=1,Direction294={'Direction':1,'IsActive':True})
+        self.assertTrue(gc.notch_keys(d)[21].active)
+        self.assertTrue(cab.build('rijden',d['_profile'],d)[16].active)
+        d['Direction294']['IsActive']=False
+        self.assertFalse(cab.build('rijden',d['_profile'],d)[16].active)
+        for field,value in (('MR',5.),('hand',0.),('BrakeCylinder1',.7),
+                            ('speed',.2),('PBC294',.5)):
+            previous=d[field]
+            d[field]=value
+            self.assertTrue(gc.check_action(sim,row[22].action))
+            d[field]=previous
+
     def test_363_has_no_fake_power_or_emergency_notch(self):
         for actor in SHUNTERS:
             sim, d = fixture(actor, 'R', Valve363=.41)
@@ -259,6 +318,10 @@ class GermanCabs(TestCase):
         api = FakeTSW()
         api.load(DIESEL, 'offline', 'R')
         api.positions = {'PBC_R':.5, 'PBC_L':.5, 'BrakeSelection_R':.5, 'BrakeSelection_L':.5}
+        original=api.values
+        api.values=lambda path: ({'LeftStand':False,'RightStand':True}
+                                 if path.endswith('.Function.GetActiveControlStand')
+                                 else original(path))
         with patch('simulator.key_path', return_value=Mock(read_text=lambda **kw:'')):
             sim = Sim()
         sim._request = api
@@ -356,6 +419,36 @@ class CabCommands(TestCase):
             expected = [.4] if op == 'other' else [.4, 0.]
             self.assertEqual(sim.set.call_args_list, [call('TapChanger', n) for n in expected])
         self.tap.assert_called_once_with('BACKSPACE')
+
+    def test_explicit_294_hold_ends_the_old_interaction(self):
+        sim=self.load(DIESEL,'R',PBC294=-.5)
+        sim.springs={'PBC294'}
+        self.press('standen',11)
+        self.d['PBC294']=-1.
+        self.press('standen',12)
+        self.ctrl.release(11)
+        self.assertEqual(sim.set.call_args_list,[
+            call('PBC294',1,'Interacting'),call('PBC294',-1.),
+            call('PBC294',-.5),call('PBC294',0,'Interacting')])
+
+    def test_294_engine_and_lock_are_independent_user_actions(self):
+        sim=self.load(DIESEL,'R',PBC294=-.5,Engine294=False,hand=1.,lock=True)
+        sim.springs={'Start294'}
+        self.press('standen',23)
+        self.ctrl.release(23)
+        self.assertEqual(sim.set.call_args_list,[
+            call('Start294',1,'Interacting'),call('Start294',1),
+            call('Start294',.666),call('Start294',0,'Interacting')])
+        self.d['Engine294']=True
+        self.assertFalse(gc.notch_keys(self.d)[23].action)
+        sim.set.reset_mock()
+        self.press('standen',10)
+        self.ctrl.release(10)
+        self.assertEqual(sim.set.call_args_list,[call('Reset294',1),call('Reset294',.5)])
+        self.d['lock']=False
+        sim.set.reset_mock()
+        self.press('standen',10)
+        sim.set.assert_not_called()
 
     def test_stale_and_unconfirmed_commands(self):
         sim = self.load(MKN, MasterKey=1, Reverser=1, TapChanger=.3)
