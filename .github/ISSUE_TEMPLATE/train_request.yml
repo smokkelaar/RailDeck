@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Check the [train guide](https://github.com/smokkelaar/RailDeck/blob/main/docs/TRAINS.md) and existing requests first.
-        A request is enough. If you would like to gift missing DLC on Steam, please message me on Discord in #tsw7 or here on GitHub before buying it. This helps me add, test and maintain the profile. Keep codes, Steam details and API keys private.
+        Gifts are optional. If you would like to gift missing DLC to help me add, test and maintain the profile, contact me in #tsw7 on Discord or here on GitHub before buying it. Once we confirm the add-on, you can add me via [my Steam profile](https://steamcommunity.com/id/smokkelaar/). Keep codes, personal details and API keys private.
   - type: input
     id: train
     attributes:

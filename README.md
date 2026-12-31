@@ -57,7 +57,9 @@ In Auto, RailDeck reads the active vehicle through the local TSW API at `127.0.0
 
 Missing a locomotive or a route variant? [Open a train request](https://github.com/smokkelaar/RailDeck/issues/new?template=train_request.yml) or message me in **#tsw7** on [Discord](https://discord.gg/XTkCwmTa97). Include the exact train, route or DLC and a service I can use to test it.
 
-If I don't own the DLC, you can optionally **gift it to me on Steam** so I can add, test and maintain the profile. Please message me on Discord or GitHub first so we can confirm the right add-on, avoid duplicates and arrange Steam details privately. Requests are welcome without a gift. Please keep gift codes and personal details out of public issues.
+If I don't own the DLC, you can **gift it to me on Steam** to help me add, test and maintain the profile. Please contact me on Discord or GitHub first so we can check the exact add-on and avoid duplicates. You can then add me through [my Steam profile](https://steamcommunity.com/id/smokkelaar/).
+
+Gifts are optional. Keep gift codes and personal details out of public issues.
 
 [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 

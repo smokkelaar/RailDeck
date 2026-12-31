@@ -113,7 +113,9 @@ De fysieke koppeling is bedoeld voor de XL met 32 toetsen en USB-ID `0fd9:008f`.
 
 Mis je een locomotief of treinstel? [Dien een verzoek in op GitHub](https://github.com/smokkelaar/RailDeck/issues/new?template=train_request.yml) of stuur mij een bericht in **#tsw7** op [Discord](https://discord.gg/XTkCwmTa97). Vermeld bij voorkeur de exacte DLC, route en dienst.
 
-Als ik de DLC nog niet heb, kun je die op Steam aan mij cadeau geven. Zo kan ik de bediening toevoegen, testen en onderhouden. Stuur me eerst even een bericht op Discord of GitHub. Dan voorkomen we dubbele aankopen en kunnen we Steam-gegevens privé uitwisselen. Een cadeau is vrijwillig. Plaats geen codes of persoonlijke gegevens in een openbaar bericht.
+Als ik de DLC nog niet heb, kun je die op Steam aan mij cadeau geven. Zo kan ik de bediening toevoegen, testen en onderhouden. Stuur me eerst een bericht op Discord of GitHub om te controleren welke uitbreiding nodig is en dubbele aankopen te voorkomen. Daarna kun je me toevoegen via [mijn Steam-profiel](https://steamcommunity.com/id/smokkelaar/).
+
+Een cadeau is vrijwillig. Plaats geen codes of persoonlijke gegevens in een openbaar bericht.
 
 ## Controle en ontwikkeling
 
