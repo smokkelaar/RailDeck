@@ -437,13 +437,20 @@ class Sim:
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
+            elif p['short'] in ('Rotem','Palm Cloud'):
+                self.fields['DirectionEnabled']=(ACTOR+'/Reverser.Property.bInputEnabled','Value')
             if p['short']=='ALP-46' and side in ('F','B'):
                 self.fields['PowerNotch']=(ACTOR+'/PowerHandle_'+side+'.Function.GetCurrentOutputValue','ReturnValue')
+            elif p['short'] in ('ALP-45DP','NJT ML'):
+                self.fields['PowerNotch']=(ACTOR+'/MasterController.Function.GetCurrentOutputValue','ReturnValue')
             if 'Bell' in self.special:
-                # The input returns to rest while the exterior bell keeps ringing.
+                # The input can return to rest while the exterior bell keeps ringing.
                 self.fields['BellState']=(ACTOR+'/'+self.special['Bell'][0]+'.Function.GetCurrentOutputValue','ReturnValue')
+                self.fields['BellPressed']=(ACTOR+'/'+self.special['Bell'][0]+'.Interacting','Interacting')
             if p['short'] in ('CTC-5','NJT ML'):
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
+            elif p['short']=='ALP-45DP':
+                self.fields['BrakeOut']=(ACTOR+'.Property.CurrentBrakeMode','Value')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.

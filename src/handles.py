@@ -309,7 +309,7 @@ def direction_controls(train, cab, actor=''):
         return pair('ReverserLever','ReverserHandle',(0,.5,1))
     if train in ('F40PH','GP38-2'):
         return pair('Reverser','ReverserHandle',(0,.5,1))
-    if train in ('SD40-2','SD40 TTC'):
+    if train in ('SD40-2','SD40 TTC','Rotem','Palm Cloud'):
         return pair('Reverser','ReverserHandle',(-1,0,1))
     if train=='AC4400':
         return pair('Reverser',None,(-1,0,1))

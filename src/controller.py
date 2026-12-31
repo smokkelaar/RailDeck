@@ -479,12 +479,12 @@ class Control:
             try:
                 sim.set(name,steps[goal])
             except SimError as exc:
-                # The ALP-46 can drop a write between brake notches. Only
+                # NJT cabs can drop a write between brake notches. Only
                 # retry the same absolute brake command from the same notch.
                 # Idle, power, an uncalibrated reading or motion cancel it.
                 if (str(exc) not in ('ConnectionAbortedError','RemoteDisconnected',
                                      'ConnectionResetError','IncompleteRead','TimeoutError')
-                        or sim.profile['short']!='ALP-46' or not pos or not goal
+                        or sim.profile['short'] not in handles.LAP_BRAKES or not pos or not goal
                         or handles.brake_index(steps,current)!=pos):raise
                 if (sim.read('class')!=vehicle[1] or sim.read('vehicle')!=vehicle[2]
                         or not abs(sim.read('speed'))<.03
@@ -567,10 +567,14 @@ class Control:
             try:
                 # Press a momentary switch, check the latched output. Horn use
                 # or a second tap can change the output between display frames.
-                if name not in sim.springs or sim.read(name)!=0:raise SimError('Bel')
+                if name not in sim.springs:raise SimError('Bel')
                 value=sim.read('BellState')
                 if value==args[1]:return
                 if value!=1-args[1]:raise SimError('Bel')
+                # The NJT cab car retains the switch input in the On position.
+                # The ALP locomotives return the input to zero for both states.
+                if sim.read(name) not in (0,value):raise SimError('Bel')
+                if sim.read('BellPressed') not in (False,0):raise SimError('Bel')
                 if (self.stopping or not same_cab() or self.cancel_before>start or not active_game()):return
                 try:
                     sim.set(name,1,'Interacting')
@@ -585,21 +589,31 @@ class Control:
                 finally:
                     if same_cab():sim.set(name,0,'Interacting')
                 time.sleep(.085)
-                if same_cab() and sim.read('BellState')==args[1] and sim.read(name)==0:return
+                if (same_cab() and sim.read('BellState')==args[1] and sim.read(name) in (0,args[1])
+                        and sim.read('BellPressed') in (False,0)):return
             except (SimError,KeyError,TypeError):
                 pass
             self.notice(i,'Controleer')
             return
         if name=='USCutInButton':
-            service={'CTC-5':.65,'NJT ML':.6}.get(sim.profile['short'])
+            train=sim.profile['short']
+            service={'CTC-5':.65,'NJT ML':.6,'ALP-45DP':.6}.get(train)
+            node='BrakesCutIn' if train=='ALP-45DP' else 'BrakeCut-InButton'
             if (action!=('hold',name,1,0) or service is None
                     or d.get('_special',{}).get(name)!=(1,0) or d.get('BrakeOut')!=1
-                    or d.get('_nodes',{}).get(name)!='BrakeCut-InButton'):return
+                    or d.get('_nodes',{}).get(name)!=node):return
             start=time.perf_counter_ns()
             try:
                 if not abs(sim.read('Throttle'))<.005 or not abs(sim.read('TrainBrake')-service)<.002:
                     self.notice(i,'Dienstrem')
                     return
+                if train=='ALP-45DP':
+                    if not abs(sim.read('LocoBrake')-1)<.002:
+                        self.notice(i,'Locrem')
+                        return
+                    if not abs(sim.read('Reverser')-.66)<.004 or sim.read('MasterKey')!=1:
+                        self.notice(i,'Richting')
+                        return
                 if sim.read('BrakeOut')!=1 or sim.read(name)!=0:return
                 if not abs(sim.read('speed'))<.04:
                     self.notice(i,'Sta stil')
@@ -651,7 +665,7 @@ class Control:
                     or d.get('_nodes',{}).get(name)!=binding[0] or d.get(name)!=0):return
             start=time.perf_counter_ns()
             power='ArrowHandle' if train=='Arrow III' else 'Throttle'
-            service={'HSP46':.7,'NJT ML':.6}.get(train,.65)
+            service={'HSP46':.7,'NJT ML':.6,'Rotem':.45,'Palm Cloud':.45}.get(train,.65)
             try:
                 pos=sim.read(power)
                 brake=sim.read('TrainBrake')
@@ -869,11 +883,12 @@ class Control:
             if name=='Reverser' and 'MasterKey' in d.get('_special',{}) and not d.get('MasterKey'):
                 self.notice(i,'Sleutel')
                 return
-            if name=='Reverser' and sim.profile['short']=='HSP46' and op=='set':
+            if name=='Reverser' and sim.profile['short'] in ('HSP46','Rotem','Palm Cloud') and op=='set':
                 # This handle can be inserted while the selector is still locked.
                 # Query the live interlock again in case the last frame is stale.
                 start=time.perf_counter_ns()
-                if levels!=(0,.5,1) or args[1] not in levels:return
+                expected=(0,.5,1) if sim.profile['short']=='HSP46' else (-1,0,1)
+                if levels!=expected or args[1] not in levels:return
                 try:
                     if sim.read('DirectionEnabled') is not True:
                         self.notice(i,'Geblokkeerd')

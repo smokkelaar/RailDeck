@@ -297,7 +297,8 @@ def describe(p, actor, side):
     if "USGenerator" in roles:
         direct.append("generator field")
     if "USControl" in roles:
-        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC") else "control switch")
+        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC") else
+                      "fuel pump" if short in ("Rotem","Palm Cloud") else "control switch")
     if "USFreight" in roles:
         direct.append("brake cut-in to Lead" if short=="AC4400" else "brake cut-in to Freight")
     if "USLead" in roles:
@@ -546,7 +547,7 @@ NOTES = {
         "Return the power handle to its traction range before using the power axis."
     ),
     "Palm Cloud": (
-        "Select **Palm Cloud** for this cab car. Direction uses game keys. "
+        "Select **Palm Cloud** for this cab car. Insert the handle before choosing a direction. "
         "The power axis is available only in the traction range."
     ),
 }

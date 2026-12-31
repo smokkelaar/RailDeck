@@ -240,7 +240,8 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertIn(profile['short'],('GP38-2','SD40-2','SD40 TTC','AC4400'))
                                 self.assertEqual(values,(0,1) if profile['short']=='AC4400' else (0,.5,1))
                             elif role in ('USCutIn','USEngineRun','USGenerator','USTraction','USControl'):
-                                self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC'))
+                                self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH','NJT ML',
+                                                                'SD40 TTC','Rotem','Palm Cloud'))
                                 self.assertEqual(values,(0,1))
                             elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve','DRASwitch'):
                                 self.assertIn(values, ((0, 1), (1, 0)))

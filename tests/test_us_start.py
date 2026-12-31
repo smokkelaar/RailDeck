@@ -29,7 +29,7 @@ class USStart(TestCase):
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
             roles=startup(p['short'])
-            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC'):
+            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC','Rotem','Palm Cloud'):
                 self.assertEqual(roles,{})
                 continue
             self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2,'SD40 TTC':3}.get(p['short'],4))
@@ -37,6 +37,7 @@ class USStart(TestCase):
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
                 if p['short']=='NJT ML':d['TrainBrake']=.6
+                if p['short'] in ('Rotem','Palm Cloud'):d['TrainBrake']=.45
                 if p['short']=='SD40 TTC':d['LocoBrake']=1
                 for index,role in enumerate(roles,10 if p['short'] in ('NJT ML','SD40 TTC') else 9):
                     key=cab.build('opstart',p,d)[index]
@@ -154,6 +155,23 @@ class USStart(TestCase):
         ctrl.perform(17,('set','Reverser',.5),d['_id'])
         sim.set.assert_not_called()
 
+    def test_tri_rail_reverser_requires_live_release_and_an_inserted_handle(self):
+        for actor in ('RVM_MPB_TR_RotemCars_CabCar_C','RVM_MPB_TR_RotemCars_PalmCloudCabCar_C'):
+            sim,d,ctrl=self.bench(actor)
+            d.update(MasterKey=1,Reverser=0,DirectionEnabled=False,TrainBrake=.45)
+            cmd=cab.build('rijden',sim.profile,d)[16].action
+            self.assertEqual(cmd,('set','Reverser',1))
+            for enabled in (False,None,1):
+                d['DirectionEnabled']=enabled
+                ctrl.perform(16,cmd,d['_id'])
+            d.update(MasterKey=0,DirectionEnabled=True)
+            ctrl.perform(16,cmd,d['_id'])
+            sim.set.assert_not_called()
+            d['MasterKey']=1
+            ctrl.perform(16,cmd,d['_id'])
+            ctrl.perform(17,('set','Reverser',0),d['_id'])
+            self.assertEqual(sim.set.call_args_list,[call('Reverser',1),call('Reverser',0)])
+
     def test_bell_controls_both_states_from_each_cab(self):
         for profile in CATALOG:
             if profile['region']!='US':continue
@@ -165,7 +183,7 @@ class USStart(TestCase):
                         continue
                     sim,d=fixture(actor,side)
                     node,levels=mapping['Bell']
-                    d.update(Bell=0,BellState=0)
+                    d.update(Bell=0,BellState=0,BellPressed=False)
                     d['_special']['Bell']=levels
                     d['_nodes']['Bell']=node
                     sim.confirmed.add('Bell')
@@ -173,6 +191,8 @@ class USStart(TestCase):
                     def tap_bell(name,value,prop='InputValue'):
                         if prop=='Interacting':
                             if value:d['BellState']=1-d['BellState']
+                            if profile['short']=='NJT ML':d['Bell']=d['BellState']
+                            d['BellPressed']=bool(value)
                         else:d[name]=value
                     sim.set.side_effect=tap_bell
                     ctrl=Control(sim,Mock())
@@ -209,9 +229,12 @@ class USStart(TestCase):
     def test_cab_cars_show_valve_feedback_when_the_button_springs_back(self):
         for actor,full in [('RVM_BPE_MBTA_DoubleDeckCars_CabCar_C',.65),
                            ('RVM_BOW_MBTA_DoubleDeckCars_CabCar_C',.65),
+                           ('RVM_MRT_NJT_ALP45DP_C',.6),
                            ('RVM_TTC_NJT_BiLevels_CabCar_C',.6)]:
             sim,d,ctrl=self.bench(actor)
             d['TrainBrake']=full
+            alp=sim.profile['short']=='ALP-45DP'
+            if alp:d.update(LocoBrake=1,MasterKey=1,Reverser=.66)
             role='USCutInButton'
             d[role]=0
             def key():return cab.build('opstart',sim.profile,d)[9]
@@ -220,7 +243,9 @@ class USStart(TestCase):
             d['BrakeOut']=1
             cmd=key().action
             self.assertEqual(cmd,('hold',role,1,0))
-            for name,bad in [('Throttle',.125),('TrainBrake',.65 if full==.6 else .6),('speed',.2)]:
+            unsafe=[('Throttle',.125),('TrainBrake',.65 if full==.6 else .6),('speed',.2)]
+            if alp:unsafe.extend([('LocoBrake',.1),('MasterKey',0),('Reverser',1)])
+            for name,bad in unsafe:
                 before=d[name]
                 d[name]=bad
                 ctrl.perform(9,cmd,d['_id'])

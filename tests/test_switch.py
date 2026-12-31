@@ -56,6 +56,8 @@ class FakeTSW:
             return {"VehicleID": self.vehicle}
         if path == ROOT + ".Function.HUD_GetSpeed":
             return {"Speed (ms)": self.speed}
+        if path == ROOT + ".Property.CurrentBrakeMode":
+            return {"Value":1}
         if path.startswith(ROOT+'/') and path.endswith('.Function.GetCurrentOutputValue'):
             node=path[len(ROOT)+1:].split('.')[0]
             if node in ('Bell','UndercarBell','Bell_F','Bell_B'):

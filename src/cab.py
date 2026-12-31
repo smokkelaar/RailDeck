@@ -555,7 +555,7 @@ def build(page,p,d,status='Offline',level=65):
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         if direction and p['short'] in ('ICE 3M','ICE T','ÖBB 4024'):
             center=Key('Uit','power','gray',('set','Reverser',neutral),'Richting',abs(d['Reverser']-neutral)<.02)
-        if direction and not demo and p['short']=='HSP46' and d.get('DirectionEnabled') is False:
+        if direction and not demo and p['short'] in ('HSP46','Rotem','Palm Cloud') and d.get('DirectionEnabled') is False:
             forward=Key('Vooruit','up','gray',forward.action,'Geblokkeerd',forward.active)
             back=Key('Achteruit','down','gray',back.action,'Geblokkeerd',back.active)
         if not demo and p['short']=='BR 294' and isinstance(d.get('Direction294'),dict):
@@ -667,7 +667,7 @@ def build(page,p,d,status='Offline',level=65):
         if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
             out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
                        'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
-        if (page=='opstart' and not demo and p['short'] in ('CTC-5','NJT ML')
+        if (page=='opstart' and not demo and p['short'] in ('CTC-5','NJT ML','ALP-45DP')
                 and extra.get('USCutInButton')==(1,0) and 'USCutInButton' in d):
             # The spring button cannot indicate whether the valve is cut in.
             off=d.get('BrakeOut')
@@ -675,8 +675,10 @@ def build(page,p,d,status='Offline',level=65):
                        ('hold','USCutInButton',1,0) if off==1 else (),
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
         if page=='opstart' and not demo and protection.startup(p['short']):
+            pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC') else (
+                'Pomp' if p['short'] in ('Rotem','Palm Cloud') else 'Besturing')
             fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
-                    'USControl','Regel./pomp' if p['short'] in ('F40PH','SD40 TTC') else 'Besturing','power')
+                    'USControl',pump,'power')
             for idx,(role,label,icon) in enumerate((
                     ('USCutIn','Remkraan','brake'),('USEngineRun','Motor aan','power'),
                     ('USGenerator','Generator','bolt'),fourth),9):

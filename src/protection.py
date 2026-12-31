@@ -32,6 +32,8 @@ def startup(train):
         nodes={'USCutIn':'CutOffValve',**_DIESEL,'USControl':'ControlAndFuelPump'}
     elif train=='NJT ML':
         nodes=_DIESEL
+    elif train in ('Rotem','Palm Cloud'):
+        nodes={'USCutIn':'AutomaticBrakeCutOut',**_DIESEL,'USControl':'FuelPump'}
     elif train=='SD40 TTC':
         nodes={**_DIESEL,'USControl':'ControlFuelPump'}
     elif train in ('CTC-3','Arrow III'):
@@ -249,6 +251,7 @@ def for_cab(actor, cab):
         controls['AlertAck'] = ('AlerterAcknowledge' + end, _BUTTON)
         controls['Wipers'] = ('WindshieldWiperRight' + end, (0, .333, .666, 1))
     elif train == 'ALP-45DP':
+        controls['USCutInButton'] = ('BrakesCutIn', _BUTTON)
         controls['Wipers'] = ('WiperControlOperatorSide', (0, .333, .666, 1))
     elif train == 'HSP46':
         controls['AlertAck'] = ('ResetAlerter', _BUTTON)

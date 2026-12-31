@@ -150,6 +150,17 @@ class SharedBrakeTests(TestCase):
                 ctrl.perform(11,cmd,d['_id'])
                 self.assertEqual(sim.set.call_args_list,[call(T,.11)]*2)
 
+    def test_njt_negative_master_controller_detent_is_rechecked_after_a_drop(self):
+        for actor in ('RVM_TTC_NJT_BiLevels_CabCar_C','RVM_MRT_NJT_ALP45DP_C'):
+            sim,d=fixture(actor,'F',Throttle=-.4,PowerNotch=-4,TrainBrake=.6)
+            d['vehicle']=d['_id'][2]
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            cmd=cab.build('techniek',sim.profile,d)[11].action
+            sim.set.side_effect=[SimError('ConnectionAbortedError'),None]
+            ctrl.perform(11,cmd,d['_id'])
+            self.assertEqual(sim.set.call_args_list,[call(T,-.5)]*2)
+
     def test_unavailable_or_changed_cab_blocks_commands(self):
         sim,d=fixture(ALP,'F')
         ctrl=Control(sim,Mock())

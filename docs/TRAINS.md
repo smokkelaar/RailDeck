@@ -549,7 +549,7 @@ Return the shared power handle from dynamic braking to the power range before ta
 
 **ALP-45DP** · NJT ALP-45DP for Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · brake cut-in button and valve feedback · wipers
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers · Rear marker
 - **Shortcuts** — doors `Y`/`U` · acknowledge `Q`
 
@@ -725,10 +725,10 @@ This cab car belongs to the US Content Pack entry in the catalogue. It uses the 
 
 **Rotem** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · brake cut-in · engine run · generator field · fuel pump
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
-- **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
 The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the power handle to its traction range before using the power axis.
 
@@ -738,12 +738,12 @@ The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the 
 
 **Palm Cloud** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · sander · brake cut-in · engine run · generator field · fuel pump
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
-- **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
-Select **Palm Cloud** for this cab car. Direction uses game keys. The power axis is available only in the traction range.
+Select **Palm Cloud** for this cab car. Insert the handle before choosing a direction. The power axis is available only in the traction range.
 
 ## Route index
 
