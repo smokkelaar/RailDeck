@@ -3,6 +3,7 @@ import logging
 import time
 import threading
 from cab import build, fleet, TSC_MAP, normalized, axis_action, relative, ranges, has_loco, power_blocked
+from cab import TSC_SELECTORS, selector_available
 from profiles import CATALOG, UNKNOWN, BY_NAME
 from demo import Demo
 from tscx import normalize
@@ -206,6 +207,15 @@ class Desk:
             page,k=TSC_MAP[role]
             key=build(page,self.p,self.d)[k]
             if role in ('doors_l','doors_r') and self.p['freight']:return
+            if role in TSC_SELECTORS:
+                # Never turn an absolute selector into a relative W/S keypress.
+                if not selector_available(role,key.action):
+                    self.notify(-1,'Niet beschikbaar')
+                    return
+                speed=self.d.get('speed')
+                if type(speed) not in (int,float) or not abs(speed)<.04:
+                    self.notify(-1,'Sta stil')
+                    return
             if not key.action:
                 self.notify(-1,'Niet beschikbaar')
                 return
@@ -274,6 +284,7 @@ class Physical:
         self.command_epoch=None
         self.idle_after_brake=False
         self.wait_power_idle=False
+        self.relative_position=0
         self.previous_linked=set()
 
     def detach(self):
@@ -295,7 +306,12 @@ class Physical:
         buttons={mapping[str(b)] for b in pressed if str(b) in mapping}
         if not first:
             for b in self.buttons-buttons:desk.switch(b,False)
-            for b in buttons-self.buttons:desk.switch(b,True)
+            changed=buttons-self.buttons
+            if len(buttons & TSC_SELECTORS.keys())>1 or 'emergency' in buttons:
+                # Do not let set iteration order choose a direction. A blocked
+                # selector must be released before a fresh press can take effect.
+                changed.difference_update(TSC_SELECTORS)
+            for b in changed:desk.switch(b,True)
         self.buttons=buttons
         if self.command_epoch!=desk.epoch:
             self.disarm()
@@ -316,7 +332,9 @@ class Physical:
                     or abs(actual-goal)<.0001 or (now-stamp>1.35 and newer)):
                 self.sent.pop(node,None)
         loco_available=has_loco(desk.d)
-        inhibit=power_blocked(desk.d)
+        # The Arrow shares direction and power. Without a confirmed position
+        # there is no safe way to infer its direction from a relative key.
+        inhibit=power_blocked(desk.d) or (desk.p.get('short')=='Arrow III' and 'power' not in linked)
         if inhibit:
             self.idle_after_brake=False
             for name in ('Throttle','ArrowHandle','CombinedHandle'):self.sent.pop(name,None)
@@ -332,9 +350,14 @@ class Physical:
             self.levels.pop('loco',None)
             self.armed.discard('loco')
             desk.shadow.pop('loco',None)
+        relative_combined=desk.p.get('combined') and 'power' not in linked and 'brake' not in linked
+        if not relative_combined or not ('power' in self.armed or 'brake' in self.armed):
+            self.relative_position=0
         for role in self.previous_linked.symmetric_difference(linked):
             self.target.pop(role,None)
             self.armed.discard(role)
+            if relative_combined and role in ('power','brake'):
+                self.levels.pop(role,None)
         effective=desk.d
         if self.sent:
             effective={**desk.d,**{name:goal for name,(goal,_) in self.sent.items()}}
@@ -372,15 +395,23 @@ class Physical:
                 if not steps:continue
                 prev=self.target.get(role,(0,0))[0]
                 steps=max(-8,min(8,prev+steps)) if role not in self.previous_linked else steps
+                if relative_combined and role in ('power','brake'):
+                    # A/D cross idle. A return stroke can only undo steps
+                    # requested on this side since pickup, never add power.
+                    requested=self.relative_position if role=='power' else -self.relative_position
+                    steps=max(steps,-max(0,requested))
                 if steps:self.target[role]=(steps,now)
                 else:self.target.pop(role,None)
                 desk.shadow[role]=value
         # Both levers may write the same handle. Resolve their priority after
         # sampling both axes, even if the worker or dashboard is still behind.
-        if ('CombinedHandle' in desk.d.get('_handles',{}) or
-                (desk.p.get('combined') and 'power' not in linked and 'brake' not in linked)):
+        practice_combined=desk.d.get('demo') and desk.p.get('combined')
+        if practice_combined or relative_combined or 'CombinedHandle' in desk.d.get('_handles',{}):
             notches=len(linked['brake'][1])-1 if 'brake' in linked else 8
             braking=round(self.levels.get('brake',0)*notches)>0
+            if practice_combined and 'brake' not in self.target:
+                # The XL or the on-screen lever can apply the brake too.
+                braking=braking or desk.d['TrainBrake']>0
             if braking or self.wait_power_idle:
                 self.target.pop('power',None)
                 self.armed.discard('power')
@@ -416,6 +447,9 @@ class Physical:
                 desk.execute(80+('power','brake','loco').index(role),cmd)
             else:
                 delta=1 if v>0 else -1
+                if relative_combined and role in ('power','brake'):
+                    if not desk.ctrl or not desk.epoch or desk.sim.snapshot.get('_id')!=desk.epoch:continue
+                    self.relative_position+=delta if role=='power' else -delta
                 desk.execute(85,('key',relative(desk.p,role,delta)))
                 if v!=delta:self.target[role]=(v-delta,stamp)
             if desk.ctrl:break

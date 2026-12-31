@@ -29,17 +29,17 @@ class USStart(TestCase):
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
             roles=startup(p['short'])
-            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC','Rotem','Palm Cloud'):
+            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC','Rotem','Palm Cloud','GP38-2'):
                 self.assertEqual(roles,{})
                 continue
-            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2,'SD40 TTC':3}.get(p['short'],4))
+            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2,'SD40 TTC':3,'GP38-2':3}.get(p['short'],4))
             for actor in p['aliases']:
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
                 if p['short']=='NJT ML':d['TrainBrake']=.6
                 if p['short'] in ('Rotem','Palm Cloud'):d['TrainBrake']=.45
-                if p['short']=='SD40 TTC':d['LocoBrake']=1
-                for index,role in enumerate(roles,10 if p['short'] in ('NJT ML','SD40 TTC') else 9):
+                if p['short'] in ('SD40 TTC','GP38-2'):d['LocoBrake']=1
+                for index,role in enumerate(roles,10 if p['short'] in ('NJT ML','SD40 TTC','GP38-2') else 9):
                     key=cab.build('opstart',p,d)[index]
                     self.assertEqual(key.action,('set',role,1))
                     sim.set.reset_mock()
@@ -51,6 +51,30 @@ class USStart(TestCase):
                     ctrl.perform(index,('set',role,0),d['_id'])
                     self.assertEqual(sim.set.call_count,1)
                 ctrl.notice.assert_not_called()
+
+    def test_freight_engine_controls_require_both_brakes_and_the_right_switch(self):
+        from protection import freight_valves
+        for p in CATALOG:
+            short=p['short']
+            if not freight_valves(short) or not startup(short):continue
+            for actor in p['aliases']:
+                sim,d,ctrl=self.bench(actor)
+                ac=short=='AC4400'
+                d.update(Throttle=.2 if ac else 0,TrainBrake=.6 if ac else .65,LocoBrake=1)
+                for index,role in enumerate(('USEngineRun','USGenerator','USControl'),10):
+                    action=cab.build('opstart',p,d)[index].action
+                    self.assertEqual(action,('set',role,1))
+                    for field,value in (('LocoBrake',.5),('LocoBrake',None),('LocoBrake',True),
+                                        ('TrainBrake',.4),('speed',.05),('Throttle',.3)):
+                        old=d[field]
+                        d[field]=value
+                        ctrl.perform(index,action,d['_id'])
+                        d[field]=old
+                    node=d['_nodes'][role]
+                    d['_nodes'][role]='OtherContact'
+                    ctrl.perform(index,action,d['_id'])
+                    d['_nodes'][role]=node
+                    sim.set.assert_not_called()
 
     def test_lead_freight_cab_never_selects_passenger_or_trail(self):
         from protection import freight_valves
@@ -154,6 +178,27 @@ class USStart(TestCase):
         sim.read.side_effect=lambda field:False if field=='DirectionEnabled' else d[field]
         ctrl.perform(17,('set','Reverser',.5),d['_id'])
         sim.set.assert_not_called()
+
+    def test_gp38_signed_notches_are_not_the_normalised_hud_positions(self):
+        for actor in ('GP38-2_RVM_C','RVM_GP38-2_YN2_C'):
+            sim,d,ctrl=self.bench(actor)
+            d.update(MasterKey=0,Reverser=0,DirectionEnabled=False,LocoBrake=1)
+            self.assertEqual(d['_special']['Reverser'],(-1,0,1))
+            key=cab.build('opstart',sim.profile,d)[8]
+            ctrl.perform(8,key.action,d['_id'])
+            sim.set.assert_called_once_with('MasterKey',1)
+            sim.set.reset_mock()
+            keys=cab.build('rijden',sim.profile,d)
+            self.assertTrue(keys[17].active)
+            self.assertFalse(keys[18].active)
+            ctrl.perform(16,keys[16].action,d['_id'])
+            d['DirectionEnabled']=True
+            ctrl.perform(17,('set','Reverser',.5),d['_id'])
+            sim.set.assert_not_called()
+            for index in (16,17,18,17):
+                ctrl.perform(index,keys[index].action,d['_id'])
+                self.assertTrue(cab.build('rijden',sim.profile,d)[index].active)
+            self.assertEqual(sim.set.call_args_list,[call('Reverser',n) for n in (1,0,-1,0)])
 
     def test_tri_rail_reverser_requires_live_release_and_an_inserted_handle(self):
         for actor in ('RVM_MPB_TR_RotemCars_CabCar_C','RVM_MPB_TR_RotemCars_PalmCloudCabCar_C'):

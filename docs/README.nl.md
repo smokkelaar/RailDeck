@@ -88,6 +88,8 @@ De toetsbediening gaat uit van de standaardindeling. Controleer de remrichting b
 
 De virtuele TSC-X heeft drie hendels en elf knoppen. Probeer de twee virtuele panelen samen in de demo. De app leest een fysieke joystick via Windows WinMM en heeft geen Stream Deck nodig om te rijden.
 
+Op de fysieke TSC-X kun je vijftien functies toewijzen. **Sleutel**, **Vooruit**, **Neutraal / uit** en **Achteruit** zijn optioneel. Gebruik ze één voor één bij stilstand, met de tractie op nul. Bij sommige treinen is de middenstand **Uit**. Als een rechtstreekse koppeling ontbreekt, gebruik je de hendel in de TSW-cabine. De vier extra knoppen sturen geen sneltoetsen.
+
 1. Sluit de controller aan en open **Kalibreer**. Selecteer zo nodig de juiste joystick. Controleer of de meters op de hendels reageren.
 2. Wijs de assen toe. Leg de ruststand en uiterste stand per hendel vast. Leer de gewenste knoppen door ze in te drukken. Schakel de fysieke bediening in en sla op.
 3. Probeer eerst de demo. Na aansluiten en bij een treinwissel neemt RailDeck de eerste asstanden als uitgangspunt. Breng een absolute hendel eerst naar de stand die je op het scherm ziet. Beweeg hem daarna om over te nemen.

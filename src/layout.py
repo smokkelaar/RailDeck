@@ -1,7 +1,14 @@
 """All cab pages. Action tuples describe absolute, stepped and momentary controls."""
 from dataclasses import dataclass
+from math import isfinite
 from simulator import (BRAKE,BRAKE_TEXT,POWER,POWER_TEXT,WIPER,THIRDS,HALVES,
                        BINARY,INTERVAL,BRIGHT,LAMPS,LIGHTS,closest)
+
+def speed_kmh(data):
+    speed=data.get('speed')
+    if type(speed) in (int,float) and isfinite(speed) and abs(speed)<150:
+        return abs(speed)*3.6
+
 
 # Position on the home screen, destination, title and pictogram. The same
 # title appears beneath MENU while that page is open.
@@ -100,7 +107,7 @@ def layout(page,d,status='Offline',running=False,brightness=68):
     pause=kb('Pauze','pause','ESC','gray')
     throttle0=choose('Nul','power','Throttle',0,'green')
     vmax=d.get('limit',{}).get('speedLimit',{}).get('value',0)*3.6
-    speed=abs(d['speed'])*3.6 if 'speed' in d else None
+    speed=speed_kmh(d)
     over=speed is not None and 0<vmax<speed-.5
     digits='–' if speed is None else (f'{speed:.0f}' if speed>=10 or speed<.1 else f'{speed:.1f}')
     limit=str(round(vmax)) if 0<vmax<501 else '–'

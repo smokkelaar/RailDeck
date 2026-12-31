@@ -297,7 +297,7 @@ def describe(p, actor, side):
     if "USGenerator" in roles:
         direct.append("generator field")
     if "USControl" in roles:
-        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC") else
+        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC","GP38-2") else
                       "fuel pump" if short in ("Rotem","Palm Cloud") else "control switch")
     if "USFreight" in roles:
         direct.append("brake cut-in to Lead" if short=="AC4400" else "brake cut-in to Freight")
@@ -534,7 +534,9 @@ NOTES = {
         "Use **Dyn. off** and check for idle before applying power."
     ),
     "GP38-2": (
-        "Use the livery tag to pick this version in Demo. The train and independent brakes have separate controls."
+        "Both liveries have separate train and independent brakes. Stop with power at idle. "
+        "Check **Start-up → Master key** and insert the handle before choosing a direction. "
+        "Neutral is the centre notch. The direction keys show **Locked** if the cab has not enabled the lever."
     ),
     "SD40-2": (
         "Insert the reverser handle before applying power. The [Training Center version]"

@@ -134,14 +134,14 @@ def decode(entries,by_path=BY_PATH):
         if field=='speed':
             for label in ('Speed (ms)','Speed (m/s)','Speed'):
                 val=values.get(label)
-                if isinstance(val,(float,int)) and math.isfinite(val) and abs(val)<150:
+                if type(val) in (float,int) and math.isfinite(val) and abs(val)<150:
                     data['speed']=val
                     break
         elif key is None and isinstance(values,dict):data[field]=values
         elif key in values and values[key] is not None:data[field]=values[key]
     # ATB may be isolated. Only use its reading while the system is operating.
     fallback=data.get('atbspeed')
-    if ('speed' not in data and data.get('atbrun') and isinstance(fallback,(float,int))
+    if ('speed' not in data and data.get('atbrun') and type(fallback) in (float,int)
             and math.isfinite(fallback) and abs(fallback)<150):
         data['speed']=fallback
     return data
@@ -437,7 +437,7 @@ class Sim:
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
-            elif p['short'] in ('Rotem','Palm Cloud'):
+            elif p['short'] in ('Rotem','Palm Cloud','GP38-2'):
                 self.fields['DirectionEnabled']=(ACTOR+'/Reverser.Property.bInputEnabled','Value')
             if p['short']=='ALP-46' and side in ('F','B'):
                 self.fields['PowerNotch']=(ACTOR+'/PowerHandle_'+side+'.Function.GetCurrentOutputValue','ReturnValue')

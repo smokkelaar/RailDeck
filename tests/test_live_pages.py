@@ -278,6 +278,9 @@ class LivePages(unittest.TestCase):
             elif role == 'emergency':
                 command = (('emergency','EmergencyValve') if 'EmergencyValve' in d.get('_special',{})
                            else ('emergency',))
+            elif role in ('forward','centre','reverse','master'):
+                self.assertGreater(abs(d['speed']),.04)
+                command = ()
             elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):
                 command = ()
             elif role == 'sand':

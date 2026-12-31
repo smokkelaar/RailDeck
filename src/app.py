@@ -18,6 +18,7 @@ if ROOT==HOME:sys.path.insert(0,str(HOME/'lib'))
 from PIL import ImageTk
 from desk import Desk
 from cab import PAGES,normalized,Key
+from layout import speed_kmh
 from calibration import Calibration
 from tscx import Reader
 from virtual import Virtual
@@ -256,7 +257,8 @@ class App:
         if desk.page=='fleet':title='Trein kiezen    /    Start een nieuwe demo'
         xl='XL verbonden' if self.linked else 'Virtueel XL'
         status=f'{tr(xl)}    •    TSC-X  {tr(self.tsc_status)}'
-        speed=f"{abs(d['speed']*3.6):.1f} km/h" if 'speed' in d else '– km/h'
+        kmh=speed_kmh(d)
+        speed=f"{kmh:.1f} km/h" if kmh is not None else '– km/h'
         distance=f"{d.get('km',0):.2f} km    /    " if demo else ''
         signal='Gepauzeerd' if d.get('paused') else 'Ingreep' if d.get('atbstop') else 'Deuren open' if d.get('doors') else ''
         if d.get('warning'):signal='Bevestig de waarschuwing'

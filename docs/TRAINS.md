@@ -593,12 +593,12 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **GP38-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · engine run · generator field · control and fuel pump · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
 
-Use the livery tag to pick this version in Demo. The train and independent brakes have separate controls.
+Both liveries have separate train and independent brakes. Stop with power at idle. Check **Start-up → Master key** and insert the handle before choosing a direction. Neutral is the centre notch. The direction keys show **Locked** if the cab has not enabled the lever.
 
 <a name="train-csx-gp38-2-yn3b"></a>
 
@@ -606,12 +606,12 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **GP38-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · engine run · generator field · control and fuel pump · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
 
-Use the livery tag to pick this version in Demo. The train and independent brakes have separate controls.
+Both liveries have separate train and independent brakes. Stop with power at idle. Check **Start-up → Master key** and insert the handle before choosing a direction. Neutral is the centre notch. The direction keys show **Locked** if the cab has not enabled the lever.
 
 <a name="train-csx-sd40-2-yn2"></a>
 

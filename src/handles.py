@@ -307,9 +307,11 @@ def direction_controls(train, cab, actor=''):
         return pair('Reverser',None,(0,.333,.667,1) if train=='CTC-3' else (0,.33,.66,1))
     if train=='HSP46':
         return pair('ReverserLever','ReverserHandle',(0,.5,1))
-    if train in ('F40PH','GP38-2'):
+    if train=='F40PH':
         return pair('Reverser','ReverserHandle',(0,.5,1))
-    if train in ('SD40-2','SD40 TTC','Rotem','Palm Cloud'):
+    # The GP38-2 reports normalised 0.5 in neutral but accepts signed
+    # input. The real notch range is -1 to 1, including with the key out.
+    if train in ('GP38-2','SD40-2','SD40 TTC','Rotem','Palm Cloud'):
         return pair('Reverser','ReverserHandle',(-1,0,1))
     if train=='AC4400':
         return pair('Reverser',None,(-1,0,1))

@@ -27,6 +27,10 @@ Tyfoon|Horn|Horn|Avertisseur|Bocina|鸣笛|警笛
 Zand|Sand|Sanden|Sablage|Arenero|撒砂|砂まき
 NOODREM|EMERGENCY BRAKE|NOTBREMSE|FREIN D’URGENCE|FRENO DE EMERGENCIA|紧急制动|非常ブレーキ
 Noodrem|Emergency brake|Notbremse|Frein d’urgence|Freno de emergencia|紧急制动|非常ブレーキ
+Vooruit|Forward|Vorwärts|Avant|Adelante|前进|前進
+Neutraal / uit|Neutral / off|Neutral / aus|Neutre / arrêt|Neutro / apagado|空挡 / 关闭|中立 / 切
+Achteruit|Reverse|Rückwärts|Arrière|Atrás|后退|後進
+Sleutel|Master key|Hauptschlüssel|Clé principale|Llave maestra|主控钥匙|マスコンキー
 ACTIEF|ACTIVE|AKTIV|ACTIF|ACTIVO|已启用|操作可
 KIJKEN|VIEW ONLY|ANZEIGE|LECTURE|SOLO VER|仅查看|表示のみ
 Kalibreer|Calibrate|Kalibrieren|Calibrer|Calibrar|校准|調整

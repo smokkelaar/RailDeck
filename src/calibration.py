@@ -15,7 +15,8 @@ else:
 ACTIONS = {'ack': 'Bevestig', 'release': 'Vrijgeven', 'override': 'Bevel',
            'horn': 'Tyfoon', 'sand': 'Zand', 'doors_l': 'Links',
            'doors_r': 'Rechts', 'lights': 'Frontlicht', 'wiper': 'Wissers',
-           'safety': 'Beveiliging', 'emergency': 'Noodrem'}
+           'safety': 'Beveiliging', 'emergency': 'Noodrem',
+           'forward': 'Vooruit', 'centre': 'Neutraal / uit', 'reverse': 'Achteruit', 'master': 'Sleutel'}
 
 _LEVERS = {'power': 'Tractie', 'brake': 'Treinrem', 'loco': 'Locrem'}
 _BG, _CARD, _FIELD = '#071523', '#102639', '#19384f'
@@ -110,8 +111,12 @@ class Calibration:
 
         card = self._section('KNOPPEN', 'Klik op Leer en druk één knop in, of vul een nummer in. Leeg is uit.')
         assigned = {action: num for num, action in config.get('buttons', {}).items()}
+        # Leave room for the Windows taskbar and title bar on a 720p display.
+        scale = max(1., w.winfo_fpixels('1i')/96)
+        columns = 3 if w.winfo_screenheight()<800*scale and w.winfo_screenwidth()>1120*scale else 2
+        rows = (len(ACTIONS)+columns-1)//columns
         for i, (action, title) in enumerate(ACTIONS.items()):
-            col, row = (i // 6) * 4, i % 6
+            col, row = (i // rows) * 4, i % rows
             card.columnconfigure(col, weight=1)
             color = _GOLD if action == 'emergency' else _TEXT
             _label(card, title, color).grid(row=row, column=col, sticky='w', padx=5)

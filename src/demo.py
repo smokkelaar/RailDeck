@@ -44,6 +44,7 @@ class Demo:
         if self.freight:
             self.accel *= .55
         self._held = {}
+        self._power_keys = {}
         self._overspeed = self._unanswered = 0.
         self._s = dict.fromkeys(_CONTROLS, 0.)
         self._s.update(vehicle='demo:' + profile.get('name', 'Trein'),
@@ -124,6 +125,12 @@ class Demo:
             elif d['TubeBrake']>=-.46:d['TubeBrake']=-.4444*d['TrainBrake']/self.brakes[-1]
         d['lit'] = supply and d['TrainLights'] > .5
         d['doors'] = any(d['PassengerDoor_'+k] > .15 for k in ('FL','FR','BL','BR'))
+        if self.profile.get('combined') and d['TrainBrake'] > self.brakes[0]:
+            # The two practice levers represent one cab handle. Braking
+            # cancels traction, including repeats of an already held key.
+            d['Throttle'] = 0.
+            for index in self._power_keys:
+                self._power_keys[index] = False
         d['lock'] = bool(d['doors'] or d['CabDoorExt'] or d['hand'] > .01
                          or d['atbstop'] or d['BrakeCylinder1'] > .1
                          or d['TrainBrake'] > self.brakes[0] + .01
@@ -289,6 +296,7 @@ class Demo:
         return self._set(name, values[pos])
 
     def release(self, index):
+        self._power_keys.pop(index, None)
         held = self._held.pop(index, None)
         if held:
             name, rest = held
@@ -369,6 +377,9 @@ class Demo:
         op,*args = action_tuple
         d = self._s
         result = ''
+        if self.profile.get('combined') and op=='step' and args[0]=='Throttle' and args[2]>0:
+            if not self._power_keys.setdefault(index, True):
+                return ''
         if op == 'set':result = self._set(*args[:2])
         elif op == 'step':result = self._step(*args)
         elif op == 'hold':result = self._hold(index,*args)

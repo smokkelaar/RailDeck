@@ -673,9 +673,11 @@ class Control:
                         or type(brake) not in (int,float) or not abs(brake-service)<.002):
                     self.notice(i,'Dienstrem')
                     return
-                if train=='SD40 TTC' and not abs(sim.read('LocoBrake')-1)<.002:
-                    self.notice(i,'Locrem')
-                    return
+                if protection.freight_valves(train):
+                    independent=sim.read('LocoBrake')
+                    if type(independent) not in (int,float) or not abs(independent-1)<.002:
+                        self.notice(i,'Locrem')
+                        return
                 if sim.read(name)!=0:return
                 speed=sim.read('speed')
                 if type(speed) not in (int,float) or not abs(speed)<.04:
@@ -883,7 +885,7 @@ class Control:
             if name=='Reverser' and 'MasterKey' in d.get('_special',{}) and not d.get('MasterKey'):
                 self.notice(i,'Sleutel')
                 return
-            if name=='Reverser' and sim.profile['short'] in ('HSP46','Rotem','Palm Cloud') and op=='set':
+            if name=='Reverser' and sim.profile['short'] in ('HSP46','Rotem','Palm Cloud','GP38-2') and op=='set':
                 # This handle can be inserted while the selector is still locked.
                 # Query the live interlock again in case the last frame is stale.
                 start=time.perf_counter_ns()

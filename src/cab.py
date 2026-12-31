@@ -14,9 +14,20 @@ TONES={'NL':'yellow','DE':'cyan','AT':'red','GB':'purple','US':'green'}
 PAGES={**PAGE_TITLES,**pis.PAGES,'menu':'Hoofdmenu','fleet':'Trein kiezen','safety':'Beveiliging','sng':'SNG extra','lang':'Taal kiezen','deuren':'Deuren'}
 LOCO=tuple(i/8 for i in range(9))
 SERVICE=tuple(i/8 for i in range(8))
+TSC_SELECTORS={'forward':('rijden',16),'centre':('rijden',17),
+               'reverse':('rijden',18),'master':('opstart',8)}
 TSC_MAP={'ack':('safety',10),'release':('safety',11),'override':('safety',12),
          'horn':('rijden',14),'sand':('safety',15),'doors_l':('rijden',8),'doors_r':('rijden',9),
-         'lights':('rijden',10),'wiper':('rijden',13),'safety':('safety',8),'emergency':('rijden',31)}
+         'lights':('rijden',10),'wiper':('rijden',13),'safety':('safety',8),'emergency':('rijden',31),
+         **TSC_SELECTORS}
+
+
+def selector_available(role,action):
+    """Only direct cab actions. A shared slot can also be a page or a steam valve."""
+    if role=='master':
+        return (action[:2] in (('step','MasterKey'),('step','TubeKey'),('step','ArrowPlug'))
+                or action[:2]==('set','Reverser'))
+    return action[:2] in (('set','Reverser'),('set','TubeDirection'),('arrow','ArrowHandle'))
 
 def sng_parking(d):
     """Return the confirmed state, a transition, or unknown feedback."""
@@ -555,7 +566,7 @@ def build(page,p,d,status='Offline',level=65):
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         if direction and p['short'] in ('ICE 3M','ICE T','ÖBB 4024'):
             center=Key('Uit','power','gray',('set','Reverser',neutral),'Richting',abs(d['Reverser']-neutral)<.02)
-        if direction and not demo and p['short'] in ('HSP46','Rotem','Palm Cloud') and d.get('DirectionEnabled') is False:
+        if direction and not demo and p['short'] in ('HSP46','Rotem','Palm Cloud','GP38-2') and d.get('DirectionEnabled') is False:
             forward=Key('Vooruit','up','gray',forward.action,'Geblokkeerd',forward.active)
             back=Key('Achteruit','down','gray',back.action,'Geblokkeerd',back.active)
         if not demo and p['short']=='BR 294' and isinstance(d.get('Direction294'),dict):
@@ -675,7 +686,7 @@ def build(page,p,d,status='Offline',level=65):
                        ('hold','USCutInButton',1,0) if off==1 else (),
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
         if page=='opstart' and not demo and protection.startup(p['short']):
-            pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC') else (
+            pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC','GP38-2') else (
                 'Pomp' if p['short'] in ('Rotem','Palm Cloud') else 'Besturing')
             fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
                     'USControl',pump,'power')
