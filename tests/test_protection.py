@@ -226,6 +226,10 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertEqual(profile['short'],'ÖBB 4024')
                                 self.assertEqual(node,'DoorsSideSelectionSwitch')
                                 self.assertEqual(values,(0,.25,.5,.75,1))
+                            elif role=='Bell':
+                                self.assertEqual(profile['region'],'US')
+                                self.assertIn(node,('Bell','UndercarBell','Bell_F','Bell_B'))
+                                self.assertEqual(values,(0,1))
                             elif role in ('USCutIn','USEngineRun','USGenerator','USTraction','USControl'):
                                 self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH'))
                                 self.assertEqual(values,(0,1))
@@ -233,7 +237,7 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:
                                 self.assertIn(role, ('PZBAck', 'PZBRelease', 'PZBOverride',
-                                                     'AlertAck', 'AWSAck','ParkApply','ParkRelease',
+                                                     'AlertAck', 'AWSAck','ParkApply','ParkRelease','USCutInButton',
                                                      'ReleaseLeft','ReleaseRight','DoorClose','CloseLeft','CloseRight','Sander'))
                                 self.assertIn(values, ((1, 0), (1, .5)))
 

@@ -515,7 +515,7 @@ The power control moves the regulator and the train brake operates the vacuum br
 
 **Arrow III** · Morristown · B car / Cab car · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn · sander · brake cut-in · engine run · generator field · traction control cut-in
+- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn · exterior bell · sander · brake cut-in · engine run · generator field · traction control cut-in
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Lights 1 · Lights 2 · Lights 3 · Vestibule · Steps · Headlights · Markers · Ditch lights
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -532,7 +532,7 @@ In neutral, insert the control plug with **Start-up → Master key**. Select dir
 
 **ALP-46** · Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers
 - **Shortcuts** — doors `Y`/`U`
@@ -549,7 +549,7 @@ Return the shared power handle from dynamic braking to the power range before ta
 
 **ALP-45DP** · NJT ALP-45DP for Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers · Rear marker
 - **Shortcuts** — doors `Y`/`U` · acknowledge `Q`
 
@@ -565,7 +565,7 @@ Check the power handle before applying traction. The train brake is a [timed val
 
 **AC4400** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -578,7 +578,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **AC4400** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -591,7 +591,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **GP38-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -604,7 +604,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **GP38-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -617,7 +617,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **SD40-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -630,7 +630,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **SD40-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -643,12 +643,12 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **F40PH** · Boston – Worcester · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander · brake cut-in · engine run · generator field · control and fuel pump · parking brake
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · crossing horn sequence · exterior bell · sander · brake cut-in · engine run · generator field · control and fuel pump · parking brake
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Headlight · Rear light · Front marker · Rear marker
-- **Shortcuts** — doors `Y`/`U` · horn `SPACE` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
 
-The mapped handles include the independent brake. The horn and wiper controls use game bindings.
+Drive includes the manual horn and bell. Cab has the horn sequence. The wipers use game bindings.
 
 <a name="train-mbta-hsp46"></a>
 
@@ -669,7 +669,7 @@ Drive has separate buttons for the manual horn and the crossing sequence. The in
 
 **SD40 TTC** · Training Center · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -686,7 +686,7 @@ Insert the reverser handle first. The Training Center profile uses its own throt
 
 **CTC-3** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander · brake cut-in · engine run · generator field
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · exterior bell · sander · brake cut-in · engine run · generator field
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab · Steps · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -699,7 +699,7 @@ Key-out is a position on the reverser. Select full service if the brake starts i
 
 **CTC-5** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander · wipers
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · exterior bell · sander · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Vestibule · Steps · Number · Cab · Gauges · Headlights
 - **Shortcuts** — doors `Y`/`U`
@@ -712,7 +712,7 @@ The reverser includes key-out. Check the selected direction and brake detent aft
 
 **NJT ML** · US Content Pack · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Brightness · Map light · Cab · Gauges · Vestibule · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U`
@@ -725,7 +725,7 @@ This cab car belongs to the US Content Pack entry in the catalogue. It uses the 
 
 **Rotem** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · sander
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -738,7 +738,7 @@ The standard Tri-Rail cab car and Palm Cloud have separate profiles. Return the 
 
 **Palm Cloud** · US Content Pack · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · sander
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · horn · exterior bell · sander
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Cab · Gauges · Number · Headlights · Markers
 - **Shortcuts** — direction +/− `W`/`S` · master key `CTRL+W` · doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`

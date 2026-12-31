@@ -58,7 +58,9 @@ def deck_io(app):
                 if not frames:continue
                 work=0
                 t=time.monotonic()
-                for i in dict.fromkeys((*app.priority,*((ix+j)%32 for j in range(32)))):
+                # Preserve press feedback, then send the speed tile before the
+                # rest of a page change. Skip any images already on the XL.
+                for i in dict.fromkeys((*app.priority,1,*((ix+j)%32 for j in range(32)))):
                     if frames[i] is prev[i]:continue
                     dev.draw(i,frames[i])
                     prev[i]=frames[i]
@@ -285,16 +287,19 @@ class App:
                 note='Controleer de keuze op de SNG. De vakken tellen per rij van links naar rechts.'
         values=(tr(mode),tr(title),status,info,distance+speed,tr(note))
         if values!=self.laststatus:
-            for label,value in zip((self.type,self.train,self.live,self.line,self.speed,self.hint),values):
+            for n,(label,value) in enumerate(zip((self.type,self.train,self.live,self.line,self.speed,self.hint),values)):
+                if self.laststatus and self.laststatus[n]==value:continue
                 size=18 if label==self.train else 16 if label in (self.type,self.speed) else 15 if label==self.line else 13
                 label.configure(text=value,font=(ui_family(value,'Segoe UI Semibold'),-size))
-            self.type.configure(fg=GOLD if demo else CYAN)
+            if not self.laststatus or self.laststatus[0]!=values[0]:
+                self.type.configure(fg=GOLD if demo else CYAN)
             self.laststatus=values
 
     def draw(self,now):
         desk=self.desk
         self.display=keys=desk.keys()
         self.drawn_mode=(desk.page,desk.generation)
+        minimized=self.win.state()=='iconic'
         fresh=[]
         for i,k in enumerate(keys):
             if i in desk.alerts:
@@ -307,8 +312,7 @@ class App:
             else:
                 im=draw(tr(label),icon,tone,tr(detail),*flags)
             fresh.append(im)
-            if self.prev[i] is im:continue
-            if self.win.state()=='iconic':continue
+            if minimized or self.prev[i] is im:continue
             pic=im if self.s==96 else im.resize((self.s,self.s))
             if self.images[i] is None:
                 self.images[i]=ImageTk.PhotoImage(pic)
@@ -316,8 +320,9 @@ class App:
             else:self.images[i].paste(pic)
             self.prev[i]=im
         self.frames=fresh
-        self.v.show({**desk.shadow,**normalized(desk.p,desk.d)},desk.pressed,bool(desk.demo))
-        self.update_status(now)
+        if not minimized:
+            self.v.show({**desk.shadow,**normalized(desk.p,desk.d)},desk.pressed,bool(desk.demo))
+            self.update_status(now)
         self.lastdraw=now
 
     def finish(self):

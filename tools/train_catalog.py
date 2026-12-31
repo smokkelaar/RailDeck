@@ -275,8 +275,12 @@ def describe(p, actor, side):
         direct.append("buzzer")
     if "SequenceHorn" in roles:
         direct.append("crossing horn sequence")
+    if "Bell" in roles:
+        direct.append("exterior bell")
     if "Sander" in roles:
         direct.append("wheel slip/slide button" if short.startswith("802 ") else "sander")
+    if "USCutInButton" in roles:
+        direct.append("brake cut-in button and valve feedback")
     if "USCutIn" in roles:
         direct.extend(("brake cut-in", "engine run", "generator field"))
     if "USControl" in roles:
@@ -492,7 +496,7 @@ NOTES = {
         "Drive has separate buttons for the manual horn and the crossing sequence. The independent brake is separate from the train brake."
     ),
     "F40PH": (
-        "The mapped handles include the independent brake. The horn and wiper controls use game bindings."
+        "Drive includes the manual horn and bell. Cab has the horn sequence. The wipers use game bindings."
     ),
     "ALP-46": (
         "Return the shared power handle from dynamic braking to the power range before taking traction. "

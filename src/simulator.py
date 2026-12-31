@@ -437,6 +437,8 @@ class Sim:
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
+            if p['short']=='CTC-5':
+                self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.
@@ -472,7 +474,7 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','SequenceHorn','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
-                                 *doors.BUTTONS,'Sander',
+                                 *doors.BUTTONS,'Sander','USCutInButton',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

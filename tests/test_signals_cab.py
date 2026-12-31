@@ -45,6 +45,8 @@ class CabSignalsTests(unittest.TestCase):
                          ('EngineersHorn_B (Irregular Lever)', (1, .5)))
 
     def test_momentary_only(self):
+        self.assertEqual(for_cab('RVM_BOW_MBTA_F40PH-3C_C',''),
+                         {'HornHigh': ('Horn', (1, 0)), 'SequenceHorn': ('Horn', (-1, 0))})
         for line in ('BPE','BOW'):
             self.assertEqual(for_cab(f'RVM_{line}_MBTA_HSP46_C', ''),
                              {'HornHigh': ('Horn_FR', (1, .5)), 'SequenceHorn': ('Horn_FR', (0, .5))})
@@ -56,7 +58,7 @@ class CabSignalsTests(unittest.TestCase):
 
     def test_leave_ambiguous_controls_unmapped(self):
         for actor in (None, 'RVM_DLG_DB_BR146-2_C_EXTRA', 'RVM_TFW_Class153_PRM_C',
-                      'RVM_BOW_MBTA_F40PH-3C_C', 'RVM_DLG_DB_BR294_C', 'RVM_DLG_DBB_BR363_C',
+                      'RVM_DLG_DB_BR294_C', 'RVM_DLG_DBB_BR363_C',
                       'RVM_MKN_DB_BR425_Cab_Base_C'):
             self.assertEqual(for_cab(actor, 'F'), {})
 

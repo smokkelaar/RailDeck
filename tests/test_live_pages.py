@@ -36,6 +36,8 @@ def confirmed(client, p, actor, side):
             prefix='Door_Passenger_' if p['short'].startswith('153') else 'PassengerDoor_'
             api.positions.update({prefix+end:0 for end in ('FL','BL','FR','BR')})
             api.door_lock=True
+        if 'USCutInButton' in bindings:
+            api.positions['BrakeCut-OutProxy']=1
     client._request = api
     for _ in range(40):
         client._poll()

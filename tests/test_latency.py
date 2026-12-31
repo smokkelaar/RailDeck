@@ -1,5 +1,7 @@
 """Deterministic latency regressions, with no GUI, USB, keystrokes or HTTP."""
 import queue
+import sys
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -38,6 +40,52 @@ def live_desk(short):
     desk.ctrl=SimpleNamespace(pending=SimpleNamespace(unfinished_tasks=0),
                               queue=lambda i,cmd,epoch:sent.append(cmd))
     return desk,sent
+
+
+class XLDisplay(unittest.TestCase):
+    def test_press_and_speed_are_first_across_page_change(self):
+        state=SimpleNamespace(linked=False,frames=[object() for _ in range(32)],
+                              events=queue.Queue(),stop=threading.Event(),
+                              desk=SimpleNamespace(generation=1,level=0),priority=(26,))
+        writes=[]
+        class FakeXL:
+            reads=0
+            def read(self):
+                self.reads+=1
+                if self.reads>100:state.stop.set()
+                if len(writes)==32:
+                    state.priority=(17,)
+                    state.frames=[object() for _ in range(32)]
+                if len(writes)>=64:state.stop.set()
+            def draw(self,i,frame):
+                writes.append(i)
+            def brightness(self,level):pass
+            def close(self):state.stop.set()
+        with patch.dict(sys.modules,device=SimpleNamespace(Device=FakeXL)):
+            app.deck_io(state)
+        self.assertEqual(writes[:2],[26,1])
+        self.assertEqual(writes[32:34],[17,1])
+        self.assertCountEqual(writes,list(range(32))*2)
+
+    def test_minimized_window_keeps_sending_xl_frames(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.practice(profile('SNG 3'))
+        ui=SimpleNamespace(desk=desk,win=Mock(),prev=[None]*32,mouse=None,v=Mock(),
+                           update_status=Mock(),images=[None]*32,s=96,canvas=Mock(),items=list(range(32)))
+        ui.win.state.return_value='iconic'
+        with patch.object(app,'draw',return_value=object()),patch.object(app.ImageTk,'PhotoImage') as photos:
+            app.App.draw(ui,time.monotonic())
+            self.assertEqual(len(ui.frames),32)
+            ui.win.state.assert_called_once()
+            photos.assert_not_called()
+            ui.v.show.assert_not_called()
+            ui.update_status.assert_not_called()
+            ui.win.state.return_value='normal'
+            app.App.draw(ui,time.monotonic())
+            self.assertEqual(photos.call_count,32)
+            ui.v.show.assert_called_once()
+            ui.update_status.assert_called_once()
 
 
 class PhysicalFeedback(unittest.TestCase):

@@ -151,9 +151,13 @@ On the **MBTA CTC-3, HSP46, F40PH-3C** and **NJT Arrow III**, start in the lead 
 
 Where TSW exposes these switches, each yellow key enables one circuit. A green key shows that the switch is on. Check pressure in **Gauges** and verify the corresponding cab switch before departure. The key colours do not show whether the brakes have released.
 
-On the **HSP46**, **Systems** has two parking brake buttons. On service P509 the Operations display showed red when applied and green when released. RailDeck checks both the valve and the force on the parking brake cylinder. An ellipsis means the two readings do not yet agree.
+On the **MBTA CTC-5**, stop with power at idle and move the brake handle from **Handle Off** to full **Service**. If **Brake cut-in** is yellow under **Start-up**, press and release it. Wait for the key to turn green. The key follows the brake valve in TSW, so the button can spring back while the valve remains active.
+
+On the **HSP46** and **F40PH-3C**, **Systems** has two parking brake buttons. On HSP46 service P509 the Operations display showed red when applied and green when released. RailDeck checks both the valve and the force on the parking brake cylinder. An ellipsis means the two readings do not yet agree.
 
 The HSP46 can show **Inserted** while TSW still locks its reverser. Check **Drive** for **Locked**. In the P509 test, the direction stayed at neutral with the train brake both applied and released. See the [test report](TESTING.md#united-states) for current coverage.
+
+On US trains with a direct **Bell** key, check the current state on **Drive**, **Cab** or **Systems**. The same key turns the exterior bell on and off. Some cabs start the bell when you sound the horn. On the F40PH-3C the two horn directions are available under **Cab**. On the HSP46 they are also available under **Drive**.
 
 - **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.

@@ -115,3 +115,61 @@ class USStart(TestCase):
         sim.read.side_effect=lambda field:False if field=='DirectionEnabled' else d[field]
         ctrl.perform(17,('set','Reverser',.5),d['_id'])
         sim.set.assert_not_called()
+
+    def test_bell_controls_both_states_from_each_cab(self):
+        for profile in CATALOG:
+            if profile['region']!='US':continue
+            for actor in profile['aliases']:
+                for side in ('F','B'):
+                    mapping=for_cab(actor,side)
+                    if profile['short']=='HSP46':
+                        self.assertNotIn('Bell',mapping)
+                        continue
+                    sim,d=fixture(actor,side)
+                    node,levels=mapping['Bell']
+                    d.update(Bell=0)
+                    d['_special']['Bell']=levels
+                    d['_nodes']['Bell']=node
+                    sim.confirmed.add('Bell')
+                    sim.set.side_effect=lambda n,v:d.update({n:v})
+                    ctrl=Control(sim,Mock())
+                    try:
+                        for desired in (1,0):
+                            button=cab.build('rijden',profile,d)[15]
+                            self.assertEqual(button.action,('set','Bell',desired))
+                            self.assertEqual(button.active,not desired)
+                            for page,index in (('cabine',12),('techniek',15),('koppelen',12)):
+                                self.assertEqual(cab.build(page,profile,d)[index].action,button.action)
+                            ctrl.perform(15,button.action,d['_id'])
+                            # Reusing a stale image must never toggle the bell twice.
+                            ctrl.perform(15,button.action,d['_id'])
+                        self.assertEqual(sim.set.call_args_list,[call('Bell',1),call('Bell',0)])
+                        ctrl.notice.assert_not_called()
+                    finally:
+                        ctrl.close()
+
+    def test_ctc5_shows_valve_feedback_when_the_button_springs_back(self):
+        for line in ('BPE','BOW'):
+            sim,d,ctrl=self.bench(f'RVM_{line}_MBTA_DoubleDeckCars_CabCar_C')
+            role='USCutInButton'
+            d[role]=0
+            def key():return cab.build('opstart',sim.profile,d)[9]
+            self.assertFalse(key().action)
+            self.assertFalse(key().active)
+            d['BrakeOut']=1
+            cmd=key().action
+            self.assertEqual(cmd,('hold',role,1,0))
+            for name,bad in [('Throttle',.125),('TrainBrake',.5),('speed',.2)]:
+                before=d[name]
+                d[name]=bad
+                ctrl.perform(9,cmd,d['_id'])
+                d[name]=before
+                sim.set.assert_not_called()
+            ctrl.perform(9,cmd,d['_id'])
+            d['BrakeOut']=0
+            self.assertTrue(key().active)
+            self.assertFalse(key().action)
+            ctrl.release(9)
+            ctrl.perform(9,cmd,d['_id'])
+            self.assertEqual(sim.set.call_args_list,[call(role,1),call(role,0)])
+            self.assertTrue(key().active)

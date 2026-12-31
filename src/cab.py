@@ -277,6 +277,10 @@ def security(p,d):
         ack=momentary('AlertAck','Bevestig','check',ack)
     if s=='Geen':switch=dead=EMPTY
     bell=momentary('Buzzer','Zoemer','bell',kb('Bel','bell','B'))
+    if roles.get('Bell')==(0,1) and d.get('Bell') in (0,1):
+        ringing=bool(d['Bell'])
+        bell=Key('Bel','bell','yellow',('set','Bell',int(not ringing)),
+                 'Aan' if ringing else 'Uit',ringing)
     reminder=kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY
     if s=='AWS' and roles.get('DRASwitch')==(0,1) and d.get('DRASwitch') in (0,1):
         on=d['DRASwitch']==1
@@ -572,6 +576,7 @@ def build(page,p,d,status='Offline',level=65):
         if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
         if 'SequenceHorn' in extra and 'SequenceHorn' in d:
             out[15]=hold('Hoornreeks','horn','SequenceHorn',*extra['SequenceHorn'])
+        if sec[6].action[:2]==('set','Bell'):out[15]=sec[6]
         if minimum:out[22]=minimum
         if p['freight']:out[8:10]=adj('Locrem','LocoBrake',']','[')
     if page=='licht':
@@ -661,6 +666,13 @@ def build(page,p,d,status='Offline',level=65):
         if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
             out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
                        'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
+        if (page=='opstart' and not demo and p['short']=='CTC-5'
+                and extra.get('USCutInButton')==(1,0) and 'USCutInButton' in d):
+            # The spring button cannot indicate whether the valve is cut in.
+            off=d.get('BrakeOut')
+            out[9]=Key('Remkraan','brake','green' if off==0 else 'yellow' if off==1 else 'gray',
+                       ('hold','USCutInButton',1,0) if off==1 else (),
+                       'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
         if page=='opstart' and not demo and protection.startup(p['short']):
             fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
                     'USControl','Regel./pomp' if p['short']=='F40PH' else 'Besturing','power')
@@ -691,6 +703,8 @@ def build(page,p,d,status='Offline',level=65):
                    kb('Koppelen','link','CTRL+C'),kb('Losmaken','unlock','CTRL+SHIFT+C','orange'),
                    nav('Techniek','bolt','techniek'),nav('Meters','gauge','meters'),nav('Rijden','train','rijden')]
         if page=='cabine':
+            if 'SequenceHorn' in extra and 'SequenceHorn' in d:
+                out[18]=hold('Hoornreeks','horn','SequenceHorn',*extra['SequenceHorn'])
             out[19:21]=[nav('Koppelen','link','koppelen'),nav('Opstart','key','opstart')]
             if p['short'] in doors.TRAINS and not demo:
                 # The conductor can have a door already open at the start of

@@ -16,7 +16,7 @@ SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsS
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
               'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',
-              *doors.BUTTONS,*handles.TUBE_SWITCHES,*protection.US_START}
+              *doors.BUTTONS,*handles.TUBE_SWITCHES,*protection.US_START,'USCutInButton'}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -512,6 +512,43 @@ class Control:
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return
+        if name=='Bell':
+            start=time.perf_counter_ns()
+            node=protection.bell(sim.profile['short'],d['_id'][3])
+            if (not node or d.get('_nodes',{}).get(name)!=node or op!='set'
+                    or d.get('_special',{}).get(name)!=(0,1) or args[1] not in (0,1)):return
+            try:
+                # The horn can also start the bell. Never invert stale feedback.
+                value=sim.read('Bell')
+                if value==args[1]:return
+                if value!=1-args[1]:raise SimError('Bel')
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,args[1])
+                time.sleep(.075)
+                if sim.read('Bell')==args[1]:return
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
+            return
+        if name=='USCutInButton':
+            if (action!=('hold',name,1,0) or sim.profile['short']!='CTC-5'
+                    or d.get('_special',{}).get(name)!=(1,0) or d.get('BrakeOut')!=1
+                    or d.get('_nodes',{}).get(name)!='BrakeCut-InButton'):return
+            start=time.perf_counter_ns()
+            try:
+                if not abs(sim.read('Throttle'))<.005 or not abs(sim.read('TrainBrake')-.65)<.002:
+                    self.notice(i,'Dienstrem')
+                    return
+                if sim.read('BrakeOut')!=1 or sim.read(name)!=0:return
+                if not abs(sim.read('speed'))<.04:
+                    self.notice(i,'Sta stil')
+                    return
+            except (SimError,KeyError,TypeError):
+                self.notice(i,'Controleer')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         if name in protection.US_START:
             # Only cut in or enable a single contact. Do not isolate a brake
             # or switch off control power, even after a double press.

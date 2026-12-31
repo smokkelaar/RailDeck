@@ -48,6 +48,16 @@ def sander(train, cab):
     return None
 
 
+def bell(train, cab):
+    """The latched exterior bell, separate from the conductor's call button."""
+    if train=='ALP-46' and cab in ('F','B'):return 'Bell_'+cab
+    if train=='NJT ML':return 'UndercarBell'
+    if train in ('CTC-3','CTC-5','F40PH','ALP-45DP','Arrow III',
+                 'AC4400','GP38-2','SD40-2','SD40 TTC','Rotem','Palm Cloud'):
+        return 'Bell'
+    return None
+
+
 def wiper_labels(train):
     """Nederlandse wisserstanden in toetsvolgorde, per korte profielnaam."""
     if train in ('ICE 3M', 'ICE T'):
@@ -207,6 +217,7 @@ def for_cab(actor, cab):
                    'SD40-2', 'SD40 TTC', 'Rotem', 'Palm Cloud', 'NJT ML'):
         controls['AlertAck'] = ('AlerterReset', _BUTTON)
         if train == 'CTC-5':
+            controls['USCutInButton'] = ('BrakeCut-InButton', _BUTTON)
             controls['Wipers'] = ('WindshieldWiperControl', (0, .25, .5, .75, 1))
         elif train == 'NJT ML':
             controls['Wipers'] = ('WiperRight', (0, .5, 1))
@@ -228,4 +239,6 @@ def for_cab(actor, cab):
     controls.update(startup(train))
     sand=sander(train,cab)
     if sand:controls['Sander']=(sand,_BUTTON)
+    chime=bell(train,cab)
+    if chime:controls['Bell']=(chime,_SWITCH)
     return controls
