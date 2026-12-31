@@ -149,6 +149,7 @@ def axis_action(p,d,role,amount):
     route=ranges(p,d).get(role)
     if not route:return ()
     name,steps=route
+    if handles.needs_brake_reset(p,d,name):return ()
     if (name=='TrainBrake' and (p['short'] in handles.VALVE_STOPS or p['short'] in handles.LAP_BRAKES)
             and d.get(name,0)>steps[-1]+.02 and not d.get('demo')):return ()
     scale=axis_scale(p,name,steps)
@@ -204,8 +205,13 @@ def drive(p,d):
             if not i:return Key('Combi' if p['combined'] else ('Tractie' if power else 'Rem'),'levers','gray',(),'Via toets')
             return kb(label[n],icon[n],relative(p,role,i),color,'Combi' if p['combined'] else 'Toets')
         name,steps=routes[role]
+        if handles.needs_brake_reset(p,d,name):
+            cmd=('brake_reset',name,steps[-1]) if not power and i<0 else ()
+            return Key(label[n],icon[n],'orange' if cmd else 'gray',cmd,'Noodrem')
         scale=normalized(p,d).get(role,0.)
         cmd=('step',name,steps,i,False) if i else ('set',name,steps[0])
+        if name=='TrainBrake' and handles.valve_not_released(p,d):
+            return Key(label[n],icon[n],color,cmd,'Geblokkeerd')
         if name=='TrainBrake' and p['short'] in handles.LAP_BRAKES and not d.get('demo'):
             value=d.get(name,0.)
             if value>.62:
@@ -468,7 +474,7 @@ def build(page,p,d,status='Offline',level=65):
             if index is None:
                 detail='Eerst nul' if steps and handles.in_power_range(handles.guarded_power(d['class']),d.get('Throttle')) else 'Geen stand'
                 return [Key(title,icon,'gray',(),detail) for icon in ('minus','plus')]
-            if p['short']=='AC4400' and index==0 and d.get('Reverser')==0:
+            if p['short'] in handles.SETUP_NEEDS_DIRECTION and index==0 and d.get('Reverser')==0:
                 return [Key(title,icon,'gray',('shared_brake','Throttle',delta),'Richting')
                         for icon,delta in [('minus',-1),('plus',1)]]
             return [Key(title,icon,'orange',('shared_brake','Throttle',delta),handles.shared_label(steps,index))
@@ -670,8 +676,11 @@ def build(page,p,d,status='Offline',level=65):
             route=ranges(p,d).get('brake')
             if route:
                 full=route[1][-1]
-                out[17]=Key('Max. rem','brake','orange',('set','TrainBrake',full),
-                            'Remsleutel',abs(d.get('TrainBrake',-1)-full)<.015)
+                if handles.needs_brake_reset(p,d,'TrainBrake'):
+                    out[17]=Key('Max. rem','brake','gray',(),'Noodrem')
+                else:
+                    out[17]=Key('Max. rem','brake','orange',('set','TrainBrake',full),
+                                'Remsleutel',abs(d.get('TrainBrake',-1)-full)<.015)
         if len(direction)==4 and page=='opstart':
             off=direction[3]
             is_off=abs(d['Reverser']-off)<.02
@@ -781,6 +790,9 @@ def build(page,p,d,status='Offline',level=65):
             elif role in routes:
                 # Only expose distinct notches and show their actual position.
                 name,steps=routes[role]
+                if handles.needs_brake_reset(p,d,name):
+                    out[offset:offset+8]=[Key(title,'levers','gray',(),'Noodrem')]+[EMPTY]*7
+                    continue
                 last=len(steps)-1
                 scale=axis_scale(p,name,steps)
                 current=d.get(name)
@@ -793,6 +805,9 @@ def build(page,p,d,status='Offline',level=65):
                     active=bool(cmd and type(current) in (float,int) and abs(cmd[2]-current)<.001)
                     if cmd and name=='Throttle' and p['short']=='ALP-46' and pos==0 and not demo:
                         active=handles.brake_index(handles.shared_brake(d),current)==0
+                    if name=='TrainBrake' and pos==0 and handles.valve_not_released(p,d):
+                        out[offset+i]=Key(title,'levers',tone,cmd,'Geblokkeerd')
+                        continue
                     out[offset+i]=Key(title,'levers',tone,cmd,lever_detail(p,name,steps,pos),active)
             else:
                 out[offset:offset+8]=[kb(title+' –','minus',relative(p,role,-1)),kb(title+' +','plus',relative(p,role,1)),

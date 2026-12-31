@@ -32,11 +32,13 @@ class SprinterBrakeTests(TestCase):
             if interrupt:
                 def stop(field):
                     self.assertEqual(field, BRAKE)
+                    if not sim.set.called:return start
                     interrupt(sim, ctrl)
                     return .5
                 sim.read.side_effect = stop
             else:
-                sim.read.side_effect = feedback
+                # The first read checks for an emergency application before dispatch.
+                sim.read.side_effect = [start,*feedback]
             ctrl.perform(index, action, desk['_id'])
             return sim, ctrl, index
         finally:
@@ -53,7 +55,7 @@ class SprinterBrakeTests(TestCase):
                 with self.subTest(actor=actor, side=side, feedback=feedback):
                     sim, ctrl, _ = self.throw(start, goal, feedback, actor, side)
                     self.assertEqual(sim.set.call_args_list, [call(BRAKE, goal)] * len(feedback))
-                    self.assertEqual(sim.read.call_args_list, [call(BRAKE)] * len(feedback))
+                    self.assertEqual(sim.read.call_args_list, [call(BRAKE)] * (1+len(feedback)))
                     self.assertEqual(ctrl.targets[BRAKE][:2], (sim.identity, goal))
                     ctrl.notice.assert_not_called()
 
@@ -95,7 +97,7 @@ class SprinterBrakeTests(TestCase):
                             ([0.,-.25,0.],False),([-1.],False),([.5],False)):
             with self.subTest(readings=readings):
                 sim,d=fixture(actor,'',CombinedHandle=.5)
-                sim.read.side_effect=readings
+                sim.read.side_effect=[.5,*readings]
                 ctrl=Control(sim,Mock())
                 try:
                     cmd=cab.build('standen',sim.profile,d)[23].action
@@ -114,7 +116,7 @@ class SprinterBrakeTests(TestCase):
             for measured,expected in ((1.,2),(0.,1)):
                 with self.subTest(train=p['short'],measured=measured):
                     sim,d=fixture(p['aliases'][0],'F',CombinedHandle=0.)
-                    sim.read.side_effect=[measured,0.,-.9]
+                    sim.read.side_effect=[0.,measured,0.,-.9]
                     ctrl=Control(sim,Mock())
                     try:
                         ctrl.perform(80,('set','CombinedHandle',1.),d['_id'])
@@ -129,6 +131,7 @@ class SprinterBrakeTests(TestCase):
         actor='RVM_RIV_GWR_Class802_09_L_DPTF_5Car_C'
         sim,d=fixture(actor,'',CombinedHandle=0.)
         def lose_focus(field):
+            if not sim.set.called:return 0.
             self.focus.return_value=False
             return 1.
         sim.read.side_effect=lose_focus
@@ -150,7 +153,7 @@ class SprinterBrakeTests(TestCase):
                                     ([-1.],False),([False],False),([.25],False)):
                     with self.subTest(actor=actor,readings=readings):
                         sim,d=fixture(actor,'',CombinedHandle=-.9)
-                        sim.read.side_effect=readings
+                        sim.read.side_effect=[-.9,*readings]
                         ctrl=Control(sim,Mock())
                         try:
                             cmd=cab.build('rijden',p,d)[29].action

@@ -66,6 +66,35 @@ def tube_parked(p,d):
     return p.get('short')=='LU 1972' and d.get('TubeBrake' if d.get('demo') else 'CombinedHandle',0)<-.46
 
 
+def service_end(p,d,name):
+    """Return full service only on handles where the next stop is emergency."""
+    if d.get('demo') or p.get('icm') or p.get('short') in ('LU 1972','8F TTC'):
+        return None
+    levels=d.get('_handles',{}).get(name)
+    if not levels:return None
+    if name=='CombinedHandle':return levels[0]
+    if name=='TrainBrake' and p['short'] not in VALVE_STOPS and p['short'] not in LAP_BRAKES:
+        return levels[-1]
+    return None
+
+
+def beyond_service(name,limit,value):
+    if limit is None or type(value) not in (int,float):return False
+    return value<limit-.02 if name=='CombinedHandle' else value>limit+.02
+
+
+def needs_brake_reset(p,d,name):
+    return beyond_service(name,service_end(p,d,name),d.get(name))
+
+
+def valve_not_released(p,d):
+    """The BR 111 brake valve can remain applied with the handle in Running."""
+    demand=d.get('ValveDemand')
+    return (p['short']=='BR 111' and not d.get('demo')
+            and type(d.get('TrainBrake')) in (int,float) and abs(d['TrainBrake']-.1)<.001
+            and type(demand) in (int,float) and demand>=.01)
+
+
 _bind("BKR_LUL_72Stock_DM_Mk2_32 BKR_LUL_72Stock_DM_Mk2_35",
       combined=("TractionBrakeController", tuple(i * .1111 for i in range(-4, 4))))
 
@@ -173,6 +202,7 @@ def in_power_range(control,value):
 # train brake and TSC-X brake axis stay independent of these positions.
 _ac44=(.2,-.2,-.3,-.4,-.5,-.6,-.7,-.8,-.9,-1.)
 _rotem=(0.,-.15,-.4,-.5,-.6,-.7,-.8,-.9,-1.)
+SETUP_NEEDS_DIRECTION=('AC4400','Rotem','Palm Cloud')
 _njt=tuple(-i/10 for i in range(11))
 SHARED_BRAKE={
     'RVM_MRT_NJT_ALP-46_C':(.515,.475,.44,.385,.33,.275,.22,.165,.11,.055,0.),

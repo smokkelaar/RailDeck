@@ -133,7 +133,7 @@ class Control:
         return (abs(actual-.1)<.001 and type(demand) in (int,float)
                 and 0<=demand<.01 and sim.snapshot.get('_id')==vehicle)
 
-    def position(self,i,name,value,vehicle,direction=False,stationary=False):
+    def position(self,i,name,value,vehicle,direction=False,stationary=False,observed=None):
         """Retry only at known intermediate detents, once per detent."""
         sim=self.sim
         start=time.perf_counter_ns()
@@ -174,10 +174,10 @@ class Control:
                     return
                 if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                         or self.cancel_before>start or not active_game()):return
-        initial=sim.snapshot.get(name)
+        initial=sim.snapshot.get(name) if observed is None else observed
         train=sim.profile['short']
         prior=self.targets.get(name)
-        if (name=='CombinedHandle' and train in ('802 ×5','802 ×9','SNG 3','BR 425','ÖBB 4024','XC 220','LU 1972')
+        if (observed is None and name=='CombinedHandle' and train in ('802 ×5','802 ×9','SNG 3','BR 425','ÖBB 4024','XC 220','LU 1972')
                 and prior and prior[0]==vehicle and value<=handles.neutral(sim.snapshot.get('class'))
                 and initial!=prior[1] and 0<=time.monotonic()-prior[2]<1.35
                 and sim.last<prior[2]+.12):
@@ -331,7 +331,7 @@ class Control:
                 return
             self.targets[name]=(vehicle,value,time.monotonic())
             return
-        if (power_off or
+        if (power_off or (train=='BR 111' and name=='Reverser') or
                 (train=='XC 220' and (name in ('Reverser','MasterKey') or
                  (name=='CombinedHandle' and value<=handles.VOYAGER_MIN_BRAKE)))):
             time.sleep(.075)
@@ -361,7 +361,8 @@ class Control:
                     sim.set(name,value)
                     time.sleep(.065)
                     actual=sim.read(name)
-                confirmed=isfinite(actual) and abs(value-actual)<=.025
+                confirmed=(type(actual) in (float,int) and isfinite(actual)
+                           and abs(value-actual)<=.025 and sim.snapshot.get('_id')==vehicle)
             except (SimError,KeyError,TypeError):
                 confirmed=False
             if not confirmed:
@@ -434,6 +435,9 @@ class Control:
             if not isfinite(current):
                 self.notice(i,'Geen stand')
                 return
+            if current<handles.VOYAGER_MAX_BRAKE-.02:
+                self.notice(i,'Noodrem')
+                return
             if name in ('Reverser','MasterKey') and abs(current-required)>=.01:
                 self.notice(i,'Max. rem' if name=='MasterKey' else 'Min. rem')
                 return
@@ -466,6 +470,34 @@ class Control:
         sim=self.sim
         d=sim.snapshot
         name=args[0] if args else ''
+        observed=None
+        if name in ('TrainBrake','CombinedHandle') and op in ('brake_reset','set','step'):
+            limit=handles.service_end(sim.profile,d,name)
+            if limit is None:
+                if op=='brake_reset':return
+            else:
+                # The lever may have entered emergency after rendering or pickup.
+                # Only an explicit release step may leave it, at full service.
+                start=time.perf_counter_ns()
+                try:
+                    value=sim.read(name)
+                    if type(value) not in (int,float) or not isfinite(value):
+                        self.notice(i,'Geen stand')
+                        return
+                except (KeyError,SimError,TypeError):
+                    self.notice(i,'Controleer')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                observed=value
+                was_emergency=handles.needs_brake_reset(sim.profile,d,name)
+                now_emergency=handles.beyond_service(name,limit,value)
+                if op=='brake_reset' or was_emergency or now_emergency:
+                    self.targets.pop(name,None)
+                    if was_emergency and now_emergency and action==('brake_reset',name,limit):
+                        self.position(i,name,limit,vehicle,observed=observed)
+                    else:self.notice(i,'Noodrem' if now_emergency else 'Controleer')
+                    return
         if op=='shared_brake':
             # Never cross from power to braking, or vice versa, on a stale
             # dashboard reading. One deliberate press per dynamic brake step.
@@ -486,8 +518,8 @@ class Control:
                 return
             goal=0 if args[1]==0 else max(0,min(len(steps)-1,pos+args[1]))
             if goal==pos:return
-            if sim.profile['short']=='AC4400' and pos==0:
-                # The AC4400CW locks the move from Idle to Setup in Neutral.
+            if sim.profile['short'] in handles.SETUP_NEEDS_DIRECTION and pos==0:
+                # These cabs lock the move from Idle to Setup in Neutral.
                 # Releasing an already applied brake must remain possible.
                 try:
                     direction=sim.read('Reverser')
@@ -1116,7 +1148,7 @@ class Control:
                     and abs(d[name]-.8)<.001):
                 self.icm_release(i,vehicle)
             else:
-                self.position(i,name,args[1],vehicle)
+                self.position(i,name,args[1],vehicle,observed=observed)
                 if (name=='PBC294' and name in sim.springs and
                         any(held==name and owner==vehicle for held,_,owner in self.active.values())
                         and sim.snapshot.get('_id')==vehicle):
@@ -1126,7 +1158,7 @@ class Control:
                 german_cabs.cancel_hold(self.active,action)
         elif op=='step':
             name,values,delta,wrap=args
-            current=d.get(name)
+            current=d.get(name) if observed is None else observed
             # Repeated taps may arrive between two HUD samples. Advance from the last
             # command only until a newer sample for that control is available.
             target=self.targets.get(name)
@@ -1145,7 +1177,7 @@ class Control:
             k=closest(current,values)+delta
             k=k%len(values) if wrap else max(0,min(len(values)-1,k))
             if abs(values[k]-current)<.001:return
-            self.position(i,name,values[k],vehicle)
+            self.position(i,name,values[k],vehicle,observed=observed)
         elif op=='lights':
             sim.group(list(zip(LAMPS,LIGHTS[name])))
         elif op=='night':

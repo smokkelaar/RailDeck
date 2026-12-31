@@ -88,9 +88,11 @@ class SharedBrakeTests(TestCase):
         self.assertEqual(cab.electric_brake(dict(d,Throttle=-1.)),'B8')
         self.assertEqual(cab.electric_brake(dict(d,Throttle=.2)),'Los')
 
-    def test_ac4400_requires_direction_to_enter_setup_but_can_always_return_to_idle(self):
-        for actor in (AC,'RVM_AC4400CW_YN2_C'):
-            sim,d=fixture(actor,'',Throttle=.2,Reverser=0)
+    def test_setup_requires_direction_but_can_always_return_to_idle(self):
+        for actor in (AC,'RVM_AC4400CW_YN2_C','RVM_MPB_TR_RotemCars_CabCar_C',
+                      'RVM_MPB_TR_RotemCars_PalmCloudCabCar_C'):
+            idle,setup=handles.SHARED_BRAKE[actor][:2]
+            sim,d=fixture(actor,'',Throttle=idle,Reverser=0)
             ctrl=Control(sim,Mock())
             self.addCleanup(ctrl.close)
             key=cab.build('techniek',sim.profile,d)[11]
@@ -101,10 +103,10 @@ class SharedBrakeTests(TestCase):
             sim.set.assert_not_called()
             d['Reverser']=1
             ctrl.perform(11,key.action,d['_id'])
-            sim.set.assert_called_once_with(T,-.2)
-            d.update(Reverser=0,Throttle=-.2)
+            sim.set.assert_called_once_with(T,setup)
+            d.update(Reverser=0,Throttle=setup)
             ctrl.perform(20,('shared_brake',T,0),d['_id'])
-            sim.set.assert_called_with(T,.2)
+            sim.set.assert_called_with(T,idle)
 
     def test_api_allows_only_the_current_handle_and_never_blindly_retries(self):
         for actor,steps in handles.SHARED_BRAKE.items():

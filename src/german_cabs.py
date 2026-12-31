@@ -220,7 +220,9 @@ def notch_keys(d):
                         ('hold',_START,1,.666) if running is False else (),
                         'Aan' if running else 'Start' if running is False else '–',running is True)
         if _available(d,_RESET) and selected==side:
-            row[10]=Key('Tractie','unlock','orange',('hold',_RESET,1,.5),'Reset')
+            can_reset=d.get('lock') is True and _near(d.get(_RESET),.5)
+            row[10]=Key('Tractie','unlock','orange' if can_reset else 'gray',
+                        ('hold',_RESET,1,.5) if can_reset else (),'Reset')
         return row
     if _available(d, _VALVE) and any(_near(d[_VALVE], v) for v in (.25, .41, .57, .73)):
         return {19+i: Key(text, 'brake', 'orange', ('set', _VALVE, value), '', _near(d[_VALVE], value))

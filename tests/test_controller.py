@@ -261,7 +261,7 @@ class CabCommands(unittest.TestCase):
         self.sim.set.assert_called_once_with('CombinedHandle',-.75)
         self.notice.assert_called_with(12,'Sta stil')
         d['speed']=10.
-        self.sim.read.side_effect=[-.2,-.75]
+        self.sim.read.side_effect=[0.,-.2,-.75]
         self.sim.set.reset_mock()
         self.ctrl.perform(81,axis_action(p,d,'brake',1.),42)
         self.assertEqual(self.sim.set.call_args_list,[call('CombinedHandle',-.75)]*2)

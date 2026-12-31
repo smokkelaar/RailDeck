@@ -86,6 +86,8 @@ The red key sends an emergency brake request to the active simulator cab. Check 
 - On the **Koploper**, RailDeck first tries the direct brake control.
 - Other cabs use the default **Backspace** shortcut. The game may treat it as a momentary button. Watch the in-game response.
 
+When the brake handle itself is in the emergency notch, look at the three brake keys on **Drive**. On the Class 323, BR 111, BR 146 and 766, for example, they show **Emergency**. Only **Brake –** can move that handle back to full service. **Release**, **Brake +**, the preset keys and controller axes cannot take it out of emergency. Check the handle and any separate emergency valve before releasing the brakes.
+
 ### Class 220 Voyager
 
 1. Stop with power at zero. If the direction selector is off and the key is out, select **Start-up → Full service → Master key**.
@@ -205,6 +207,8 @@ The bell indication follows the cab’s latched output. On the ALP-46 the button
 - **NJT ALP-45DP** — With the locomotive stopped, insert the handle, select neutral and set power to idle. Apply full service and full independent brake. If **Start-up → Brake cut-in** is yellow, press and release the key. It turns green when the locomotive reports the valve is cut in. Keep the independent brake applied while you check that the brake pipe charges when the train brake is released.
 - **NJT Multi-Level** — Check **Brake cut-in**, **Engine run** and **Gen. field** under **Start-up**. The keys require a stopped train, idle power and the full **Service** position. Check each indication in the lead cab.
 - **Tri-Rail Rotem and Palm Cloud** — In the lead cab, leave power at idle and apply full service. Check **Brake cut-in**, **Engine run**, **Gen. field** and **Pump** on **Start-up**. Insert the handle in neutral. If **Drive** shows a locked direction key, check the handle and the cab in TSW. RailDeck checks that the selector is enabled before it sends a direction.
+  - Select a direction before moving the dynamic brake from Idle to Setup. You can still return to Idle in neutral.
+  - In a custom Training Center formation with a trailing HSP46, the Palm Cloud cab showed P1 while the locomotive reported zero tractive effort. Check the formation and locomotive response if the train stays still.
 - **NJT Arrow III** — Direction and power share a handle. At neutral, use **Start-up → Master key** to insert the operating plug. Select direction under **Drive** at a standstill. Return to idle and then neutral before changing direction.
 
 ## Troubleshooting

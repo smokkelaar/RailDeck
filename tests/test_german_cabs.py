@@ -40,6 +40,26 @@ def fixture(actor, side='F', **values):
 
 
 class GermanCabs(TestCase):
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_111_reverser_requires_confirmation_without_a_second_throw(self,delay,focus):
+        for side in ('F','B'):
+            for start,goal,index in ((.66,1.,16),(1.,.66,17)):
+                sim,d=fixture(MKN,side,MasterKey=1,Reverser=start,TapChanger=0)
+                ctrl=Control(sim,Mock())
+                self.addCleanup(ctrl.close)
+                action=cab.build('rijden',sim.profile,d)[index].action
+                self.assertEqual(action,('set','Reverser',goal))
+                ctrl.perform(index,action,d['_id'])
+                sim.set.assert_called_once_with('Reverser',goal)
+                ctrl.notice.assert_called_once_with(index,'Controleer')
+                self.assertNotIn('Reverser',ctrl.targets)
+                ctrl.notice.reset_mock()
+                sim.set.side_effect=d.__setitem__
+                ctrl.perform(index,action,d['_id'])
+                ctrl.notice.assert_not_called()
+                self.assertEqual(ctrl.targets['Reverser'][:2],(d['_id'],goal))
+
     def test_left_and_right_wipers_use_separate_switches(self):
         for actor in (DLG,DRA,MKN):
             for side in ('F','B'):
@@ -445,10 +465,13 @@ class CabCommands(TestCase):
         self.press('standen',10)
         self.ctrl.release(10)
         self.assertEqual(sim.set.call_args_list,[call('Reset294',1),call('Reset294',.5)])
-        self.d['lock']=False
-        sim.set.reset_mock()
-        self.press('standen',10)
-        sim.set.assert_not_called()
+        stale=gc.notch_keys(self.d)[10].action
+        for state in (False,None):
+            self.d['lock']=state
+            sim.set.reset_mock()
+            self.assertFalse(gc.notch_keys(self.d)[10].action)
+            self.ctrl.perform(10,stale,self.d['_id'])
+            sim.set.assert_not_called()
 
     def test_stale_and_unconfirmed_commands(self):
         sim = self.load(MKN, MasterKey=1, Reverser=1, TapChanger=.3)

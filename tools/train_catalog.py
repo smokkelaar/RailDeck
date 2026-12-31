@@ -197,7 +197,7 @@ def describe(p, actor, side):
         # Unlock and brake selection are visible in mutually exclusive states.
         for selected in ("", side):
             stand = {"LeftStand": selected == "L", "RightStand": selected == "R"}
-            notches = cab.build("standen", p, dict(d, Desk294=stand, Engine294=False))
+            notches = cab.build("standen", p, dict(d, Desk294=stand, Engine294=False, lock=True))
             roles.update(k.action[1] for k in notches if k.action and k.action[0] in ("hold","set"))
     direct, protection_keys, shortcuts = [], [], []
 

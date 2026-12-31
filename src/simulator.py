@@ -326,6 +326,9 @@ class Sim:
                         steps=() if self.profile['icm'] else self.options(logical)
                         actual=self.read(logical,.28)
                         if self.identity!=identity or self.snapshot.get('_id')!=identity:raise
+                        limit=handles.service_end(self.profile,self.snapshot,logical)
+                        if limit is not None and (type(actual) not in (int,float) or not math.isfinite(actual)
+                                or handles.beyond_service(logical,limit,actual)):raise
                         if logical=='TrainBrake' and self.profile['short']=='BR 111' and value==.105:
                             # The 111 reports Running (.1) even after a successful
                             # alignment. Never retry against a newly applied brake.
@@ -516,7 +519,7 @@ class Sim:
                     self.fields[k]=(path.replace('/ATB_ServiceV1.','/ATB_Service.'),field)
             self.paths={path:(k,field) for k,(path,field) in self.fields.items()}
             self.fields={k:t for k,t in self.fields.items() if self.paths[t[0]][0]==k}
-            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle','at_desk','LocoBrake'))
+            self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle','at_desk','LocoBrake','ValveDemand'))
             # Check the driving desk before optional lights when changing trains.
             self.pending_checks.sort(key=lambda name:name not in STARTUP_FIELDS)
             self.slow=tuple(sorted((k for k in self.fields if k not in self.fast),
