@@ -220,6 +220,10 @@ def describe(p, actor, side):
         direct.append("independent brake")
     if "DynamicBrake" in roles:
         direct.append("electric brake")
+    if "EmergencyValve" in roles:
+        direct.append("emergency valve")
+    if "DoorSide" in roles:
+        direct.append("door side selector")
     if "TubeDirection" in roles:
         direct.extend(("control key and switch", "direction key and selector", "deadman button"))
     elif "ArrowPlug" in roles:
@@ -564,8 +568,9 @@ def render():
         "| **Combined power and brake** | Power and braking share one cab handle. On a TSC-X, release the brake and bring the power lever back to idle before taking power. |",
         "| **Safety** | The system name identifies the profile. A mapped switch or acknowledgement confirms only that individual command. Check the system indication in the cab. |",
         "",
-        "The entries list the main driving controls and selected shortcuts. If a direct handle is missing, "
-        "look for **Keyboard** and use step commands. The physical lever can then differ from the position in TSW. "
+        "The entries list the main driving controls and selected shortcuts. When a grey key on the bottom row "
+        "shows **Keyboard**, press **+** or **−** marked **Key** or **Combined** to change power or braking "
+        "one step at a time. The physical lever can then differ from the position in TSW. "
         "Some locomotives need the active end to be identified before the controls appear. "
         "The catalogue describes intended mappings. Live behaviour can vary by route, vehicle version and cab.",
         "",
@@ -578,7 +583,7 @@ def render():
         "| Left / right passenger doors | " + code("Y") + " / " + code("U") + " where provided |",
         "| Headlights, cab light, gauges | " + code("H") + " / " + code("SHIFT+H") + ", " + code("L") + ", " + code("I") + " where no direct mapping is available |",
         "| Signaller | " + code("TAB") + " opens the interaction menu. The Koploper uses a dedicated cab contact. |",
-        "| Emergency brake | " + code("BACKSPACE") + " on the standard profiles. The Koploper first requests emergency braking directly. |",
+        "| Emergency brake | Direct on the Koploper and on BR 143, BR 111 and 766 cabs that report a dedicated valve. Other profiles send " + code("BACKSPACE") + ". Check the result in TSW. [Using the red key](QUICKSTART.md#emergency-braking-in-tsw) |",
         "",
         "### US brakes", "",
         "Where **Start-up** offers **Service**, **Suppression** and **Handle off**, the brake axis covers the ordinary service range. "

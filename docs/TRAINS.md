@@ -30,7 +30,7 @@ Use the [route and content pack index](#route-index) if several trains have simi
 | **Combined power and brake** | Power and braking share one cab handle. On a TSC-X, release the brake and bring the power lever back to idle before taking power. |
 | **Safety** | The system name identifies the profile. A mapped switch or acknowledgement confirms only that individual command. Check the system indication in the cab. |
 
-The entries list the main driving controls and selected shortcuts. If a direct handle is missing, look for **Keyboard** and use step commands. The physical lever can then differ from the position in TSW. Some locomotives need the active end to be identified before the controls appear. The catalogue describes intended mappings. Live behaviour can vary by route, vehicle version and cab.
+The entries list the main driving controls and selected shortcuts. When a grey key on the bottom row shows **Keyboard**, press **+** or **−** marked **Key** or **Combined** to change power or braking one step at a time. The physical lever can then differ from the position in TSW. Some locomotives need the active end to be identified before the controls appear. The catalogue describes intended mappings. Live behaviour can vary by route, vehicle version and cab.
 
 ### Common shortcuts
 
@@ -42,7 +42,7 @@ The entries list the main driving controls and selected shortcuts. If a direct h
 | Left / right passenger doors | `Y` / `U` where provided |
 | Headlights, cab light, gauges | `H` / `SHIFT+H`, `L`, `I` where no direct mapping is available |
 | Signaller | `TAB` opens the interaction menu. The Koploper uses a dedicated cab contact. |
-| Emergency brake | `BACKSPACE` on the standard profiles. The Koploper first requests emergency braking directly. |
+| Emergency brake | Direct on the Koploper and on BR 143, BR 111 and 766 cabs that report a dedicated valve. Other profiles send `BACKSPACE`. Check the result in TSW. [Using the red key](QUICKSTART.md#emergency-braking-in-tsw) |
 
 ### US brakes
 
@@ -182,17 +182,17 @@ Hold the power keys to run up or down. Release for Hold and select Idle for Off.
 
 **Dresden – Leipzig**
 
-- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns
+- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Lights on · Lights off · Desk · Gauges · Panel · Left light · Top light · Right light
-- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U`
 
 **Dresden – Riesa**
 
-- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns · buzzer
+- **Direct driving controls** — speed selector · train brake · master key · brake key · reverser · high and low horns · buzzer · wipers
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Lights on · Lights off · Desk · Gauges · Cab · Left light · Top light · Right light
-- **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
+- **Shortcuts** — doors `Y`/`U`
 
 The speed selector has Off, On and target speeds up to 120 km/h. The two routes have different brake steps. Only the Dresden – Riesa mapping includes the signal buzzer.
 
@@ -307,7 +307,7 @@ The four content sources share one RailDeck profile. The Training Center car has
 
 **ÖBB 4024** · Semmeringbahn · T1 / T2 · PZB
 
-- **Direct driving controls** — combined power and brake · master key · cab activation · reverser · high and low horns · wipers · parking brake
+- **Direct driving controls** — combined power and brake · door side selector · master key · cab activation · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei) · Befehl · Sifa acknowledge
 - **Direct lights** — Saloon · Cab · Desk · Gauges · Gauge dim · Headlights · Direct light
 
@@ -323,7 +323,7 @@ Stop with full service braking. Insert **Master key**. Check **Enable cab** agai
 
 **ÖBB 1116** · Semmeringbahn · PZB
 
-- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers
+- **Direct driving controls** — power · train brake · electric brake · master key · reverser · high and low horns · wipers · parking brake
 - **Direct safety controls** — PZB switch · Sifa switch · Wachsam · Release (Frei)
 - **Direct lights** — Lights on · Lights off · Reading · Desk · Cab L · Cab R · Gauges + · Gauges −
 - **Shortcuts** — doors `Y`/`U` · Befehl `DELETE`

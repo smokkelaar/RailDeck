@@ -20,6 +20,8 @@ def wiper_labels(train):
         return ('Parkeer', 'Uit', 'Interval', 'Aan')
     if train == 'BR 425':
         return ('Uit', 'Parkeer', 'Aan', 'Interval')
+    if train == 'BR 143':
+        return ('Uit', 'Aan')
     if train == 'BR 111':
         return ('Parkeer', 'Uit', 'Continu', 'Int. snel', 'Int. traag')
     if train in ('BR 146.2', '146 TTC', 'BR 185.2', 'BR 185.5'):
@@ -80,13 +82,20 @@ def for_cab(actor, cab):
             reset = 'SifaResetPedal'
         if end:
             pzb(end, override=_ROCKER)
+            controls['EmergencyValve'] = ('EmergencyBrakeValve' + end, _SWITCH)
             controls['AlertAck'] = (reset + end, _BUTTON)
             if train == 'BR 111':
                 controls['Wipers'] = ('WiperSwitch' + end + 'R', (0, .25, .5, .75, 1))
+                controls['WiperLeft'] = ('WiperSwitch' + end + 'L', (0, .25, .5, .75, 1))
+            elif train == 'BR 143':
+                # The shared Wipers_F/B node is disabled on both route versions.
+                controls['Wipers'] = ('Wiper' + end + 'L', _SWITCH)
+                controls['WiperRight'] = ('Wiper' + end + 'R', _SWITCH)
     elif train in ('BR 294', 'BR 363'):
         # Links/rechts is niet af te leiden uit voor/achter.
         switches('PZB_Breaker', 'Fuse_Sifa')
     elif train in ('DB 766', '766 TTC'):
+        controls['EmergencyValve'] = ('EmergencyBrake', _SWITCH)
         switches('PZB_Fuse', 'Sifa_FuseControl')
         pzb(release=_BUTTON)
         controls['Wipers'] = ('Wipers', (0, .33, .66, 1))
@@ -109,6 +118,8 @@ def for_cab(actor, cab):
         controls['PZBSwitch'] = ('PZBLockSwitch(Isolation)', _INVERTED_SWITCH)
         controls['SifaSwitch'] = ('SifaSwitch', _SWITCH)
         if end:
+            controls['ParkApply'] = ('ParkingBrakeApply' + end, _BUTTON)
+            controls['ParkRelease'] = ('ParkingBrakeRelease' + end, _BUTTON)
             pzb(end, override=None)
             controls['Wipers'] = ('Wiper' + end, (0, .33, .66, 1))
     elif train == 'ÖBB 4024':

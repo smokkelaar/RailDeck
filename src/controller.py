@@ -61,6 +61,12 @@ class Control:
                     logging.warning('Loslaten %s niet bevestigd',name)
                     self.notice(index,'Controleer')
                 time.sleep(.025)
+            except Exception:
+                # Keep the input worker alive so that a later stop or brake
+                # command can still run after a broken spring return.
+                logging.exception('Fout bij loslaten %s',name)
+                self.notice(index,'Controleer')
+                return
 
     def release_all(self):
         for index in list(self.active): self.release(index)
@@ -100,6 +106,28 @@ class Control:
                 self.notice(i,'Geen actie')
                 if i in self.active:self.release(i)
             finally:self.pending.task_done()
+
+    def release_111(self,vehicle,start):
+        """Check pneumatic demand separately from the visible handle on the 111."""
+        sim=self.sim
+        demand=sim.read('ValveDemand')
+        if type(demand) not in (int,float) or not 0<=demand<=.81:
+            return False
+        if demand<.01:
+            return True
+        # A long throw to Running can leave the pneumatic signal one position
+        # behind. Repeat once inside Running only after verifying the lever
+        # and a known service demand. Never cross into overcharge.
+        if (not .19<=demand<=.81 or not abs(sim.read('TrainBrake')-.1)<.001
+                or self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                or self.cancel_before>start or not active_game()):
+            return False
+        sim.set('TrainBrake',.105)
+        time.sleep(.095)
+        actual=sim.read('TrainBrake')
+        demand=sim.read('ValveDemand')
+        return (abs(actual-.1)<.001 and type(demand) in (int,float)
+                and 0<=demand<.01 and sim.snapshot.get('_id')==vehicle)
 
     def position(self,i,name,value,vehicle,direction=False,stationary=False):
         """Retry only at known intermediate detents, once per detent."""
@@ -160,6 +188,35 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
+        if train in ('BR 143','BR 111') and name=='TrainBrake':
+            # Some valves advance only to the next notch on a long throw.
+            # A second write is allowed only after measured progress toward
+            # the same command, inside the calibrated service range.
+            steps=sim.snapshot.get('_handles',{}).get(name,())
+            previous=initial
+            try:
+                for _ in steps:
+                    time.sleep(.07)
+                    actual=sim.read(name)
+                    if abs(actual-value)<.012:
+                        if train=='BR 111' and value==.1 and not self.release_111(vehicle,start):
+                            break
+                        self.targets[name]=(vehicle,value,time.monotonic())
+                        return
+                    if (value not in steps or not isinstance(previous,(int,float))
+                            or not steps[0]-.01<=previous<=steps[-1]+.01
+                            or not any(abs(actual-v)<.012 for v in steps)
+                            or not (previous-.015>actual>value or previous+.015<actual<value)):
+                        break
+                    if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                            or self.cancel_before>start or not active_game()):return
+                    previous=actual
+                    sim.set(name,value)
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
+            self.targets.pop(name,None)
+            return
         if intermediate is not None:
             time.sleep(.09)
             actual=sim.read(name)
@@ -181,7 +238,7 @@ class Control:
                 self.notice(i,'Controleer')
                 self.targets.pop(name,None)
                 return
-        power_off=(train in ('ICE 3M','ICE T','DB 766','766 TTC','BR 146.2','146 TTC','BR 185.2','BR 185.5','ÖBB 1116')
+        power_off=(train in ('BR 143','ICE 3M','ICE T','DB 766','766 TTC','BR 146.2','146 TTC','BR 185.2','BR 185.5','ÖBB 1116')
                    and name=='Throttle' and value==0)
         talent_brake=(train in ('BR 425','ÖBB 4024') and name=='CombinedHandle'
                       and .1<=value<=.405 and type(initial) in (float,int) and initial>=.49)
@@ -228,7 +285,13 @@ class Control:
                 actual=sim.read(name)
                 if power_off:
                     # These German handles can stop at Min on the way to Off.
-                    gated=(initial is not None and initial>.105 and abs(actual-.1)<.005)
+                    if train=='BR 143':
+                        steps=sim.snapshot.get('_handles',{}).get('Throttle',())
+                        gated=(len(steps)>2 and initial is not None and initial>.11 and
+                               ((steps[1]==.075 and .0499<=actual<=.1001)
+                                or (steps[1]==.1 and abs(actual-.1)<.005)))
+                    else:
+                        gated=(initial is not None and initial>.105 and abs(actual-.1)<.005)
                 elif train=='XC 220':
                     gated=(name=='CombinedHandle' and value<handles.VOYAGER_MIN_BRAKE
                            and initial is not None and value<initial
@@ -401,6 +464,43 @@ class Control:
                 return
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or self.cancel_before>start or not active_game()):return
+        if name=='EmergencyValve':
+            if (sim.profile['short'] not in ('DB 766','766 TTC','BR 143','BR 111')
+                    or d.get('_special',{}).get(name)!=(0,1)):return
+            if action==('emergency','EmergencyValve'):
+                self.targets.clear()
+                german_cabs.cancel_hold(self.active,action)
+                try:
+                    # The red key only applies. Pressing again cannot release.
+                    sim.set(name,1)
+                finally:
+                    for index,(held,_,_) in list(self.active.items()):
+                        if held=='TapChanger':self.release(index)
+                goal=1
+            elif action==('set','EmergencyValve',0):
+                start=time.perf_counter_ns()
+                power_name,power=german_cabs.power_reference(d)
+                brake=d.get('_handles',{}).get('TrainBrake')
+                if not power or not brake or d.get(name)!=1:return
+                if not abs(sim.read('speed'))<.04:
+                    self.notice(i,'Sta stil')
+                    return
+                if not abs(sim.read(power_name)-power[0])<.01:
+                    self.notice(i,'Eerst nul')
+                    return
+                if not abs(sim.read('TrainBrake')-brake[-1])<.015:
+                    self.notice(i,'Max. rem')
+                    return
+                if sim.read(name)!=1 or not abs(sim.read('speed'))<.04:return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                goal=0
+                sim.set(name,goal)
+            else:return
+            time.sleep(.095)
+            if sim.snapshot.get('_id')==vehicle and sim.read(name)!=goal:
+                self.notice(i,'Controleer')
+            return
         if name=='DoorSide':
             if (sim.profile['short']!='ÖBB 4024' or op!='set' or args[1] not in (0,.25,.75,1)
                     or d.get('_special',{}).get(name)!=(0,.25,.5,.75,1)):return

@@ -256,6 +256,52 @@ class SwitchTests(unittest.TestCase):
         self.client.set('TrainBrake',.5)
         self.assertEqual(self.api.patches,[('S_Throttle_IrregularLever',.1429),('L_TrainBrake_IrregularLever',.5)])
 
+    def test_only_exact_pressure_names_on_the_simulation_node(self):
+        unknown=sim.pressure_fields('generic')
+        listing=dict(NodePath=ROOT+'/Simulation',NodeName='Simulation',
+                     Nodes=[{'Name':k} for k in ('BrakeCylinderControl','AirPipe (BP) F','BrakePipeDemand',
+                                                'BrakeCylinder_Auto','EqualisingReservoir','MainReservoirControl')])
+        self.assertEqual(sim.pressure_fields('generic',listing),unknown)
+        listing['Nodes'].extend({'Name':k} for k in ('MainReservoir','BrakeCylinder','AirPipe (BP)'))
+        fields=sim.pressure_fields('generic',listing)
+        self.assertIn('/MainReservoir.',fields['MR'][0])
+        self.assertIn('/BrakeCylinder.',fields['BrakeCylinder1'][0])
+        self.assertIn('/AirPipe (BP).',fields['BP'][0])
+        self.assertEqual(sim.pressure_fields('generic',{**listing,'NodeName':'Other'}),unknown)
+        listing['Nodes'].extend({'Name':k} for k in unknown)
+        self.assertEqual(sim.pressure_fields('generic',listing),unknown)
+
+    def test_air_pressures_follow_the_current_cab(self):
+        actor='RVM_DLG_DB_766pbzfa_C'
+        self.api.load(actor,'cabcar','F')
+        self.ready()
+        fields=self.client.fields
+        self.assertEqual(sim.api_path(fields['BP'][0]),ROOT+'/Simulation/AirPipe%20%28BP%29.Pressure_BAR_G')
+        self.assertEqual(fields['MR'][0],ROOT+'/Simulation/MainRes.Pressure_BAR_G')
+        self.assertEqual(fields['BrakeCylinder1'][0],ROOT+'/Simulation/BrakeCylinder.Pressure_BAR_G')
+        readings={'BP':3.3,'MR':9.02,'BrakeCylinder1':4.41}
+        entries=[dict(NodeValid=True,Path=sim.api_path(fields[k][0]),Values={'Pressure_BAR_G':v})
+                 for k,v in readings.items()]
+        self.assertEqual(sim.decode(entries,self.client.paths),readings)
+        self.api.load(None,None)
+        self.assert_reset()
+        self.api.load('RVM_SBN_OBB_4024_T1_C','talent','F')
+        self.ready()
+        self.assertEqual(self.client.fields['BrakeCylinder1'][0],ROOT+'/Simulation/BrakeCylinder_11.Pressure_BAR_G')
+        self.assertEqual(self.client.fields['BP'],sim.FIELDS['BP'])
+        self.assertEqual(sim.decode(entries,self.client.paths),{})
+
+    def test_startup_checks_precede_optional_lamps(self):
+        for actor in ('RVM_DLG_DB_766pbzfa_C','RVM_MKN_DB_BR111_C','RVM_SBN_OBB_4024_T1_C'):
+            self.api.load(actor,'cab','F')
+            self.client.prepare(actor,'cab')
+            pending=self.client.pending_checks
+            self.assertIn('MasterKey',pending)
+            self.assertIn('Reverser',pending)
+            for keys in (pending,self.client.slow):
+                order=[k in sim.STARTUP_FIELDS for k in keys]
+                self.assertEqual(order,sorted(order,reverse=True))
+
     def test_readonly_and_unavailable(self):
         self.api.load(BR146, "four", "F")
         self.api.readonly.update(("Throttle_F", "CabLights_F", "WiperSwitch_F"))
@@ -267,6 +313,16 @@ class SwitchTests(unittest.TestCase):
             with self.assertRaises(sim.SimError):
                 self.client.set(key, 1.)
         self.assertEqual(self.api.patches, [])
+
+    def test_minimum_brake_does_not_confirm_a_different_step(self):
+        levels=(.1,.14,.18,.22,.26,.30,.34,.38,.405,.5,.59)
+        self.assertFalse(sim.same_detent(.401,.38,levels))
+        self.assertTrue(sim.same_detent(.401,.405,levels))
+        self.assertTrue(sim.same_detent(.41,.405,levels))
+        self.assertFalse(sim.same_detent(.38,.405,levels))
+        self.assertTrue(sim.same_detent(.101,.1,levels))
+        self.assertFalse(sim.same_detent(None,.1,levels))
+        self.assertFalse(sim.same_detent(float('nan'),.1,levels))
 
     def test_patch_reply_lost_before_and_after_write(self):
         self.api.load(BR146, "four", "F")
@@ -295,6 +351,31 @@ class SwitchTests(unittest.TestCase):
         with self.assertRaises(sim.SimError):
             self.client.set("Cabine",.5)
         self.assertEqual(self.api.patches,[])
+
+    @patch('simulator.time.sleep')
+    def test_111_lost_reply_checks_demand_before_retry(self, delay):
+        actor='RVM_MKN_DB_BR111_C'
+        self.api.load(actor,'111','F')
+        self.api.positions.update(TrainBrake_F=.1,Throttle_F=0.)
+        self.ready()
+        self.assertIn('ValveDemand',self.client.fields)
+        for lever,demand,count,ok in ((.1,0.,1,True), (.1,.6,2,True),
+                                       (.8,.6,1,False), (.1,1.,1,False)):
+            attempts=[]
+            def lost(route,verb,timeout):
+                if verb=='PATCH':
+                    attempts.append(route)
+                    if len(attempts)==1:raise sim.SimError('ConnectionAbortedError')
+                    return {}
+                return self.api(route,verb,timeout)
+            self.client._request=lost
+            with patch.object(self.client,'read', side_effect={
+                    'TrainBrake':lever,'ValveDemand':demand,'class':actor,'vehicle':'111'}.get):
+                if ok:
+                    self.client.set('TrainBrake',.105)
+                else:
+                    with self.assertRaises(sim.SimError):self.client.set('TrainBrake',.105)
+                self.assertEqual(len(attempts),count)
 
     def test_same_class_different_vehicle_then_unknown(self):
         self.api.load(BR146, "first", "F")

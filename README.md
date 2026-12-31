@@ -1,6 +1,6 @@
 # RailDeck
 
-**Drive Train Sim World 7 with a Stream Deck XL, a TSC-X or both.** RailDeck switches controls when you change trains. Try the entire fleet with a mouse in the offline demo.
+**Drive Train Sim World 7 with a Stream Deck XL (2022), a TSC-X or both.** RailDeck switches controls when you change trains. Try the entire fleet with a mouse in the offline demo.
 
 [**Download for Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [Quick start](docs/QUICKSTART.md) · [Train guide](docs/TRAINS.md) · [Nederlandse handleiding](docs/README.nl.md)
 
@@ -12,7 +12,7 @@
 
 1. **Install** on Windows 10 or 11 x64. Open [Releases](https://github.com/smokkelaar/RailDeck/releases/latest), choose the file ending in `Windows-x64-Setup.exe` and select a language. The installer includes Python. Close RailDeck first when updating.
 2. **Practise offline** from **Start → RailDeck Demo**. Drag **Power** up, watch the speed on key 2, press **Idle** and apply **Train brake**. Choose **Trains → country → train** to switch cabs.
-3. **Connect your controls** using the [hardware guide](docs/QUICKSTART.md#connect-your-hardware). Use the XL on its own, calibrate the TSC-X for independent use, or combine them.
+3. **Connect your controls** using the [hardware guide](docs/QUICKSTART.md#connect-your-hardware). RailDeck looks for the XL with USB ID `VID_0FD9&PID_008F`. You can also calibrate a TSC-X to use on its own or alongside the XL.
 4. **Drive in TSW** from **Start → RailDeck Auto**. Choose **Start TSW** or add `-HTTPAPI` to the game's Steam launch options and restart TSW. Sit in the driver's seat and keep the game in the foreground.
 
 The current Windows installer is **unsigned**. A matching SHA-256 file is available under Assets. [Check your download](docs/QUICKSTART.md#check-your-download) · [Signing preparation](docs/CODE_SIGNING.md)
@@ -43,7 +43,7 @@ Demo uses simplified physics and a fictional route. Live driving requires TSW 7 
 
 In Auto, RailDeck reads the active vehicle through the local TSW API at `127.0.0.1:31270`. It matches the vehicle class, checks the active cab where available and selects the corresponding controls. An unknown train gets basic controls. The connection key stays on your computer.
 
-- Direct controls can operate switches such as passenger lighting on supported trains. **Keyboard** indicates a relative shortcut using the default TSW bindings. A reading can stay blank when TSW provides no feedback.
+- Direct controls can operate switches such as passenger lighting on supported trains. When a grey key shows **Keyboard**, use the **+** and **−** keys marked **Key** or **Combined** to send TSW’s default shortcuts. A reading can stay blank when TSW provides no feedback.
 - The [SNG destination screen](docs/QUICKSTART.md#sng-destination-display) uses individual clicks on the enlarged in-game display. Check the screen and formation before sending a command.
 - A recognised train can still have untested variants, shortcuts or functions during motion. The virtual TSC-X has been tested with simulated input. Physical calibration still needs verification on a real unit.
 
@@ -65,7 +65,7 @@ If I don't own the DLC, you can optionally **gift it to me on Steam** so I can a
 | [tools](tools/) | Train guide and deck preview generators |
 | [installer](installer/) | Windows packaging and signing tools |
 
-With Python 3.12 x64 and Tk installed, run `Start.cmd --demo --screen` to try the source version without hardware. The first run downloads dependencies into a local virtual environment.
+With Python 3.12 x64 and Tk installed, run `Start.cmd --demo --screen` to try the source version without hardware. The first run downloads dependencies into a local virtual environment. To try your hardware, close RailDeck completely and run `Start.cmd --demo`.
 
 [Development and tests](docs/DEVELOPMENT.md) · [Build the installer](installer/README.md) · [Release history](https://github.com/smokkelaar/RailDeck/releases)
 

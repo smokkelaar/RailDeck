@@ -147,6 +147,15 @@ def relative(p,role,delta):
     return {'power':('D','A'),'brake':(('A','D') if p['combined'] else (';',"'")),
             'loco':('[',']')}[role][int(delta>0)]
 
+def emergency_key(p,d):
+    if (p['short'] in ('DB 766','766 TTC','BR 143','BR 111') and not d.get('demo')
+            and d.get('_special',{}).get('EmergencyValve')==(0,1)
+            and d.get('EmergencyValve') in (0,1)):
+        applied=d['EmergencyValve']==1
+        return Key('Noodrem','emergency','red',('emergency','EmergencyValve'),
+                   'Vast' if applied else 'Kraan',applied)
+    return Key('Noodrem','emergency','red',('emergency',),'',bool(d.get('demo') and d.get('TrainBrake')==1))
+
 def drive(p,d):
     routes=ranges(p,d)
     def lever(role,i):
@@ -207,8 +216,7 @@ def drive(p,d):
     if 'AlertAck' in d.get('_special',{}) and 'AlertAck' in d:
         confirm=Key('Bevestig','check','yellow',('hold','AlertAck',*d['_special']['AlertAck']),'',bool(warning))
     power_keys=german_cabs.power_keys(d) or [lever('power',i) for i in (-1,1,0)]
-    return power_keys+[lever('brake',i) for i in (-1,1,0)]+[confirm,
-            Key('Noodrem','emergency','red',('emergency',),'',bool(d.get('demo') and d.get('TrainBrake')==1))]
+    return power_keys+[lever('brake',i) for i in (-1,1,0)]+[confirm,emergency_key(p,d)]
 
 def security(p,d):
     s=p['safety']
@@ -333,7 +341,7 @@ def build(page,p,d,status='Offline',level=65):
             current=code==get_language()
             keys[i]=Key(name,'check' if current else '','green' if current else 'blue',
                         ('language',code),code.upper(),current)
-        keys[31]=Key('Noodrem','emergency','red',('emergency',))
+        keys[31]=emergency_key(p,d)
         return keys
     if page=='sng' and p['short']!='SNG 3':page='menu'
     if page in pis.PAGES:
@@ -383,7 +391,12 @@ def build(page,p,d,status='Offline',level=65):
         out[14]=nav('Taal','map','lang','cyan',detail=get_language().upper())
         out[13]=Key('Opnieuw','reset','yellow',('pick',p['name']),'Demo') if demo else Key('Start TSW','play','green',('launch',))
         if demo:out[21]=nav('Terug','back','menu','yellow')
-    elif page=='safety':out[8:24]=sec
+    elif page=='safety':
+        out[8:24]=sec
+        if emergency_key(p,d).action==('emergency','EmergencyValve'):
+            applied=d['EmergencyValve']==1
+            out[16]=Key('Herstel','reset','orange',('set','EmergencyValve',0) if applied else (),
+                        'Noodrem',applied)
     if p['icm']:
         if page=='rijden':out[23]=pause
         return out
@@ -612,6 +625,17 @@ def build(page,p,d,status='Offline',level=65):
                    nav('Techniek','bolt','techniek'),nav('Meters','gauge','meters'),nav('Rijden','train','rijden')]
         if page=='cabine':
             out[19:21]=[nav('Koppelen','link','koppelen'),nav('Opstart','key','opstart')]
+            if p['short'] in ('BR 143','BR 111') and not demo:
+                # Keep the driver's own wiper on Drive and the TSC-X.
+                # The cab page follows the physical left and right windows.
+                roles=('Wipers','WiperRight') if p['short']=='BR 143' else ('WiperLeft','Wipers')
+                for j,role in enumerate(roles):
+                    if role not in extra or role not in d:continue
+                    steps=extra[role]
+                    pos=closest(d[role],steps)
+                    text=protection.wiper_labels(p['short'])[pos]
+                    out[8+j]=Key(('Wisser L','Wisser R')[j],'wiper','cyan',
+                                 ('step',role,steps,1,True),text,text not in ('Uit','Parkeer'))
             if p['short']=='SNG 3':out[18]=nav('Bestemming','map','pis','cyan')
         else:
             out[8:12]=[nav('Cabine','seat','cabine'),nav('Standen','levers','standen'),

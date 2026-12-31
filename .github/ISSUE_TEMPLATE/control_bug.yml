@@ -1,5 +1,5 @@
 name: Report a control problem
-description: Report a missing control, incorrect indication, delay or detection issue.
+description: Report a startup problem, missing control, incorrect indication, delay or detection issue.
 title: "[Control] "
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: RailDeck version
-      description: Look in the RailDeck window title.
+      description: Look in the RailDeck window title. If the app won't open, enter the installer filename or release tag.
     validations:
       required: true
   - type: dropdown
@@ -21,6 +21,7 @@ body:
         - Auto TSW
         - Demo
         - Both
+        - App did not start
     validations:
       required: true
   - type: dropdown
@@ -32,20 +33,27 @@ body:
         - Stream Deck XL
         - TSC-X
         - Virtual controls
+        - No controller connected
         - Other
     validations:
       required: true
   - type: input
+    id: xl_usb_id
+    attributes:
+      label: Stream Deck XL USB ID
+      description: For XL detection issues, enter just the VID and PID from Device Manager under Properties → Details → Hardware Ids. Leave out the serial number.
+      placeholder: VID_0FD9&PID_008F
+  - type: input
     id: train
     attributes:
       label: Train and cab
-      description: Include the variant, route, service and active cab if known.
+      description: Include the variant, route, service and active cab if known. Enter “No cab detected” or “App did not start” if applicable.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: What happened?
-      description: Include the page, button, initial position, speed and any custom key bindings. What did you expect to see in TSW and on the deck?
+      description: Describe the steps and what you expected. For a control issue, include the page, button, initial position, speed and any custom key bindings. For a startup issue, include any error message with personal details removed.
     validations:
       required: true

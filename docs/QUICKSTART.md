@@ -25,7 +25,7 @@ if ($actual -ne $expected) { throw 'Checksum mismatch. Stop and download again.'
 Open **RailDeck Demo** from the Windows Start menu. You only need a mouse. The Koploper is ready to drive.
 
 1. Drag **Power** upwards on the right. Watch the speed on the second key.
-2. Press **Idle**, then drag **Train brake** upwards. Once stopped, press **Release**.
+2. Press **Idle**, then drag **Train brake** upwards. Once stopped, press **Release** on the XL’s bottom row (key 30). On the Koploper, the TSC-X button labelled **Release** resets ATB.
 3. Choose **Trains**, a country and another train. **Restart** starts a fresh run.
 
 The demo uses a fictional route and simplified train protection. Camera and HUD keys give feedback in the demo. They operate the game in Auto mode.
@@ -38,7 +38,9 @@ Select **Language** in the window or **Menu → Deck → Language** on the XL. R
 
 ## Connect your hardware
 
-**Stream Deck XL** — Connect the 32-key XL by USB. If **Virtual XL** stays on screen, close other apps using the deck and reconnect it. Look for **XL connected**. Use **Deck** to set brightness. Hold **Quit deck** for two seconds to close RailDeck.
+**Stream Deck XL (2022)** — Connect the 32-key XL by USB and look for **XL connected**. Use **Deck** to set brightness. Hold **Quit deck** for two seconds to close RailDeck.
+
+If **Virtual XL** stays on screen, close other apps using the deck and reconnect it. RailDeck looks for USB ID `VID_0FD9&PID_008F`. To check yours in Windows Device Manager, open the device’s **Properties → Details** and select **Hardware Ids**.
 
 **TSC-X** — Click **Calibrate**, select the correct controller and assign each lever an axis. Click **Min** at rest and **Max** at full travel. Click **Learn**, then press a physical button. Select **Enable TSC-X** and **Save**. Remove duplicate assignments in other controller software.
 
@@ -48,9 +50,19 @@ Match each lever to its displayed position before taking over, including after a
 
 Open **RailDeck Auto** or select **Auto TSW**. Press **Start TSW** to launch through Steam with `-HTTPAPI`. If you start the game separately, add `-HTTPAPI` in the game's Steam launch options and restart it.
 
-At **Pick service**, choose a run and sit in the driver's seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings. **Keyboard** means a control uses TSW’s default keys for step-by-step changes. A physical handle and the cab handle can then be in different positions.
+At **Pick service**, choose a run and sit in the driver's seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings.
+
+On the bottom row, a grey **Keyboard** key is an indicator. Press **+** or **−** marked **Key** or **Combined** to change power or braking one step at a time. These buttons use TSW’s default shortcuts. The physical lever and the cab handle can then be in different positions.
 
 ## Cab procedures
+
+### Emergency braking in TSW
+
+The red key sends an emergency brake request to the active simulator cab. Check the TSW indicators and brake gauges. If the game is paused, out of focus or disconnected, the request may not reach the cab.
+
+- **Valve** on BR 143, BR 111 and 766 cabs means RailDeck can read the dedicated emergency valve. Repeated presses keep it applied. To reset it after a stop, set power to idle, select full service braking and choose **Safety → Reset**. Check the brake pressure before driving again.
+- On the **Koploper**, RailDeck first tries the direct brake control.
+- Other cabs use the default **Backspace** shortcut. The game may treat it as a momentary button. Watch the in-game response.
 
 ### Class 220 Voyager
 
@@ -90,6 +102,7 @@ TSW provides no writable station-name field. Each action sends one targeted mous
 - **Electric brake** — On the BR 146.2, 185 and 766, look under **Systems**. The two **Dyn. brake** keys change the electric brake by one notch. **Dyn. off** releases it separately. The service brake can already be in Running with the electric brake still applied. Check both indications before setting off.
 - **BR 146.2 departure** — With the service brake applied and power off, check that the parking brake is released. Select **Dyn. off** and check its indication. When ready to move, release the train brake and allow time for the pressure to settle. On an RE 50 test, the train needed about 22 seconds before power was applied. Watch the actual gauges. The menu indicators open the corresponding brake controls without moving either lever.
 - **BR 143 and 111** — With power off and the train stopped, use **Start-up → Full service** and check both keys. The BR 143 speed selector chooses a target speed. On the BR 111, hold a power key to run up or down. Release the key for Hold, then select **Idle** for Off.
+- **BR 111 brake release** — The handle can reach Running while the valve still applies the brake. **Release** checks the valve demand and makes one small correction within the Running position if needed. Let the brake pipe refill and check the cylinder pressure in TSW before applying power.
 - **BR 425** — Move the selector from Out to Neutral with **Start-up → Master key**. Choose forward or reverse under **Drive**. Check the zero indication before coasting. RailDeck checks for intermediate detents on the way to zero and during a full service brake command.
 - **ÖBB 4024** — Stop with full service braking. Insert **Master key** and check **Enable cab**. If the HUD still shows an inactive cab, keep the direction selector at Off, operate **Enable cab** and check the key again. A switch movement can remove the key. Once active, choose **Drive → Forward**. Select **Start-up → Brake handle → Drive** and check the parking brake under **Systems**. Select the platform side under **Drive** and press it again to lock the doors. Check the doors in TSW before moving. [Semmeringbahn guide](https://support.dovetailgames.com/hc/en-us/articles/28572793263250-Semmeringbahn-Gameplay-Guide)
 - **ICE 3M, ICE T and Talent 2** — Where direct direction selection is available, the centre position is off on the ICE and neutral on the Talent 2. Selecting **Idle** on the ICE checks that the power handle moved past Min.
@@ -113,7 +126,7 @@ At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Re
 | Offline or no speed | Restart TSW with `-HTTPAPI`, sit in a supported train, select Auto and check the active cab. A gauge can be blank if the train omits that value. |
 | Key has no visible effect | Keep the game in the foreground. Check the default bindings, the cab interlocks and whether the control requires a standstill. |
 | Physical lever stays inactive | Check calibration and match the lever to its cab position. Cancel conflicting controller mappings and check for a special brake position. |
-| Another instance opens | Close RailDeck completely before changing hardware mode. Minimising keeps the devices connected. |
+| Hardware stays unavailable after a screen-only demo | Close RailDeck completely and start it again without `--screen`. Opening another shortcut while RailDeck is running reuses the same window. |
 
 [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml) with the route, train, service and active cab. Keep your local API key private.
 

@@ -120,7 +120,10 @@ class LivePages(unittest.TestCase):
                             reachable = set()
                             for name, keys in pages.items():
                                 self.assertEqual(len(keys), 32, name)
-                                self.assertEqual(keys[31].action, ('emergency',), name)
+                                expected=(('emergency','EmergencyValve') if 'EmergencyValve' in mapped
+                                          else ('emergency',))
+                                self.assertEqual(keys[31].action,expected,name)
+                                if len(expected)==2:reachable.add('EmergencyValve')
                                 for key in keys:
                                     faces.add(key.artwork())
                                     a = key.action
@@ -192,7 +195,8 @@ class LivePages(unittest.TestCase):
                 if 'DoorSide' in d.get('_special',{}):
                     command=('set','DoorSide',.25 if role=='doors_l' else .75)
             elif role == 'emergency':
-                command = ('emergency',)
+                command = (('emergency','EmergencyValve') if 'EmergencyValve' in d.get('_special',{})
+                           else ('emergency',))
             elif role == 'override' and p['safety'] not in ('PZB', 'AWS'):
                 command = ()
             elif role == 'sand':

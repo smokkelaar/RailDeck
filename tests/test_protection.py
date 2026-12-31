@@ -156,7 +156,7 @@ class ProtectionTests(unittest.TestCase):
                         for role, (node, values) in actions.items():
                             if '/' in node:self.assertEqual(node,'AWS/TPWS_Reset')
                             self.assertIsInstance(values, tuple)
-                            if role == 'Wipers':
+                            if role in ('Wipers','WiperLeft','WiperRight'):
                                 labels = wiper_labels(profile['short'])
                                 self.assertEqual(len(values), len(set(values)))
                                 self.assertEqual(len(values), len(labels))
@@ -167,7 +167,7 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertEqual(profile['short'],'ÖBB 4024')
                                 self.assertEqual(node,'DoorsSideSelectionSwitch')
                                 self.assertEqual(values,(0,.25,.5,.75,1))
-                            elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch'):
+                            elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve'):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:
                                 self.assertIn(role, ('PZBAck', 'PZBRelease', 'PZBOverride',

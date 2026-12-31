@@ -2,6 +2,7 @@
 ROWS=r"""
 Parkeerrem|Park brake|Feststellbr.|Frein parc|Freno est.|停车制动|駐車ブレーキ
 Stuurstand|Enable cab|Führerstand|Activer cab.|Activar cab.|激活驾驶台|運転台入
+Kraan|Valve|Ventil|Valve|Válvula|阀门|弁
 Remhendel|Brake handle|Bremshebel|Levier frein|Palanca fr.|制动手柄|ブレーキ弁
 Rijstand|Drive|Fahrt|Marche|Marcha|行驶|運転位置
 Dyn. los|Dyn. off|E-Br. lösen|Frein él. off|Soltar din.|缓解电制动|電制動解除
@@ -313,6 +314,8 @@ Wijzigen|Change|Ändern|Modifier|Cambiar|修改|変更
 Wis|Erase|Löschen|Effacer|Borrar|删除|消去
 Wissel|Toggle|Umschalten|Basculer|Alternar|切换|切替
 Wissers|Wipers|Wischer|Essuie-glace|Limpias|雨刷|ワイパー
+Wisser L|Wiper L|Wischer L|Essuie-gl. G|Limpia izq.|左雨刷|左ワイパー
+Wisser R|Wiper R|Wischer R|Essuie-gl. D|Limpia der.|右雨刷|右ワイパー
 Wit|White|Weiß|Blanc|Blanco|白|白
 Zand|Sand|Sanden|Sablière|Arena|撒砂|砂まき
 Zoemer|Buzzer|Summer|Buzzer|Zumbador|蜂鸣器|ブザー

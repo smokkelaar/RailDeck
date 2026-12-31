@@ -2,14 +2,15 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **7 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **13 profiles**.
 
 ## Reading the table
 
-- **Controls checked** counts distinct direct cab functions on the tested variants. A function counts when at least one requested position has matching feedback. The same switch can appear on several pages. A match for one position or cab leaves other positions and variants to be checked.
+- **Controls checked** counts distinct direct cab functions on the tested variants. A function counts after at least one confirmed change with matching feedback. Tests that restore a starting position must confirm that return as well. Controls from an interrupted test need a separate successful check. The same switch can appear on several pages. A match for one position or cab leaves other positions and variants to be checked.
 - **Recorded** means one run contains traction from standstill, speed above 0.3 km/h, return to idle, braking while moving and a confirmed stop. These can be very short, low-speed tests.
 - **Partial** means movement was measured and at least one stage still needs confirmation. **Pending** means the log lacks a qualifying movement sample.
 - **Speed seen** gives the highest speed sampled during the indicated type of test. A recorded test takes precedence over a partial one. The number is in km/h and does not indicate the top speed of a train.
+- For BR 294 and BR 363 the counts do not include the separate left and right desk levers. A full count for a shunter leaves those controls unverified.
 - The figures exclude general keyboard shortcuts, individual display clicks and offline tests. They describe the mapped functions in the tested cabs. They do not measure USB latency, route completion or high-speed performance.
 
 The TSC-X input tests use simulated joystick reports. Physical controller calibration is still open. To help verify a result, please include the exact route, service, driving cab, control and RailDeck version in a report.
@@ -20,34 +21,34 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [NS ICMm3 Koploper](TRAINS.md#train-ns-icmm3-koploper) | 49 / 49 | Recorded | 10.6 |
-| [NS SNG3 Sprinter](TRAINS.md#train-ns-sng3-sprinter) | 24 / 24 | Recorded | 15.6 |
+| [NS ICMm3 Koploper](TRAINS.md#train-ns-icmm3-koploper) | 43 / 49 | Recorded | 10.6 |
+| [NS SNG3 Sprinter](TRAINS.md#train-ns-sng3-sprinter) | 23 / 24 | Recorded | 15.6 |
 
 ### Germany
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
 | [BR 146.2 TTC](TRAINS.md#train-br-146-2-ttc) | 19 / 23 | Pending | — |
-| [DABpbzfa 766 TTC](TRAINS.md#train-dabpbzfa-766-ttc) | 18 / 22 | Pending | — |
-| [DB 766.2 DBpbzfa](TRAINS.md#train-db-766-2-dbpbzfa) | 21 / 22 | Pending | — |
-| [DB BR 111](TRAINS.md#train-db-br-111) | 17 / 21 | Pending | — |
-| [DB BR 143](TRAINS.md#train-db-br-143) | 17 / 21 | Pending | — |
-| [DB BR 146.2](TRAINS.md#train-db-br-146-2) | 23 / 23 | Recorded | 4.2 |
-| [DB BR 185.2](TRAINS.md#train-db-br-185-2) | 20 / 21 | Pending | — |
+| [DABpbzfa 766 TTC](TRAINS.md#train-dabpbzfa-766-ttc) | 3 / 23 | Pending | — |
+| [DB 766.2 DBpbzfa](TRAINS.md#train-db-766-2-dbpbzfa) | 21 / 23 | Recorded | 4.2 |
+| [DB BR 111](TRAINS.md#train-db-br-111) | 22 / 23 | Pending | — |
+| [DB BR 143](TRAINS.md#train-db-br-143) | 21 / 24 | Recorded | 4.8 |
+| [DB BR 146.2](TRAINS.md#train-db-br-146-2) | 22 / 23 | Recorded | 4.2 |
+| [DB BR 185.2](TRAINS.md#train-db-br-185-2) | 21 / 21 | Recorded | 4.0 |
 | [DB BR 294](TRAINS.md#train-db-br-294) | 10 / 10 | Pending | — |
 | [DB BR 406 ICE 3M](TRAINS.md#train-db-br-406-ice-3m) | 17 / 17 | Partial | 0.8 |
 | [DB BR 411 ICE T](TRAINS.md#train-db-br-411-ice-t) | 16 / 16 | Recorded | 1.2 |
-| [DB BR 425](TRAINS.md#train-db-br-425) | 16 / 16 | Recorded | 5.9 |
+| [DB BR 425](TRAINS.md#train-db-br-425) | 15 / 16 | Recorded | 5.9 |
 | [DB BR 442 Talent 2](TRAINS.md#train-db-br-442-talent-2) | 14 / 14 | Recorded | 14.6 |
 | [DBB BR 363](TRAINS.md#train-dbb-br-363) | 10 / 10 | Pending | — |
-| [MRCE BR 185.5](TRAINS.md#train-mrce-br-185-5) | 20 / 21 | Pending | — |
+| [MRCE BR 185.5](TRAINS.md#train-mrce-br-185-5) | 21 / 21 | Recorded | 3.4 |
 
 ### Austria
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [ÖBB 1116 Taurus](TRAINS.md#train-obb-1116-taurus) | 19 / 20 | Pending | — |
-| [ÖBB 4024 Talent](TRAINS.md#train-obb-4024-talent) | 24 / 25 | Partial | 10.2 |
+| [ÖBB 1116 Taurus](TRAINS.md#train-obb-1116-taurus) | 18 / 22 | Recorded | 1.2 |
+| [ÖBB 4024 Talent](TRAINS.md#train-obb-4024-talent) | 24 / 25 | Recorded | 5.5 |
 
 ### Great Britain
 

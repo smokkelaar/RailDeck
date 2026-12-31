@@ -21,6 +21,30 @@ import signals_cab
 ACTOR = 'CurrentDrivableActor'
 SLASH_CONTROLS=('ATB/ERTMS_CutOut','Head/MarkerLights','AWS/TPWS_Reset')
 
+def pressure_fields(actor,listing=None):
+    """Keep the original units when a vehicle uses different air system nodes."""
+    nodes=dict(BP='BP',MR='MR',BrakeCylinder1='BrakeCylinder1')
+    if actor in ('RVM_SBN_OBB_4024_T1_C','RVM_SBN_OBB_4024_T2_C'):
+        nodes['BrakeCylinder1']='BrakeCylinder_11'
+    if actor in ('RVM_DLG_DB_766pbzfa_C','RVM_DLG_DB_BR143_C'):
+        nodes.update(BP='AirPipe (BP)',MR='MainRes',BrakeCylinder1='BrakeCylinder')
+    elif actor=='RVM_MKN_DB_BR111_C':
+        nodes.update(BP='HL',MR='HLB')
+    elif (isinstance(listing,dict) and listing.get('NodePath')==ACTOR+'/Simulation'
+            and listing.get('NodeName')=='Simulation' and isinstance(listing.get('Nodes'),list)):
+        # Only exact pneumatic nodes. A brake demand, local control pressure
+        # or equalising reservoir is not a reading from the train pipe.
+        found={n.get('Name') for n in listing['Nodes']
+               if isinstance(n,dict) and isinstance(n.get('Name'),str)}
+        for role,choices in (
+                ('BP',('BrakePipe','AirPipe (BP)')),
+                ('MR',('MainRes','MainReservoir','AirPipe (MR)')),
+                ('BrakeCylinder1',('BrakeCylinder','BrakeCylinder_1','BrakeCylinder_11'))):
+            if nodes[role] not in found:
+                nodes[role]=next((n for n in choices if n in found),nodes[role])
+    return {role:(ACTOR+'/Simulation/'+node+'.Pressure_BAR_G','Pressure_BAR_G')
+            for role,node in nodes.items()}
+
 def api_path(path):
     # TSW uses / between nodes but also accepts escaped / in a node's name.
     result=quote(path,safe='/.')
@@ -92,6 +116,9 @@ FIELDS = {**EXTRA,**{n:(ACTOR+'/'+n+'.InputValue','InputValue') for n in CONTROL
 BY_PATH = {path:(n,k) for n,(path,k) in FIELDS.items()}
 FAST = ('class','vehicle','speed','atbspeed','Throttle','TrainBrake','Reverser','pin',
         'ATBFuse','atbrun','atbcut','atbcab','atbon','atb','atbhud','atbstop','alerter')
+STARTUP_FIELDS = frozenset(('EmergencyValve','TrainBrake','CombinedHandle','Throttle','TapChanger',
+    'BrakeRocker','Reverser','MasterKey','BrakeCutIn','CabEnable','CabActive','BrakeHandle',
+    'BrakeValve','ArrowHandle','ArrowPlug','LocoBrake','PBC294','Valve363',*handles.TUBE_SWITCHES))
 SLOW = tuple(n for n in FIELDS if n not in FAST)
 
 def decode(entries,by_path=BY_PATH):
@@ -118,6 +145,14 @@ def decode(entries,by_path=BY_PATH):
 
 def closest(val, steps):
     return min(range(len(steps)),key=lambda i:abs(steps[i]-val))
+
+def same_detent(actual, requested, steps):
+    """A nearby position can still belong to a different notch."""
+    if not isinstance(actual,(float,int)) or not math.isfinite(actual):
+        return False
+    if abs(actual-requested)>=.025:
+        return False
+    return all(abs(actual-requested)<abs(actual-v) for v in steps if v!=requested)
 
 def key_path():
     buf=ctypes.create_unicode_buffer(32768)
@@ -247,7 +282,18 @@ class Sim:
                     if not self.valid() or self.identity!=identity:raise
                     time.sleep(.04*(attempt+1))
                     if prop=='InputValue':
-                        if abs(self.read(logical,.28)-value)<.025:return
+                        steps=() if self.profile['icm'] else self.options(logical)
+                        actual=self.read(logical,.28)
+                        if self.identity!=identity or self.snapshot.get('_id')!=identity:raise
+                        if logical=='TrainBrake' and self.profile['short']=='BR 111' and value==.105:
+                            # The 111 reports Running (.1) even after a successful
+                            # alignment. Never retry against a newly applied brake.
+                            if not same_detent(actual,.1,steps):raise
+                            demand=self.read('ValveDemand',.28)
+                            if type(demand) not in (int,float) or not 0<=demand<=.81:raise
+                            if demand<.01:return
+                            if demand<.19:raise
+                        elif same_detent(actual,value,steps):return
                     else:
                         current=self.request('get/'+ACTOR+'/'+name+'.Interacting',timeout=.4)['Values']
                         if current.get('Interacting')==bool(value):return
@@ -309,6 +355,10 @@ class Sim:
     def options(self,name):
         if name in self.special:return self.special[name][1]
         if name=='TrainBrake' and name in self.handles:
+            if self.profile['short']=='BR 111':
+                # The valve can lag the lever by one change. The small
+                # movement inside Running snaps back to .1 in this cab.
+                return self.handles[name][1]+(.105,)
             if self.profile['short'] in handles.LAP_BRAKES:return self.handles[name][1]+(.8,)
             return self.handles[name][1]+handles.VALVE_STOPS.get(self.profile['short'],())
         if name=='CombinedHandle' and name in self.handles and self.profile['short']=='LU 1972':
@@ -361,8 +411,14 @@ class Sim:
             # Prefer the exact calibrated lever over a discovery alias.
             self.fields.update({k:(ACTOR+'/'+node+'.InputValue','InputValue')
                                 for k,node in self.nodes.items()})
+            listing=None
+            if p is not UNKNOWN:
+                try:listing=self.request('list/'+ACTOR+'/Simulation',timeout=.45)
+                except SimError:pass
+            self.fields.update(pressure_fields(actor,listing))
+            if actor=='RVM_MKN_DB_BR111_C':
+                self.fields['ValveDemand']=(ACTOR+'/Simulation/ForceRunDown_1.TrainBrake','TrainBrake')
             if p['short']=='ÖBB 4024':
-                self.fields['BrakeCylinder1']=(ACTOR+'/Simulation/BrakeCylinder_11.Pressure_BAR_G','Pressure_BAR_G')
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in
@@ -381,13 +437,16 @@ class Sim:
             self.paths={path:(k,field) for k,(path,field) in self.fields.items()}
             self.fields={k:t for k,t in self.fields.items() if self.paths[t[0]][0]==k}
             self.fast=tuple(k for k in self.fields if k in FAST or k in ('cab','cab2','CombinedHandle','at_desk','LocoBrake'))
-            self.slow=tuple(k for k in self.fields if k not in self.fast)
+            # Check the driving desk before optional lights when changing trains.
+            self.pending_checks.sort(key=lambda name:name not in STARTUP_FIELDS)
+            self.slow=tuple(sorted((k for k in self.fields if k not in self.fast),
+                                   key=lambda name:name not in STARTUP_FIELDS))
         self.identity=(self.sequence,actor,vehicle,side)
         logging.info('Profiel %s, cabine %s',p['short'],side or '-')
 
     def check_next(self):
         # Only from the finite calibration tables. Never probe arbitrary nodes.
-        k=self.pending_checks.pop(0)
+        k=self.pending_checks[0]
         node=self.nodes[k]
         try:
             meta=self.request('list/'+ACTOR+'/'+quote(node,safe=''),timeout=.46)
@@ -401,6 +460,10 @@ class Sim:
         except SimError as exc:
             if self.again('check:'+k,exc):self.pending_checks.append(k)
         except (ValueError,TypeError,AttributeError):pass
+        finally:
+            # A request in flight is still pending. Consumers must never see
+            # an empty queue while the final check waits for a response.
+            self.pending_checks.pop(0)
 
     def _poll(self):
         if not self.online:self.connect()
@@ -418,6 +481,7 @@ class Sim:
             if vehicle is None or vehicle=='':return .65
             self.prepare(actor,vehicle)
         self.subscribe()
+        frame_started=time.monotonic()
         data=self.refresh()
         seq,actor,vehicle,side=self.identity
         cab=cab_from_values(data.get('cab')) or cab_from_values(data.get('cab2'))
@@ -504,7 +568,9 @@ class Sim:
             if aliases:self.snapshot={**self.snapshot,**aliases}
         if missing or self.pending_checks:return .08
         interval=.15 if abs(data.get('speed',0))>.12 else .28
-        return max(.06,interval-(time.monotonic()-self.last))
+        # Include the time spent waiting for TSW's speed response. Slow
+        # replies still leave a minimum gap before requesting another frame.
+        return max(.06,interval-(time.monotonic()-frame_started))
 
     def recover(self,exc):
         self.failures+=1

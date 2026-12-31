@@ -307,6 +307,19 @@ class PollScheduling(unittest.TestCase):
     def advance(self,seconds):
         self.now+=seconds
 
+    def test_last_contact_still_pending_until_response(self):
+        s=self.sim
+        s.nodes={'MasterKey':'ReverserHandle_F'}
+        s.pending_checks=['MasterKey']
+        def verify(*args,**kwargs):
+            self.assertEqual(s.pending_checks,['MasterKey'])
+            self.assertNotIn('MasterKey',s.confirmed)
+            return {'NodeName':'ReverserHandle_F','Endpoints':[{'Name':'InputValue','Writable':True}]}
+        s.request=verify
+        s.check_next()
+        self.assertIn('MasterKey',s.confirmed)
+        self.assertFalse(s.pending_checks)
+
     def timeout(self,route,verb='GET',timeout=1.2):
         self.advance(timeout)
         raise SimError('TimeoutError')
@@ -316,6 +329,20 @@ class PollScheduling(unittest.TestCase):
             return {}
         self.polls.append(self.now)
         return {'class':self.sim.identity[1],'vehicle':'mock','speed':0.,'TrainBrake':.3}
+
+    def test_speed_reply_time_counts_towards_next_frame(self):
+        s=self.sim
+        for speed,reply,interval in ((0.,.05,.28),(5.,.05,.15),(5.,.27,.33)):
+            with self.subTest(speed=speed,reply=reply):
+                def refresh(details=False):
+                    if details:return {}
+                    self.advance(reply)
+                    return {**self.refresh(), 'speed':speed}
+                s.refresh=refresh
+                before=self.now
+                delay=s._poll()
+                self.assertAlmostEqual(self.now-before+delay,interval)
+                self.assertGreaterEqual(delay,.06)
 
     def test_idle_poll_can_be_woken_after_a_command(self):
         s=self.sim

@@ -100,8 +100,9 @@ _bind("""DLG_DB_BR411_TW_0 DLG_DB_BR411_TW_5
          MKN_DB_ICE3M_EndCar-0 MKN_DB_ICE3M_EndCar-5""",
       power=("Throttle", _traction), brake=("TrainBrake", tuple(.09*i for i in range(10))))
 # The 143 has a speed selector. The 111 has a run-up/hold controller.
-_bind("DLG_DB_BR143", brake=("DriversBrake_{cab}", (.1, .275, .4, .525, .65, .75)))
-_bind("DRA_DB_BR143", brake=("DriversBrake_{cab}", (.1, .3, .425, .55, .675, .8)))
+_bind("DLG_DB_BR143", brake=("DriversBrake_{cab}", (.1, .275, .3375, .4, .4625, .525, .5875, .65, .75)))
+# Skip .2 (valve off) in the DRA service range.
+_bind("DRA_DB_BR143", brake=("DriversBrake_{cab}", (.1, .3, .3625, .425, .4875, .55, .6125, .675, .7375, .8)))
 _bind("MKN_DB_BR111", brake=("TrainBrake_{cab}", (.1, .3, .3833, .4666, .5499,
                                                    .6332, .7165, .8)))
 _bind("TFW_Class150_DMS TFW_Class150_DMSL GWR_Class150_DMS GWR_Class150_DMSL",

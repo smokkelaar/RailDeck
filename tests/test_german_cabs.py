@@ -1,6 +1,7 @@
 """Metadata-based German cab calibrations. No simulator or input devices."""
 from unittest import TestCase
 from unittest.mock import Mock, call, patch
+from threading import Event
 
 import cab
 import discover
@@ -36,6 +37,106 @@ def fixture(actor, side='F', **values):
 
 
 class GermanCabs(TestCase):
+    def test_left_and_right_wipers_use_separate_switches(self):
+        for actor in (DLG,DRA,MKN):
+            for side in ('F','B'):
+                sim,d=fixture(actor,side)
+                from protection import for_cab, wiper_labels
+                p=sim.profile
+                controls=for_cab(actor,side)
+                roles=('WiperLeft','Wipers') if actor==MKN else ('Wipers','WiperRight')
+                for role,suffix in zip(roles,'LR'):
+                    node,levels=controls[role]
+                    self.assertEqual(node,('WiperSwitch_' if actor==MKN else 'Wiper_')+side+suffix)
+                    d['_special'][role]=levels
+                    d[role]=0.
+                for ix,role in enumerate(roles,8):
+                    for j,position in enumerate(controls[role][1]):
+                        d[role]=position
+                        key=cab.build('cabine',p,d)[ix]
+                        self.assertEqual(key.action,('step',role,controls[role][1],1,True))
+                        self.assertEqual(key.detail,wiper_labels(p['short'])[j])
+                self.assertEqual(cab.build('rijden',p,d)[13].action[1],'Wipers')
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_selector_off_from_a_speed_target(self,delay,focus):
+        for actor,mid in ((DLG,.05),(DLG,.075),(DRA,.1)):
+            sim,d=fixture(actor)
+            d['Throttle']=d['_handles']['Throttle'][2]
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            for first,writes in ((mid,2),(0.,1),(.15,1),(.04,1)):
+                sim.read.side_effect=[first,0.]
+                sim.set.reset_mock()
+                ctrl.position(26,'Throttle',0.,d['_id'])
+                self.assertEqual(sim.set.call_args_list,[call('Throttle',0.)]*writes)
+            sim.set.reset_mock()
+            sim.read.side_effect=[mid]
+            ctrl.position(26,'Throttle',0.,('different',))
+            self.assertEqual(sim.set.call_args_list,[call('Throttle',0.)])
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_driver_brake_continues_only_after_progress(self, delay, focus):
+        for actor in (DLG,DRA,MKN):
+            sim,d=fixture(actor)
+            levels=d['_handles']['TrainBrake']
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            for start,goal,positions,ok in (
+                    (levels[-1],levels[0],levels[-2::-1],True),
+                    (levels[0],levels[-1],levels[1:],True),
+                    (levels[-1],levels[0],[levels[-2],levels[0]],True),
+                    (levels[-1],levels[0],[levels[-2],levels[-2]],False),
+                    (levels[-1],levels[0],[levels[-2],levels[-1]],False),
+                    (levels[-1],levels[0],[1.],False),
+                    (levels[-1],levels[0],[.2],False),
+                    (levels[-1],levels[0],[None],False)):
+                d['TrainBrake']=start
+                readings=iter(positions)
+                sim.read.side_effect=lambda field:0. if field=='ValveDemand' else next(readings)
+                sim.set.reset_mock()
+                ctrl.position(29,'TrainBrake',goal,d['_id'])
+                self.assertEqual('TrainBrake' in ctrl.targets,ok)
+                self.assertEqual(sim.set.call_args_list,[call('TrainBrake',goal)]*len(positions))
+            sim.set.reset_mock()
+            sim.read.side_effect=[levels[-2]]
+            ctrl.position(29,'TrainBrake',levels[0],('changed',))
+            sim.set.assert_called_once_with('TrainBrake',levels[0])
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_111_rechecks_brake_valve_only_in_running(self, delay, focus):
+        sim,d=fixture(MKN, TrainBrake=.8)
+        ctrl=Control(sim,Mock())
+        self.addCleanup(ctrl.close)
+        for reads, count, ok in (
+            ([.1,0],1,True),
+            ([.1,.6,.1,.1,0],2,True),
+            ([.1,.2,.1,.1,.2],2,False),
+            ([.1,.2,.1,.3,0],2,False),
+            ([.1,.2,.3],1,False),
+            ([.1,1.],1,False),
+            ([.1,None],1,False),
+            ([.1,float('nan')],1,False),
+            ([.1,SimError('missing')],1,False)):
+            with self.subTest(readings=reads):
+                sim.read.side_effect=reads
+                sim.set.reset_mock()
+                ctrl.notice.reset_mock()
+                ctrl.position(29,'TrainBrake',.1,d['_id'])
+                self.assertEqual('TrainBrake' in ctrl.targets,ok)
+                self.assertEqual(sim.set.call_args_list,
+                                 [call('TrainBrake',.1),call('TrainBrake',.105)][:count])
+                self.assertEqual(ctrl.notice.called,not ok)
+        for changed, focused in ((True,True),(False,False)):
+            focus.return_value=focused
+            sim.read.side_effect=[.1,.2,.1]
+            sim.set.reset_mock()
+            ctrl.position(29,'TrainBrake',.1,('changed',) if changed else d['_id'])
+            sim.set.assert_called_once_with('TrainBrake',.1)
+
     def test_selectors_are_model_specific(self):
         for actor, node, on, reverse, brake in (
                 (DLG, 'SpeedSelector_', .075, (-1, 0, 1), .75),
@@ -219,6 +320,27 @@ class CabCommands(TestCase):
             self.assertEqual(sim.set.call_args_list, [call(channel, down), call(channel, rest)])
         self.tap.assert_not_called()
         self.ctrl.notice.assert_not_called()
+
+    def test_return_error_leaves_worker_available_for_braking(self):
+        sim = self.load(MKN, MasterKey=1, Reverser=1, TapChanger=.3)
+        braked=Event()
+        def apply(name, value):
+            if name=='TapChanger':
+                raise RuntimeError('Test interrupted rocker')
+            self.d[name]=value
+            if name=='TrainBrake' and value==.8:
+                braked.set()
+        sim.set.side_effect=apply
+        ctrl=Control(sim,Mock())
+        self.addCleanup(ctrl.close)
+        with patch('controller.logging.exception') as err:
+            ctrl.queue(25, ('hold','TapChanger',.4,.3))
+            ctrl.queue(25, ('up',))
+            ctrl.queue(29, ('set','TrainBrake',.8))
+            self.assertTrue(braked.wait(2.))
+            self.assertEqual(err.call_count,2)
+        self.assertTrue(ctrl.worker.is_alive())
+        self.assertIn(call(25,'Controleer'),ctrl.notice.call_args_list)
 
     def test_late_release_never_overrides_off_or_writes_to_another_cab(self):
         for op in ('off','emergency','other'):

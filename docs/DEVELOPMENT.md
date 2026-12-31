@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe src\app.py --demo --screen
 ```
 
-Omit `--screen` to connect hardware. Use `--auto` for live play. RailDeck allows one instance per session. Close an existing instance before changing the hardware mode.
+RailDeck runs one instance per session. After a screen-only demo, close RailDeck completely and run `.\Start.cmd --demo` to connect hardware or `.\Start.cmd --auto` to drive in TSW. Launching again while the window is open keeps the existing hardware mode.
 
 ## Where to make a change
 
