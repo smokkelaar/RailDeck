@@ -48,6 +48,30 @@ def confirmed(client, p, actor, side):
 
 
 class LivePages(unittest.TestCase):
+    def test_signal_requires_a_visible_signal_in_tsw(self):
+        for train in ('ICMm 3','323 TTC','66 TTC'):
+            p=next(p for p in CATALOG if p['short']==train)
+            data={'_profile':p, 'speed':0}
+            def indication():
+                keys=build('meters',p,data)
+                return keys[16].tone,keys[16].detail,keys[17].detail,keys[18].detail
+            aid=dict(signalAspectClass='Clear',distanceToSignal=40000,
+                     speedLimit={'value':1e25},nextSpeedLimit={'value':None})
+            data['limit']=aid
+            for flag in (None,False,0,'true'):
+                aid['signalSeen']=flag
+                self.assertEqual(indication(),('gray','–','–','–'))
+            aid.update(signalSeen=True,nextSpeedLimit={'value':20})
+            self.assertEqual(indication(),('green','Vrij','400 m','72 km/h'))
+            aid.update(signalAspectClass='Stop',distanceToSignal=0)
+            self.assertEqual(indication(),('red','Stop','–','72 km/h'))
+            del aid['signalSeen']
+            self.assertEqual(indication(),('gray','–','–','72 km/h'))
+            data['demo']=True
+            self.assertEqual(indication(),('red','Stop','–','72 km/h'))
+            aid.update(signalAspectClass=None,distanceToSignal='invalid')
+            self.assertEqual(indication(),('gray','–','–','72 km/h'))
+
     def test_sprinter_cab_buttons_match_physical_train_and_controller(self):
         for short in ('153 PRM','153 Lite','GWR 150/2','TfW 150/2'):
             p=next(p for p in CATALOG if p['short']==short)

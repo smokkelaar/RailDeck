@@ -77,10 +77,14 @@ De Koploper heeft een eigen koppeling. Bij de overige profielen gebruikt RailDec
 
 ### SNG · bestemming kiezen
 
+**Demo** — Kies **Menu → Bestemming → Stel 1 → Wijzigen**. De letters verschijnen automatisch. Kies **Z → Stations → Zwolle**. Na de keuze blijft Stel 1 geselecteerd. Druk meteen op **Herstellen** om Groningen weer te tonen. Nog een keer op **Stel 1** drukken heft de selectie op.
+
+**Auto** — Volg de aanwijzingen op het scherm in de cabine.
+
 1. Zet de trein stil. Open op de SNG het **linker scherm met Bestemming** in de vergrote schermweergave van TSW. Vanuit de normale zitplaats kom je er met **1** en driemaal **pijl links**. Klik op het scherm om het uit te vergroten. Gebruik zo nodig de rechtermuisknop voor de muiscursor.
 2. Kies **Menu → Bestemming** op het deck. Controleer zelf dat het juiste scherm voor je staat. TSW meldt dát een digitaal scherm actief is, maar geeft niet door welk scherm dat is.
 3. Kies het stel dat je wilt aanpassen en controleer de gele markering. Druk **Wijzigen → A – Z** en kies een beginletter. Via **Stations** selecteer je de overeenkomstige positie op het scherm van de trein. Tel van links naar rechts, zes per rij. Bij **Z** staat Zwolle op positie **2**. Controleer de nieuwe bestemming op de trein.
-4. Kies opnieuw het betreffende stel en druk **Herstellen** voor de automatische dienstbestemming. De knop **Bron** toont de gemelde handmatige of automatische stand van de huidige cabine.
+4. Kies op **Stations** de knop **Terug**. Selecteer het stel alleen als de markering verdwenen is en druk **Herstellen** voor de automatische dienstbestemming. De knop **Bron** toont de gemelde handmatige of automatische stand van de huidige cabine.
 
 De stationsnaam is geen schrijfbaar API-veld. Elke schermtoets stuurt één gerichte muisklik in het actieve spelvenster. Houd de muis daarbij stil. De posities zijn afgestemd op het vergrote SNG-scherm bij twee gekoppelde stellen. Controleer de positie bij een andere samenstelling, schermverhouding of spelversie. Het deck voert geen zoekopdrachten zelfstandig uit. In de demo kun je met twee stellen en een oefenlijst werken zonder dat RailDeck muisinvoer verstuurt.
 

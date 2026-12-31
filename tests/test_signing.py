@@ -17,6 +17,21 @@ if str(ROOT) not in sys.path:
 from installer import build, signing
 
 
+# A synthetic Windows onedir tree. CI needs neither PyInstaller nor NSIS.
+INTERNAL_FILES = (
+    'inventory.json', 'RailDeck.ico', 'README.md', 'docs/QUICKSTART.md',
+    'docs/TRAINS.md', 'docs/TESTING.md', 'docs/README.nl.md', 'docs/CODE_SIGNING.md',
+    'docs/DEVELOPMENT.md', 'docs/assets/deck-en.png', 'docs/assets/doors-en.png',
+    'docs/assets/preview.png', 'docs/assets/fleet.png',
+    'licenses/Python.txt', 'licenses/psutil-7.2.2/LICENSE', 'licenses/hidapi-0.16.0/LICENSE.txt',
+    'licenses/Pillow-12.3.0/NOTICE', 'licenses/streamdeck-0.10.0/COPYING',
+    'base_library.zip', 'python312.dll', '_ctypes.pyd', '_socket.pyd', '_tkinter.pyd',
+    'tcl86t.dll', 'tk86t.dll', '_tcl_data/init.tcl', '_tk_data/tk.tcl',
+    'hid.cp312-win_amd64.pyd', 'psutil/_psutil_windows.pyd', 'PIL/_imaging.cp312-win_amd64.pyd',
+    'PIL/_imagingft.cp312-win_amd64.pyd', 'PIL/_imagingtk.cp312-win_amd64.pyd',
+)
+
+
 class Signing(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory(prefix='QA & signing ')
@@ -26,7 +41,11 @@ class Signing(unittest.TestCase):
         self.root = Path(scratch.name).resolve()
         self.out = self.root/'out'
         self.payload = self.root/'payload'
-        (self.payload/'_internal').mkdir(parents=True)
+        self.internal = self.payload/'_internal'
+        for name in INTERNAL_FILES:
+            path = self.internal/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture')
         self.app = self.payload/'RailDeck.exe'
         self.app.write_bytes(b'unsigned fixture')
         self.tool = self.root/'signtool.exe'
@@ -139,6 +158,71 @@ class Signing(unittest.TestCase):
                     build.main(['--unsigned',*self.args])
                 path.unlink()
         self.process.assert_not_called()
+
+    def test_reused_bundle_is_checked_without_running_it(self):
+        args = ['--unsigned','--bundle-only',*self.args]
+        build.main(args)
+        self.assertIn(str(self.payload),self.stdout.getvalue())
+        (self.internal/'docs/QUICKSTART.md').unlink()
+        with self.assertRaisesRegex(RuntimeError,'QUICKSTART'):
+            build.main(args)
+        self.assertFalse(self.out.exists())
+        self.process.assert_not_called()
+
+    def test_links_are_rejected_without_requiring_windows_symlink_privileges(self):
+        for link in (self.payload, self.internal, self.app, self.internal/'docs'):
+            with self.subTest(link=link.name), patch.object(build,'linked',side_effect=lambda p: p==link):
+                with self.assertRaises(RuntimeError):
+                    build.main(['--unsigned',*self.args])
+        self.process.assert_not_called()
+        self.assertFalse(self.out.exists())
+
+    def test_empty_tree_and_directory_placeholders_are_rejected(self):
+        incomplete = self.root/'incomplete'
+        incomplete.mkdir()
+        (incomplete/'RailDeck.exe').write_bytes(b'fixture')
+        folder = incomplete/'_internal'
+        args = ['--unsigned','--payload',str(incomplete),'--out',str(self.out)]
+        folder.touch()
+        with self.assertRaisesRegex(RuntimeError,'_internal'):
+            build.main(args)
+        folder.unlink()
+        folder.mkdir()
+        with self.assertRaisesRegex(RuntimeError,'inventory'):
+            build.main(args)
+        folder.joinpath('inventory.json').mkdir()
+        with self.assertRaisesRegex(RuntimeError,'inventory'):
+            build.main(args)
+        self.process.assert_not_called()
+        self.assertFalse(self.out.exists())
+
+    def test_missing_or_empty_files_stop_packaging(self):
+        # A shim, a wheel for another architecture and unrelated text are
+        # insufficient substitutes for the corresponding required files.
+        for name in ('python3.dll','hid.cp312-win32.pyd','licenses/psutil-7.2.2/README.txt'):
+            (self.internal/name).write_bytes(b'other')
+        for path in [self.app, *(self.internal/name for name in INTERNAL_FILES)]:
+            original = path.read_bytes()
+            path.unlink()
+            try:
+                for state in ('missing','empty'):
+                    if state=='empty':
+                        path.touch()
+                    with self.subTest(path=path.name,state=state), self.assertRaises(RuntimeError):
+                        build.main(['--unsigned',*self.args])
+            finally:
+                path.write_bytes(original)
+        self.process.assert_not_called()
+        self.assertFalse(self.out.exists())
+
+    def test_unsigned_and_signed_builds_require_notices(self):
+        self.cloud_fixture()
+        (self.internal/'licenses').rename(self.internal/'old-notices')
+        for mode in ('--unsigned','--sign'):
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError,'licenses'):
+                build.main([mode,*self.args])
+        self.process.assert_not_called()
+        self.assertFalse(self.out.exists())
 
     def cloud_fixture(self):
         dll=self.root/'Azure.CodeSigning.Dlib.dll'

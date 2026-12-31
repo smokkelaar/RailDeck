@@ -10,6 +10,12 @@ def speed_kmh(data):
         return abs(speed)*3.6
 
 
+def limit_kmh(aid, name):
+    item=aid.get(name)
+    value=item.get('value') if isinstance(item,dict) else None
+    return value*3.6 if type(value) in (int,float) and 0<value<150 else 0
+
+
 # Position on the home screen, destination, title and pictogram. The same
 # title appears beneath MENU while that page is open.
 DESTINATIONS = {
@@ -106,7 +112,8 @@ def layout(page,d,status='Offline',running=False,brightness=68):
     brake='Vast' if d.get('pin') else val('TrainBrake',BRAKE,BRAKE_TEXT)
     pause=kb('Pauze','pause','ESC','gray')
     throttle0=choose('Nul','power','Throttle',0,'green')
-    vmax=d.get('limit',{}).get('speedLimit',{}).get('value',0)*3.6
+    aid=d.get('limit') if isinstance(d.get('limit'),dict) else {}
+    vmax=limit_kmh(aid,'speedLimit')
     speed=speed_kmh(d)
     over=speed is not None and 0<vmax<speed-.5
     digits='–' if speed is None else (f'{speed:.0f}' if speed>=10 or speed<.1 else f'{speed:.1f}')
@@ -146,7 +153,7 @@ def layout(page,d,status='Offline',running=False,brightness=68):
             choose('Rijden','play','MainModeSelector',0,'green'),
             choose('Uit','power','MainModeSelector',1/3,'gray'),
             choose('Parkeren','stop','MainModeSelector',2/3),
-            Key('Basis aan','train','yellow',('setup',),'Houd 1 sec'),
+            Key('Basis aan','train','yellow',('setup',),'Demo' if d.get('demo') else 'Houd 1 sec'),
             step('Compressor','fan','Compressor',HALVES,1,val('Compressor',HALVES,['Hand','Uit','Auto']),'blue',True),
             toggle('Treinspan.','bolt','TrainVoltageSupply','yellow'),toggle('EP-rem','brake','EPBrakeSwitch','orange'),
             pin,atbkey,toggle('Dodeman','check','DeadManFuse','orange'),
@@ -207,15 +214,18 @@ def layout(page,d,status='Offline',running=False,brightness=68):
         keys += [kb('Vorige cab','prev','CTRL+-'),kb('Volg. cab','next','CTRL+='),kb('Buiten <','left','CTRL+LEFT'),
                  kb('Buiten >','right','CTRL+RIGHT'),kb('FPS','speed','F3'),kb('HUD','gauge','F1'),nav('Beeld','back','beeld'),pause]
     elif page=='meters':
-        aid=d.get('limit',{})
-        aspect=aid.get('signalAspectClass','')
-        distance=aid.get('distanceToSignal',0)/100
-        nxt=aid.get('nextSpeedLimit',{}).get('value',0)*3.6
+        # TSW can send the placeholder Clear even when there is no signal.
+        seen=aid.get('signalSeen',bool(d.get('demo'))) is True
+        aspect=aid.get('signalAspectClass') if seen else ''
+        if not isinstance(aspect,str):aspect=''
+        raw=aid.get('distanceToSignal') if seen else None
+        distance=raw/100 if type(raw) in (int,float) and isfinite(raw) else 0
+        nxt=limit_kmh(aid,'nextSpeedLimit')
         keys += [meter('Treinleiding','gauge','BP','cyan',1,1,' bar'),meter('Remcilinder','brake','BrakeCylinder1','orange',1,1,' bar'),
             meter('Hoofdlucht','gauge','MR','cyan',1,1,' bar'),meter('Handrem','brake','hand','orange',100,0,'%'),
             meter('Spanning','bolt','volts','yellow',1,0,' V'),meter('Stroom','power','amps','yellow',1,0,' A'),
             Key('Tractie','lock' if d.get('lock') else 'unlock','orange' if d.get('lock') else 'green',(),('Geblok.' if d.get('lock') else 'Vrij') if live else '–'),pin,
-            Key('Sein','light',{'Stop':'red','Clear':'green'}.get(aspect,'orange'),(),{'Stop':'Stop','Clear':'Vrij','Approach':'Naderen'}.get(aspect,aspect[:10] or '–')),
+            Key('Sein','light',{'Stop':'red','Clear':'green','':'gray'}.get(aspect,'orange'),(),{'Stop':'Stop','Clear':'Vrij','Approach':'Naderen'}.get(aspect,aspect[:10] or '–')),
             Key('Afstand','right','blue',(),f'{distance:.0f} m' if distance>0 else '–'),
             Key('Volgend','speed','blue',(),f'{nxt:.0f} km/h' if 0<nxt<500 else '–'),
             atbmeter,

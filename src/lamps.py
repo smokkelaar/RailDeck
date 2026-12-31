@@ -19,6 +19,25 @@ _DIM = (.2, .5, .8, 1)
 _PRESS = (1,)
 
 
+def passenger_mode(actor, data):
+    """Selected passenger lighting command reported by the active driving trailer.
+
+    A local intensity can be nonzero even with the formation switch off.
+    Never infer the light output of the other cars from a local setting.
+    """
+    if actor != 'RVM_TTC_Doppelstock_766pbzfa_C' or not isinstance(data, dict):
+        return None
+    local, on = data.get('bIsLocal'), data.get('bIsLightingOn')
+    level = data.get('Intensity')
+    if type(local) is not bool or type(on) is not bool or type(level) not in (int, float):
+        return None
+    if local:
+        return {0: 'Bak uit', .5: 'Bak dim', 1: 'Bak aan'}.get(level)
+    if level == int(on):
+        return 'Trein aan' if on else 'Trein uit'
+    return None
+
+
 def rest(node):
     """Neutral position used only when releasing a momentary command."""
     if node in ('TrainLighting', 'PassengerLights', 'PassengerLights (IrregularLever)',

@@ -73,7 +73,7 @@ On the NJT ALP-46, ALP-45DP and Multi-Level cab car, the brake lever selects a v
 - **Direct lights** — front, tail, dark and top presets · individual lamps · front dim · saloon · cab · door light · gauges and dimmer · indicators · Night
 - **Shortcuts** — doors `Y`/`U`
 
-At a standstill in neutral, hold **Start-up → Cab setup** for one second. Check the brake pin before releasing from step 7. On **Lights**, the three lamp buttons let you adjust a preset one lamp at a time.
+Stop, set power to **Idle**, select **Neutral** and hold **Start-up → Cab setup** for one second. Check the brake pin before releasing from step 7. On **Lights**, the three lamp buttons let you adjust a preset one lamp at a time.
 
 <a name="train-ns-sng3-sprinter"></a>
 

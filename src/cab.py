@@ -338,6 +338,7 @@ def extra_lights(p,d):
     else:
         items={k:(d['_nodes'][k],steps) for k,steps in d.get('_lamps',{}).items() if k in d}
     result=[]
+    selection=None if d.get('demo') else lamps.passenger_mode(d.get('class'),d.get('CoachLights'))
     for title,(node,steps) in items.items():
         name=title
         if d.get('demo'):
@@ -358,6 +359,9 @@ def extra_lights(p,d):
         actor=p['aliases'][0] if d.get('demo') else d.get('class')
         specific=lamps.state(p['short'],actor,title,steps,value)
         if specific is not None:desc,active=specific
+        if selection==title and len(steps)==1:
+            desc=f"{d['CoachLights']['Intensity']:.0%}"
+            active=True
         result.append(Key(title,'bulb','yellow',cmd,desc,active))
     return (result+[EMPTY]*8)[:8]
 

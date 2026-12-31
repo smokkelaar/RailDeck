@@ -99,7 +99,7 @@ In the demo the key is already in and the selector starts in forward. Try shutti
 
 ### NS Koploper
 
-At a standstill in neutral, hold **Cab setup** for one second. Use **ATB on** and check the active indication. If the brake lever is locked, use **Brake pin**. Select a direction before applying power.
+Stop, set power to **Idle** and select **Neutral**. In Auto, hold **Cab setup** for one second. Use **ATB on** and check the active indication. If the brake lever is locked, use **Brake pin**. Select a direction before applying power. In Demo, a single press of **Cab setup** resets the stationary practice train.
 
 Check brake pressure after releasing from brake step 7. If the handle stops at step 6, RailDeck checks that the brake pin is released and retries once. The signaller button uses a direct cab contact on the Koploper and opens the interaction menu on other trains.
 
@@ -111,16 +111,22 @@ Stop and go to **Menu → SNG extras** to apply or release the parking brake. Th
 
 ### SNG destination display
 
+**Demo** — Choose **Menu → Destination → Unit 1 → Change**. The letter page opens automatically. Choose **Z → Stations → Zwolle**. Unit 1 stays selected when the list reopens. Press **Restore** to return to Groningen. Pressing **Unit 1** again would cancel the selection.
+
+**Auto** — Follow the display in the TSW cab.
+
 1. Stop. In TSW open the **left-hand destination display** in its enlarged view. From the normal driving view, press **1**, then **Left** three times. Click the display to enlarge it. Use the right mouse button for the cursor if needed.
 2. Open **Menu → Destination** on the deck. Check the display visually. TSW reports whether a digital display is open but cannot identify which one.
 3. Select the unit and confirm the yellow highlight in the cab. Press **Change → A – Z** and choose a first letter.
 4. Under **Stations**, select the corresponding screen position. Count left to right, six per row. For example, check position **2** under **Z** for Zwolle. Verify the destination on the train.
-5. In Auto, press **Back** on **Stations** to return to the unit list. Demo returns automatically. Select the unit again and press **Restore** to return to the timetable. **Source** shows the manual or automatic setting reported for the current cab.
+5. Press **Back** on **Stations** to return to the unit list. Select the unit if it is no longer highlighted and press **Restore** to return to the timetable. **Source** shows the manual or automatic setting reported for the current cab.
 
 TSW provides no writable station-name field. Each action sends one targeted mouse click to the game. Keep the mouse still. The positions were calibrated with two coupled units. Check the actual layout on other formations, aspect ratios and game versions. Demo uses a practice list and sends no clicks to TSW.
 
 ### Germany and Austria
 
+- **766 TTC passenger lights** — The highlighted key on **Lights** shows the setting reported by the driving trailer. A local setting of 0%, 50% or 100% applies to that car. Use the train-wide on or off key to return it to the formation setting.
+- **BR 146 TTC power** — **Min** produces no tractive effort. After releasing both brakes, wait for the brake cylinder pressure to drop and the traction lock to clear. From **Idle**, the first **Power +** moves to Min. Check the lever in the cab before pressing again. A preset can also stop at Min if the brake is still applied or feedback arrives late. Check the actual setting before giving another command.
 - **DB 766 and 766 TTC** — At a standstill with power at idle, choose **Start-up → Full service** and check **Brake key**. Turn it on if needed. The **Master key** inserts the separate reverser handle. Select a direction, check the brake gauges and release to Running before applying power. The brake key starts on in Demo.
 - **BR 146.2 and 185** — At a standstill, apply the service brake. Use **Systems → Park brake** or **Release** when the cab offers both contacts. The indication uses valve position and cylinder force. Wait for the brake to settle. Traction may still be locked for another reason.
 - **Electric brake** — On the BR 146.2, 185 and 766, look under **Systems**. The two **Dyn. brake** keys change the electric brake by one notch. **Dyn. off** releases it separately. The service brake can already be in Running with the electric brake still applied. Check both indications before setting off.
@@ -181,6 +187,7 @@ Choose **Forward** and check the cab before releasing the brakes. A full EP brak
 
 Use the regulator and vacuum brake on **Drive**. For the other controls, check which tasks the fireman is handling in TSW before changing a setting.
 
+- The TSC-X wiper button is inactive on this locomotive. Use the direction keys on **Drive** to turn the wheel.
 - To set the reverser, stop, close the regulator and fully apply both the steam brake and the combined vacuum brake. In the demo, use the highest service brake step. On **Drive**, select **Neutral** before changing direction. The forward and reverse keys wind the wheel to +75% and −75%. The two direction steps adjust cut-off by about five percentage points. Let the wheel settle before the next tap. The first step may read 6% in the cab.
 - On **Safety**, hold the front or rear sand key and release it to return the lever to centre. The off key also centres the lever.
 - **Start-up** has a pair of keys for each ejector and for each damper. The front and rear dampers have five positions, including fully open and fully closed.

@@ -21,23 +21,68 @@ SOURCE = ROOT / 'src'
 VERSION=runpy.run_path(str(SOURCE/'release_version.py'))['VERSION']
 WIN_VERSION=VERSION+'.0'
 
+GUIDES = (Path('README.md'), Path('docs/TRAINS.md'), Path('docs/TESTING.md'),
+          Path('docs/QUICKSTART.md'), Path('docs/README.nl.md'),
+          Path('docs/CODE_SIGNING.md'), Path('docs/DEVELOPMENT.md'))
+PICTURES = tuple(Path('docs/assets')/name for name in
+                 ('deck-en.png','doors-en.png','preview.png','fleet.png'))
+DEPENDENCIES = ('Pillow','psutil','streamdeck','hidapi')
+NOTICE_PREFIXES = ('license','copying','notice')
+
+
+def linked(path):
+    return path.is_symlink() or getattr(path,'is_junction',lambda:False)()
+
 
 def check_payload(payload):
-    if not (payload/'RailDeck.exe').is_file() or not (payload/'_internal').is_dir():
-        raise RuntimeError('Expected RailDeck.exe and _internal in the build payload.')
+    """Check the onedir layout without loading or running any supplied code.
+
+    These checks catch missing files and empty placeholders. Reuse only a
+    trusted build that already passed its self-test for the intended release.
+    """
+    def nonempty(path):
+        return path.is_file() and path.stat().st_size > 0
+
+    if linked(payload) or not payload.is_dir():
+        raise RuntimeError('Expected a regular build payload directory.')
+    payload = payload.resolve()
+    app = payload/'RailDeck.exe'
+    internal = payload/'_internal'
+    if linked(app) or linked(internal) or not nonempty(app) or not internal.is_dir():
+        raise RuntimeError('Expected a nonempty RailDeck.exe and an _internal directory.')
     for key in (signing.TOOL, signing.DLIB, signing.METADATA):
         configured = os.environ.get(key)
         if configured and Path(configured).is_absolute() and Path(configured).resolve().is_relative_to(payload):
             raise RuntimeError(f'Keep {key} outside the build payload.')
     for path in payload.rglob('*'):
         name = path.name.lower()
-        if (path.is_symlink() or getattr(path,'is_junction',lambda:False)()
+        if (linked(path)
                 or name.endswith(('.local.json','.log','.key','.sav','.pak','.pfx','.p12','.pem',
                                   '.pvk','.cer','.env'))
                 or name.startswith('.env.')
                 or name in ('commapikey.txt','metadata.json','language.code','signtool.exe',
                             'azure.codesigning.dlib.dll')):
             raise RuntimeError('Unexpected data in payload: '+path.name)
+
+    for name in ('inventory.json','RailDeck.ico',*GUIDES,*PICTURES,'licenses/Python.txt',
+                 'base_library.zip','_ctypes.pyd','_socket.pyd','_tkinter.pyd',
+                 '_tcl_data/init.tcl','_tk_data/tk.tcl'):
+        if not nonempty(internal/name):
+            raise RuntimeError(f'Missing or empty payload file: _internal/{name}')
+    # Match the runtime bundled by PyInstaller independently of the Python
+    # environment used to repackage it. python3.dll alone is only a shim.
+    for pattern in ('python3[0-9]*.dll','tcl[0-9]*.dll','tk[0-9]*.dll'):
+        if not any(nonempty(path) for path in internal.glob(pattern)):
+            raise RuntimeError(f'Missing or empty runtime file: _internal/{pattern}')
+    for module in ('hid','psutil/_psutil_windows','PIL/_imaging','PIL/_imagingft','PIL/_imagingtk'):
+        if not (nonempty(internal/(module+'.pyd')) or
+                any(nonempty(path) for path in internal.glob(module+'.cp*-win_amd64.pyd'))):
+            raise RuntimeError(f'Missing or empty Windows extension: _internal/{module}')
+    for dependency in DEPENDENCIES:
+        notices = (internal/'licenses').glob(dependency+'-[0-9]*/*')
+        if not any(path.name.lower().startswith(NOTICE_PREFIXES) and nonempty(path) for path in notices):
+            raise RuntimeError(f'Missing or empty notice for {dependency} in _internal/licenses.')
+    return payload
 
 
 def copy_guides(destination):
@@ -49,12 +94,11 @@ def copy_guides(destination):
 
     links = re.compile(r'\]\((?:\.\./)?(?P<path>(?:src|tests|tools|installer)/[^)#\s]*)')
     (destination/'docs'/'assets').mkdir(parents=True,exist_ok=True)
-    guides = ('TRAINS.md','TESTING.md','QUICKSTART.md','README.nl.md','CODE_SIGNING.md','DEVELOPMENT.md')
-    for path in (Path('README.md'), *(Path('docs')/name for name in guides)):
+    for path in GUIDES:
         text = (ROOT/path).read_text(encoding='utf-8')
         (destination/path).write_text(links.sub(source_link, text), encoding='utf-8', newline='\n')
-    for picture in ('deck-en.png','doors-en.png','preview.png','fleet.png'):
-        shutil.copyfile(ROOT/'docs'/'assets'/picture,destination/'docs'/'assets'/picture)
+    for picture in PICTURES:
+        shutil.copyfile(ROOT/picture,destination/picture)
 
 
 def prepare_payload(work):
@@ -67,12 +111,12 @@ def prepare_payload(work):
     payload=work/'dist'/'RailDeck'
     notices=payload/'_internal'/'licenses'
     notices.mkdir(parents=True,exist_ok=True)
-    for dependency in ('Pillow','psutil','streamdeck','hidapi'):
+    for dependency in DEPENDENCIES:
         dist=distribution(dependency)
         target=notices/(dependency+'-'+dist.version)
         target.mkdir(exist_ok=True)
         for file in dist.files:
-            if file.name.lower().startswith(('license','copying','notice')):
+            if file.name.lower().startswith(NOTICE_PREFIXES):
                 shutil.copyfile(dist.locate_file(file),target/file.name)
         if not any(target.iterdir()):raise RuntimeError('No license found for '+dependency)
     shutil.copyfile(Path(sys.base_prefix)/'LICENSE.txt',notices/'Python.txt')
@@ -108,7 +152,7 @@ def publish_pair(candidate, digest, out):
 
 def package(payload, out, makensis, signer):
     """Keep unfinished builds out of the release paths even when signing fails."""
-    check_payload(payload)
+    payload = check_payload(payload)
     if out.is_relative_to(payload):
         raise ValueError('The output directory must be outside the payload.')
     out.mkdir(parents=True,exist_ok=True)
@@ -147,7 +191,9 @@ def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument('--makensis',default='makensis.exe')
     parser.add_argument('--work',type=Path)
-    parser.add_argument('--payload',type=Path,help='Reuse an already tested, built payload')
+    parser.add_argument('--payload',type=Path,help=(
+        'Reuse a trusted onedir build that passed its self-test. Check runtime files, '
+        'data, guides and notices without running the supplied application.'))
     parser.add_argument('--out',type=Path,default=ROOT/'dist')
     parser.add_argument('--bundle-only',action='store_true')
     mode=parser.add_mutually_exclusive_group()
@@ -177,7 +223,8 @@ def main(argv=None):
         if signing.configured() and not args.unsigned:
             parser.error('Signing settings detected. Choose --sign or --unsigned.')
         print('UNSIGNED build. No signing or signature verification will run.')
-    if args.payload:payload=args.payload.resolve()
+    if args.payload:
+        payload=check_payload(args.payload) if args.bundle_only else args.payload
     else:
         work=args.work.resolve() if args.work else Path(tempfile.mkdtemp(prefix='raildeck-build-'))
         work.mkdir(parents=True,exist_ok=True)

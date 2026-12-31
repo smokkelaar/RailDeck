@@ -324,7 +324,8 @@ class App:
             'licht':'De extra lichtknoppen verschillen per cabine. In Auto verschijnen ze zodra TSW ze bevestigt.',
             'safety':'In de demo oefen je met een vereenvoudigde beveiliging. Bij ingreep eerst stilstaan en vrijgeven.',
             'standen':'Druk op een stand voor de gewenste tractie of remkracht.',
-            'opstart':'De oefentrein staat al klaar. Gebruik Rijklaar om bij stilstand de basisinstellingen terug te zetten.'
+            'opstart':('Gebruik Basis aan bij stilstand om de oefentrein opnieuw in te stellen.' if p['icm'] else
+                       'De oefentrein staat al klaar. Gebruik Rijklaar om bij stilstand de basisinstellingen terug te zetten.')
         }.get(desk.page,'Menu of Esc brengt je terug. De demo bedient alleen de oefentrein.')
         if not demo and desk.page!='fleet':
             note=('Gebruik de fysieke bediening met TSW op de voorgrond. De virtuele hendels volgen het spel.'

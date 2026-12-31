@@ -42,6 +42,36 @@ def fixture(actor, side='F', **values):
 class GermanCabs(TestCase):
     @patch('controller.active_game',return_value=True)
     @patch('controller.time.sleep')
+    def test_ttc_146_power_preset_cannot_replay_a_stale_request(self,sleep,focus):
+        for fault in ('ok','already there','lock','service','dynamic','cab','pending','timeout',
+                      'emergency','focus','off','missing','displaced','still stuck'):
+            with self.subTest(fault=fault):
+                sim,d=fixture('RVM_TTC_BR146_C',Reverser=1,MasterKey=1,lock=False)
+                ctrl=Control(sim,Mock())
+                self.addCleanup(ctrl.close)
+                first={'off':0,'missing':None,'displaced':.13,'already there':.19}.get(fault,.1)
+                def move(n,v):
+                    d[n]=first if sim.set.call_count==1 or fault=='still stuck' else v
+                    if fault=='service':d['TrainBrake']=.2
+                    if fault=='dynamic':d['DynamicBrake']=.2
+                    if fault=='cab':d['_id']=None
+                    if fault=='lock':d['lock']=True
+                    if fault=='emergency':ctrl.cancel_before=10**19
+                    if fault=='focus':focus.return_value=False
+                sim.set.side_effect=move
+                focus.return_value=True
+                key=cab.build('standen',sim.profile,d)[9]
+                self.assertEqual(key.action,('set','Throttle',.19))
+                deadline=450_000_001 if fault=='timeout' else 120_000_000
+                with patch.object(ctrl.pending,'empty',return_value=fault!='pending'), \
+                        patch('controller.time.perf_counter_ns',side_effect=[0,deadline]):
+                    ctrl.position(9,'Throttle',.19,d['_id'])
+                times=2 if fault in ('ok','still stuck') else 1
+                self.assertEqual(sim.set.call_args_list,[call('Throttle',.19)]*times)
+                self.assertEqual('Throttle' in ctrl.targets,fault in ('ok','already there'))
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
     def test_111_reverser_requires_confirmation_without_a_second_throw(self,delay,focus):
         for side in ('F','B'):
             for start,goal,index in ((.66,1.,16),(1.,.66,17)):

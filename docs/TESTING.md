@@ -4,7 +4,7 @@
 
 Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **29 profiles**.
 
-**835 of 971 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**857 of 971 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -41,8 +41,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [BR 146.2 TTC](TRAINS.md#train-br-146-2-ttc) | 19 / 23 | Pending | — |
-| [DABpbzfa 766 TTC](TRAINS.md#train-dabpbzfa-766-ttc) | 3 / 23 | Pending | — |
+| [BR 146.2 TTC](TRAINS.md#train-br-146-2-ttc) | 22 / 23 | Pending | — |
+| [DABpbzfa 766 TTC](TRAINS.md#train-dabpbzfa-766-ttc) | 22 / 23 | Pending | — |
 | [DB 766.2 DBpbzfa](TRAINS.md#train-db-766-2-dbpbzfa) | 21 / 23 | Recorded | 4.2 |
 | [DB BR 111](TRAINS.md#train-db-br-111) | 22 / 23 | Pending | — |
 | [DB BR 143](TRAINS.md#train-db-br-143) | 21 / 24 | Recorded | 4.8 |
@@ -59,8 +59,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 <details>
 <summary>Still to check · Germany</summary>
 
-- **BR 146.2 TTC** — apply parking brake, electric brake, power handle, release parking brake
-- **DABpbzfa 766 TTC** — brake cut-in, cab lighting, car lighting dim, car lighting off, car lighting on, electric brake, emergency valve, high horn, instrument lighting, low horn, power handle, PZB acknowledgement, PZB override, PZB release, PZB switch, reverser, Sifa switch, signal lights, train lighting off, train lighting on
+- **BR 146.2 TTC** — power handle
+- **DABpbzfa 766 TTC** — power handle
 - **DB 766.2 DBpbzfa** — emergency valve, power handle
 - **DB BR 111** — train brake
 - **DB BR 143** — master key, right wiper, wipers

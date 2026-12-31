@@ -205,6 +205,48 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
+        if (train=='146 TTC' and name=='Throttle' and initial==0 and value>.1
+                and sim.snapshot.get('class')=='RVM_TTC_BR146_C'):
+            # A preset from Off can leave this handle at Min (zero effort).
+            # Continue once only for a fresh request on a released locomotive.
+            self.targets.pop(name,None)
+            time.sleep(.08)
+            actual=sim.read(name)
+            def at(reading,expected):
+                return type(reading) in (float,int) and abs(reading-expected)<.001
+            if at(actual,.1):
+                if (value not in sim.snapshot.get('_handles',{}).get(name,())
+                        or sim.snapshot.get('_id')!=vehicle or self.stopping or not sim.valid()
+                        or not active_game() or self.cancel_before>start or not self.pending.empty()
+                        or sim.read('lock') is not False or not at(sim.read('TrainBrake'),.1)
+                        or not at(sim.read('DynamicBrake'),.1) or not at(sim.read(name),.1)
+                        or sim.snapshot.get('_id')!=vehicle or self.stopping or not sim.valid()
+                        or not active_game() or self.cancel_before>start or not self.pending.empty()
+                        or time.perf_counter_ns()-start>450_000_000):
+                    self.notice(i,'Controleer')
+                    return
+                sim.set(name,value)
+                time.sleep(.075)
+                actual=sim.read(name)
+            if not at(actual,value) or sim.snapshot.get('_id')!=vehicle:
+                self.notice(i,'Controleer')
+                return
+        if (train=='766 TTC' and name=='Cabine' and initial==1 and value==0
+                and sim.snapshot.get('class')=='RVM_TTC_Doppelstock_766pbzfa_C'):
+            # Cab -> Desk can stop at Off. Continue only on a measured
+            # centre detent, with the original driver still in control.
+            self.targets.pop(name,None)
+            time.sleep(.095)
+            actual=sim.read(name)
+            if actual==.5:
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,value)
+                time.sleep(.09)
+                actual=sim.read(name)
+            if actual!=value or sim.snapshot.get('_id')!=vehicle:
+                self.notice(i,'Controleer')
+                return
         if train in ('802 ×5','802 ×9','SNG 3') and name=='CombinedHandle' and value<=0:
             # Both cabs can stop at the edge of the continuous brake band.
             # The -.89 input is distinct from full service at -.90.

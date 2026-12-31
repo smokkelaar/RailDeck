@@ -381,7 +381,7 @@ def compiled_entries(p, entries):
 # Reading notes for controls whose behaviour is easy to miss in a button list.
 NOTES = {
     "ICMm 3": (
-        "At a standstill in neutral, hold **Start-up → Cab setup** for one second. "
+        "Stop, set power to **Idle**, select **Neutral** and hold **Start-up → Cab setup** for one second. "
         "Check the brake pin before releasing from step 7. On **Lights**, the three lamp buttons "
         "let you adjust a preset one lamp at a time."
     ),

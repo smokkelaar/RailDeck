@@ -17,6 +17,25 @@ COMMANDS = [('hold','SteamSand',1,0), ('hold','SteamSand',-1,0), ('set','SteamSa
 
 
 class SteamSand(TestCase):
+    def test_tsc_wiper_cannot_adjust_the_cutoff_wheel(self):
+        desk=Desk()
+        self.addCleanup(desk.close)
+        desk.practice(TRAIN)
+        desk.down=Mock()
+        sim=simulator.Sim()
+        live,_=confirmed(sim,TRAIN,ACTOR,'')
+        for data in (desk.d, live):
+            desk.d=data
+            for value in (-75, -5, 0, 5, 70, 75):
+                with self.subTest(demo=bool(data.get('demo')),wheel=value):
+                    data['SteamWheel']=value
+                    if value==0:
+                        self.assertEqual(cab.build('rijden',TRAIN,data)[13].action[:2],('set','Reverser'))
+                    desk.switch('wiper',True)
+                    self.assertNotIn('wiper',desk.pressed)
+                    desk.switch('wiper',False)
+                    desk.down.assert_not_called()
+
     def test_require_the_8f_lever_and_a_reading(self):
         self.assertNotIn('SteamSand',protection.for_cab(ACTOR,'R'))
         self.assertNotIn('SteamSand',protection.for_cab('RVM_OTHER_8F_Engine_C','F'))

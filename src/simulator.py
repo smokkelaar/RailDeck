@@ -499,6 +499,9 @@ class Sim:
                 # The input can return to rest while the exterior bell keeps ringing.
                 self.fields['BellState']=(ACTOR+'/'+self.special['Bell'][0]+'.Function.GetCurrentOutputValue','ReturnValue')
                 self.fields['BellPressed']=(ACTOR+'/'+self.special['Bell'][0]+'.Interacting','Interacting')
+            if actor=='RVM_TTC_Doppelstock_766pbzfa_C':
+                # All five pushbuttons spring back. Read the selected mode separately.
+                self.fields['CoachLights']=(ACTOR+'.Function.GetPassengerLighting',None)
             if p['short'] in ('CTC-5','NJT ML'):
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             elif p['short']=='ALP-45DP':

@@ -207,6 +207,11 @@ class Desk:
             page,k=TSC_MAP[role]
             key=build(page,self.p,self.d)[k]
             if role in ('doors_l','doors_r') and self.p['freight']:return
+            # The 8F puts its cut-off wheel in the normal wiper slot. A
+            # physical wiper press must never operate a replacement control.
+            if role=='wiper' and key.action[:2] not in (('step','Wipers'),('key','V')):
+                self.notify(-1,'Niet beschikbaar')
+                return
             if role in TSC_SELECTORS:
                 # Never turn an absolute selector into a relative W/S keypress.
                 if not selector_available(role,key.action):
