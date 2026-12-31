@@ -45,7 +45,9 @@ class CabSignalsTests(unittest.TestCase):
                          ('EngineersHorn_B (Irregular Lever)', (1, .5)))
 
     def test_momentary_only(self):
-        self.assertEqual(for_cab('RVM_BPE_MBTA_HSP46_C', ''), {'HornHigh': ('Horn_FR', (1, .5))})
+        for line in ('BPE','BOW'):
+            self.assertEqual(for_cab(f'RVM_{line}_MBTA_HSP46_C', ''),
+                             {'HornHigh': ('Horn_FR', (1, .5)), 'SequenceHorn': ('Horn_FR', (0, .5))})
         self.assertEqual(for_cab('RVM_BPE_MBTA_DoubleDeckCars_CabCar_C', ''),
                          {'HornHigh': ('Horn', (1, 0))})
         self.assertEqual(for_cab('RVM_TTC_8F_Engine_C', ''), {'HornHigh': ('Whistle', (1, 0))})
@@ -66,7 +68,7 @@ class CabSignalsTests(unittest.TestCase):
                         contacts = for_cab(actor, cab)
                         if profile['region'] == 'NL':
                             self.assertEqual(contacts, {})
-                        self.assertLessEqual(set(contacts), {'HornHigh', 'HornLow', 'Buzzer'})
+                        self.assertLessEqual(set(contacts), {'HornHigh', 'HornLow', 'Buzzer','SequenceHorn'})
                         for node, (down, rest) in contacts.values():
                             self.assertNotIn('/', node)
                             self.assertNotEqual(down, rest)

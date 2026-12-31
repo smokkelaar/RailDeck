@@ -737,6 +737,31 @@ class Control:
             if name=='Reverser' and 'MasterKey' in d.get('_special',{}) and not d.get('MasterKey'):
                 self.notice(i,'Sleutel')
                 return
+            if name=='Reverser' and sim.profile['short']=='HSP46' and op=='set':
+                # This handle can be inserted while the selector is still locked.
+                # Query the live interlock again in case the last frame is stale.
+                start=time.perf_counter_ns()
+                if levels!=(0,.5,1) or args[1] not in levels:return
+                try:
+                    if sim.read('DirectionEnabled') is not True:
+                        self.notice(i,'Geblokkeerd')
+                        return
+                    if not abs(sim.read('Throttle'))<.005 or sim.read('MasterKey')!=1:
+                        self.notice(i,'Controleer')
+                        return
+                    if not abs(sim.read('speed'))<.08:
+                        self.notice(i,'Sta stil')
+                        return
+                    if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                            or self.cancel_before>start or not active_game()):return
+                    self.targets.pop(name,None)
+                    sim.set(name,args[1])
+                    time.sleep(.095)
+                    if abs(sim.read(name)-args[1])<.002:return
+                except (SimError,KeyError,TypeError):
+                    pass
+                self.notice(i,'Controleer')
+                return
             parked=levels[3 if len(levels)==4 else 1] if levels else None
             if name=='MasterKey' and (parked is None or abs(d.get('Reverser',99)-parked)>.02):
                 self.notice(i,'Richting')

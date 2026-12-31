@@ -548,6 +548,9 @@ def build(page,p,d,status='Offline',level=65):
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         if direction and p['short'] in ('ICE 3M','ICE T','ÖBB 4024'):
             center=Key('Uit','power','gray',('set','Reverser',neutral),'Richting',abs(d['Reverser']-neutral)<.02)
+        if direction and not demo and p['short']=='HSP46' and d.get('DirectionEnabled') is False:
+            forward=Key('Vooruit','up','gray',forward.action,'Geblokkeerd',forward.active)
+            back=Key('Achteruit','down','gray',back.action,'Geblokkeerd',back.active)
         if not demo and p['short']=='BR 294' and isinstance(d.get('Direction294'),dict):
             # Inactive controls can report reverse while no stand is selected.
             # The proxy can show .5 with reverse already engaged.
@@ -567,6 +570,8 @@ def build(page,p,d,status='Offline',level=65):
         out[8:24]=[door_l,door_r,head,coach or dim,cab,wiper,horn,kb('Bel','bell','B') if steam else kb('Laag','horn','N'),
                    forward,center,back,nav('Beveiliging','warning','safety','orange'),sec[0],sec[2],sec[5],pause]
         if 'HornLow' in extra and 'HornLow' in d:out[15]=hold('Laag','horn','HornLow',*extra['HornLow'])
+        if 'SequenceHorn' in extra and 'SequenceHorn' in d:
+            out[15]=hold('Hoornreeks','horn','SequenceHorn',*extra['SequenceHorn'])
         if minimum:out[22]=minimum
         if p['freight']:out[8:10]=adj('Locrem','LocoBrake',']','[')
     if page=='licht':

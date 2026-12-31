@@ -1,5 +1,6 @@
 """Train controls in NL, EN, DE, FR, ES, ZH and JA order."""
 ROWS=r"""
+Hoornreeks|Sequence|Hornfolge|Séquence|Secuencia|鸣笛序列|警笛パターン
 Besturing|Control|Steuerung|Commande|Control|控制|制御
 Regel./pomp|Ctrl & pump|Strg./Pumpe|Cmd./pompe|Mando/bomba|控制和油泵|制御・燃料ポンプ
 Remkraan|Brake cut-in|Bremse ein|Activer frein|Act. freno|制动投入|ブレーキ入

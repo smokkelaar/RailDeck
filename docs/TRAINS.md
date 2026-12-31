@@ -643,7 +643,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **F40PH** · Boston – Worcester · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander · brake cut-in · engine run · generator field · control and fuel pump
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander · brake cut-in · engine run · generator field · control and fuel pump · parking brake
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Headlight · Rear light · Front marker · Rear marker
 - **Shortcuts** — doors `Y`/`U` · horn `SPACE` · wipers +/− `V`/`SHIFT+V`
@@ -656,11 +656,12 @@ The mapped handles include the independent brake. The horn and wiper controls us
 
 **HSP46** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · brake cut-in · engine run · generator field · control switch · wipers
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · crossing horn sequence · brake cut-in · engine run · generator field · control switch · wipers · parking brake
+- **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Read R · Read L · Cab · Gauges · Headlight · Rear light · Front marker · Rear marker
-- **Shortcuts** — doors `Y`/`U` · acknowledge `Q`
+- **Shortcuts** — doors `Y`/`U`
 
-The horn button uses the single manual contact. Use the independent brake separately from the train brake.
+Drive has separate buttons for the manual horn and the crossing sequence. The independent brake is separate from the train brake.
 
 <a name="train-sd40-2-ttc"></a>
 

@@ -69,3 +69,49 @@ class USStart(TestCase):
             self.focus.return_value=False
             press()
             sim.set.assert_not_called()
+
+    def test_mbta_parking_contacts_are_not_the_returning_handle(self):
+        for train,nodes in (('HSP46',('ParkingBrake_On','ParkingBrake_Off')),
+                            ('F40PH',('ParkingBrakeSet','ParkingBrakeRelease'))):
+            profile=next(x for x in CATALOG if x['short']==train)
+            for actor in profile['aliases']:
+                sim,d,ctrl=self.bench(actor)
+                for idx,(role,node) in enumerate(zip(('ParkApply','ParkRelease'),nodes),12):
+                    self.assertEqual(d['_nodes'][role],node)
+                    d[role]=0
+                    d.update(parkValve=2,parkForce=0)
+                    keys=cab.build('techniek',profile,d)
+                    self.assertTrue(keys[13].active)
+                    self.assertFalse(keys[12].active)
+                    self.assertEqual(keys[idx].action,('hold',role,1,0))
+                    d.update(parkValve=1,parkForce=0)
+                    self.assertFalse(any(k.active for k in cab.build('techniek',profile,d)[12:14]))
+                    d['parkForce']=100
+                    self.assertTrue(cab.build('techniek',profile,d)[12].active)
+                    sim.set.reset_mock()
+                    d['speed']=.5
+                    ctrl.perform(idx,keys[idx].action,d['_id'])
+                    sim.set.assert_not_called()
+                    d['speed']=0.
+                    ctrl.perform(idx,keys[idx].action,d['_id'])
+                    ctrl.release(idx)
+                    self.assertEqual(sim.set.call_args_list,[call(role,1),call(role,0)])
+
+    def test_inserted_hsp46_handle_can_still_be_locked(self):
+        sim,d,ctrl=self.bench('RVM_BOW_MBTA_HSP46_C')
+        d.update(MasterKey=1,Reverser=.5,DirectionEnabled=False)
+        key=cab.build('rijden',sim.profile,d)[16]
+        self.assertEqual(key.detail,'Geblokkeerd')
+        self.assertEqual(key.action,('set','Reverser',1))
+        ctrl.perform(16,key.action,d['_id'])
+        ctrl.notice.assert_called_once_with(16,'Geblokkeerd')
+        sim.set.assert_not_called()
+        # A fresh cab reading takes precedence over a stale key image.
+        d['DirectionEnabled']=True
+        ctrl.perform(16,key.action,d['_id'])
+        sim.set.assert_called_once_with('Reverser',1)
+        self.assertTrue(cab.build('rijden',sim.profile,d)[16].active)
+        sim.set.reset_mock()
+        sim.read.side_effect=lambda field:False if field=='DirectionEnabled' else d[field]
+        ctrl.perform(17,('set','Reverser',.5),d['_id'])
+        sim.set.assert_not_called()

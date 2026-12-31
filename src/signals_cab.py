@@ -70,7 +70,7 @@ def for_cab(actor, cab):
     if train == 'ALP-46' and end:
         return {'HornHigh': ('HornFootSwitch_' + end, _PRESS)}
     if train == 'HSP46':
-        # De andere richting start een automatische reeks.
-        return {'HornHigh': ('Horn_FR', (1, .5))}
+        # The second direction starts a crossing sequence instead of a low note.
+        return {'HornHigh': ('Horn_FR', (1, .5)), 'SequenceHorn': ('Horn_FR', (0, .5))}
 
     return {}

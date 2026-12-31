@@ -265,6 +265,10 @@ class SwitchTests(unittest.TestCase):
                      Nodes=[{'Name':k} for k in ('BrakeCylinderControl','AirPipe (BP) F','BrakePipeDemand',
                                                 'BrakeCylinder_Auto','EqualisingReservoir','MainReservoirControl')])
         self.assertEqual(sim.pressure_fields('generic',listing),unknown)
+        hsp={**listing,'Nodes':[{'Name':n} for n in ('AirPipe (BP)','MR (AirPipe)','BrakeCylinder_1')]}
+        hsp_fields=sim.pressure_fields('RVM_BOW_MBTA_HSP46_C',hsp)
+        self.assertIn('/MR%20%28AirPipe%29.',sim.api_path(hsp_fields['MR'][0]))
+        self.assertIn('/BrakeCylinder_1.',hsp_fields['BrakeCylinder1'][0])
         listing['Nodes'].extend({'Name':k} for k in ('MainReservoir','BrakeCylinder','AirPipe (BP)'))
         fields=sim.pressure_fields('generic',listing)
         self.assertIn('/MainReservoir.',fields['MR'][0])

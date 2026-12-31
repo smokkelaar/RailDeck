@@ -151,6 +151,10 @@ On the **MBTA CTC-3, HSP46, F40PH-3C** and **NJT Arrow III**, start in the lead 
 
 Where TSW exposes these switches, each yellow key enables one circuit. A green key shows that the switch is on. Check pressure in **Gauges** and verify the corresponding cab switch before departure. The key colours do not show whether the brakes have released.
 
+On the **HSP46**, **Systems** has two parking brake buttons. On service P509 the Operations display showed red when applied and green when released. RailDeck checks both the valve and the force on the parking brake cylinder. An ellipsis means the two readings do not yet agree.
+
+The HSP46 can show **Inserted** while TSW still locks its reverser. Check **Drive** for **Locked**. In the P509 test, the direction stayed at neutral with the train brake both applied and released. See the [test report](TESTING.md#united-states) for current coverage.
+
 - **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.
 - **NJT ALP-46, ALP-45DP and Multi-Level** — The lever chooses a valve position. Brake pressure depends on how long you hold that position. Clear dynamic braking before taking power on a shared handle.

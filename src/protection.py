@@ -216,8 +216,14 @@ def for_cab(actor, cab):
     elif train == 'ALP-45DP':
         controls['Wipers'] = ('WiperControlOperatorSide', (0, .333, .666, 1))
     elif train == 'HSP46':
+        controls['AlertAck'] = ('ResetAlerter', _BUTTON)
         controls['Wipers'] = ('WiperSwitch', (0, .5, 1))
 
+    if train in ('HSP46','F40PH'):
+        on,off=(('ParkingBrake_On','ParkingBrake_Off') if train=='HSP46' else
+                ('ParkingBrakeSet','ParkingBrakeRelease'))
+        controls['ParkApply']=(on,_BUTTON)
+        controls['ParkRelease']=(off,_BUTTON)
     controls.update(doors.controls(train,cab))
     controls.update(startup(train))
     sand=sander(train,cab)

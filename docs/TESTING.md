@@ -4,7 +4,7 @@
 
 Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **16 profiles**.
 
-**726 of 880 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**732 of 886 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -128,8 +128,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 16 | Pending | — |
 | [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 16 | Pending | — |
 | [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 12 / 13 | Partial | 4.9 |
-| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 19 | Pending | — |
-| [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 13 / 19 | Pending | — |
+| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 21 | Pending | — |
+| [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 19 / 23 | Pending | — |
 | [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 11 / 13 | Pending | — |
 | [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 16 | Pending | — |
 | [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 16 | Pending | — |
@@ -149,8 +149,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **CSX SD40-2 YN2** — power handle, reverser, sander
 - **CSX SD40-2 YN3b** — reverser, sander
 - **MBTA CTC-3** — engine run
-- **MBTA F40PH-3C** — brake cut-in, control switch, engine run, generator field, reverser, sander
-- **MBTA HSP46** — brake cut-in, control switch, engine run, generator field, reverser, train brake
+- **MBTA F40PH-3C** — apply parking brake, brake cut-in, control switch, engine run, generator field, release parking brake, reverser, sander
+- **MBTA HSP46** — brake cut-in, control switch, engine run, reverser
 - **MBTA Rotem CTC-5** — power handle, sander
 - **NJT ALP-45DP** — dynamic braking on the power handle, reverser
 - **NJT ALP-46** — dynamic braking on the power handle, master key, power handle, reverser

@@ -273,6 +273,8 @@ def describe(p, actor, side):
             direct.append("high and low horns" if "HornLow" in roles else "horn")
     if "Buzzer" in roles:
         direct.append("buzzer")
+    if "SequenceHorn" in roles:
+        direct.append("crossing horn sequence")
     if "Sander" in roles:
         direct.append("wheel slip/slide button" if short.startswith("802 ") else "sander")
     if "USCutIn" in roles:
@@ -487,7 +489,7 @@ NOTES = {
         "The reverser includes key-out. Check the selected direction and brake detent after leaving Handle Off."
     ),
     "HSP46": (
-        "The horn button uses the single manual contact. Use the independent brake separately from the train brake."
+        "Drive has separate buttons for the manual horn and the crossing sequence. The independent brake is separate from the train brake."
     ),
     "F40PH": (
         "The mapped handles include the independent brake. The horn and wiper controls use game bindings."

@@ -41,7 +41,7 @@ def pressure_fields(actor,listing=None):
                if isinstance(n,dict) and isinstance(n.get('Name'),str)}
         for role,choices in (
                 ('BP',('BrakePipe','AirPipe (BP)')),
-                ('MR',('MainRes','MainReservoir','AirPipe (MR)')),
+                ('MR',('MainRes','MainReservoir','AirPipe (MR)','MR (AirPipe)')),
                 ('BrakeCylinder1',('BrakeCylinder','BrakeCylinder_1','BrakeCylinder_11'))):
             if nodes[role] not in found:
                 nodes[role]=next((n for n in choices if n in found),nodes[role])
@@ -435,6 +435,8 @@ class Sim:
                 self.fields['Engine294']=(ACTOR+'.Function.GetIsEngineRunning','ReturnValue')
             if p['short']=='ÖBB 4024':
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
+            if p['short']=='HSP46':
+                self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.
@@ -469,7 +471,7 @@ class Sim:
                 self.confirmed.add(k)
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
-                                 'HornHigh','HornLow','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
+                                 'HornHigh','HornLow','SequenceHorn','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
                                  *doors.BUTTONS,'Sander',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
