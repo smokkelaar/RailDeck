@@ -21,7 +21,9 @@ class Signing(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory(prefix='QA & signing ')
         self.addCleanup(scratch.cleanup)
-        self.root = Path(scratch.name)
+        # Windows runners may expose TEMP through an 8.3 alias. Compare
+        # the same absolute paths the build and SignTool adapter use.
+        self.root = Path(scratch.name).resolve()
         self.out = self.root/'out'
         self.payload = self.root/'payload'
         (self.payload/'_internal').mkdir(parents=True)
