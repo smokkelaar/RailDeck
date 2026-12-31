@@ -80,11 +80,13 @@ def _position(d, role):
             or len(seat) != 4 or seat[1] != d.get('class') or seat[2] in ('', None)
             or (d.get('_profile') or {}).get('short') != '8F TTC'
             or not _matches(seat[1], seat[3])
-            or (d.get('_nodes') or {}).get(role) != role
+            # TSW 7 lists the blower as bLower. Node names ignore case.
+            or str((d.get('_nodes') or {}).get(role)).casefold() != role.casefold()
             or (d.get('_special') or {}).get(role) != _LEVELS[role]):
         return None
     value = d.get(role)
-    if _number(value) and (_LEVELS[role] == _VALVE or
+    # The automatic fireman can leave the firebox door between open and closed.
+    if _number(value) and (_LEVELS[role] == _VALVE or role == 'FireboxDoor' or
                            any(abs(value - v) < .001 for v in _LEVELS[role])):
         return value
 

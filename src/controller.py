@@ -11,7 +11,7 @@ import steam_cab
 import doors
 import protection
 from simulator import SimError, closest, LAMPS, LIGHTS
-from windows_io import active_game,tap,display_press
+from windows_io import active_game,tap,display_press, key_down, key_up
 
 SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsSelector','TrainBrake'}
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
@@ -30,6 +30,7 @@ class Control:
         self.sim=sim
         self.notice=notice
         self.active={}
+        self.keys={}
         self.targets={}
         self.pending=queue.PriorityQueue()
         self.order=count()
@@ -48,13 +49,40 @@ class Control:
         self.queue(-1,('quit',))
         self.worker.join(4)
 
+    def release_key(self,index,wait=True):
+        held=self.keys.pop(index,None)
+        if not held:return
+        names,_,_,start=held
+        # A short press still has to last a few game frames.
+        if wait:time.sleep(max(0,min(.095,start+.095-time.monotonic())))
+        try:key_up(names)
+        except OSError:
+            logging.warning('Toets %s niet losgelaten',names)
+            self.notice(index,'Controleer')
+
+    def check_keys(self):
+        """Release a held game key as soon as holding it is no longer certain."""
+        for index,(_,vehicle,end,_) in list(self.keys.items()):
+            if (self.stopping or time.monotonic()>=end or not self.sim.valid()
+                    or self.sim.snapshot.get('_id')!=vehicle or not active_game()):
+                self.release_key(index)
+
     def release(self,index):
+        self.release_key(index)
         if index not in self.active:return
         name,rest,vehicle=self.active.pop(index)
         for attempt in range(2):
             if self.sim.snapshot.get('_id')!=vehicle:return
             try:
-                try:self.sim.set(name,rest)
+                try:
+                    self.sim.set(name,rest)
+                    if name=='Power363' and rest==0:
+                        # One detent per command: run up has to pass two others.
+                        for _ in range(3):
+                            time.sleep(.075)
+                            if abs(self.sim.read(name))<.008:break
+                            if self.sim.snapshot.get('_id')!=vehicle:return
+                            self.sim.set(name,rest)
                 finally:
                     if (self.sim.snapshot.get('_id')==vehicle and
                             ((name in SPRING and self.sim.profile['icm']) or name in self.sim.springs)):
@@ -73,10 +101,12 @@ class Control:
                 return
 
     def release_all(self):
+        for index in list(self.keys):self.release_key(index)
         for index in list(self.active): self.release(index)
 
     def process(self):
         while True:
+            if self.keys:self.check_keys()
             try:
                 _,stamp,_,i,action,vehicle=self.pending.get(timeout=.1)
             except queue.Empty:
@@ -84,6 +114,9 @@ class Control:
                 continue
             try:
                 op=action[0]
+                if op!='up':
+                    # A held Shift or key must not combine with the next key.
+                    for index in list(self.keys):self.release_key(index,op!='emergency')
                 if op=='quit':
                     self.release_all()
                     return
@@ -108,7 +141,7 @@ class Control:
             except Exception:
                 logging.exception('Fout knop %s',i+1)
                 self.notice(i,'Geen actie')
-                if i in self.active:self.release(i)
+                if i in self.active or i in self.keys:self.release(i)
             finally:self.pending.task_done()
 
     def release_111(self,vehicle,start):
@@ -205,8 +238,25 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
-        if (train=='146 TTC' and name=='Throttle' and initial==0 and value>.1
-                and sim.snapshot.get('class')=='RVM_TTC_BR146_C'):
+        if name=='Reverser' and train=='CTC-5' and intermediate is None:
+            # Power locks the selector in this cab. See Sim.settle_power.
+            time.sleep(.095)
+            actual=sim.read(name)
+            if (abs(actual-value)>.002 and abs(sim.read('Throttle'))<.001
+                    and abs(sim.read('speed'))<.08 and not self.stopping and sim.valid()
+                    and sim.snapshot.get('_id')==vehicle and self.cancel_before<=start and active_game()):
+                sim.settle_power()
+                time.sleep(.12)
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,value)
+                time.sleep(.095)
+                actual=sim.read(name)
+            if abs(actual-value)>.002:self.notice(i,'Controleer')
+            return
+        released={'RVM_TTC_BR146_C':(('TrainBrake',.1),('DynamicBrake',.1)),
+                  'RVM_KAH_DB_ICE3M_EndCar-0_C':(('TrainBrake',0.),)}.get(sim.snapshot.get('class'))
+        if (train in ('146 TTC','ICE 3M') and name=='Throttle' and initial==0 and value>.1 and released):
             # A preset from Off can leave this handle at Min (zero effort).
             # Continue once only for a fresh request on a released locomotive.
             self.targets.pop(name,None)
@@ -218,8 +268,9 @@ class Control:
                 if (value not in sim.snapshot.get('_handles',{}).get(name,())
                         or sim.snapshot.get('_id')!=vehicle or self.stopping or not sim.valid()
                         or not active_game() or self.cancel_before>start or not self.pending.empty()
-                        or sim.read('lock') is not False or not at(sim.read('TrainBrake'),.1)
-                        or not at(sim.read('DynamicBrake'),.1) or not at(sim.read(name),.1)
+                        or sim.read('lock') is not False
+                        or not all(at(sim.read(brake),free) for brake,free in released)
+                        or not at(sim.read(name),.1)
                         or sim.snapshot.get('_id')!=vehicle or self.stopping or not sim.valid()
                         or not active_game() or self.cancel_before>start or not self.pending.empty()
                         or time.perf_counter_ns()-start>450_000_000):
@@ -247,6 +298,27 @@ class Control:
             if actual!=value or sim.snapshot.get('_id')!=vehicle:
                 self.notice(i,'Controleer')
                 return
+        if name in ('Valve363','Power363'):
+            # These levers move one detent per command. A single request for
+            # service from Running would stay at a neutral position, and Off
+            # from Hold would stay at run down.
+            gates=(.25,.41,.57,.73) if name=='Valve363' else (0.,.33,.67,1.)
+            previous=initial
+            self.targets.pop(name,None)
+            for attempt in range(len(gates)):
+                time.sleep(.075)
+                actual=sim.read(name)
+                if type(actual) not in (float,int):break
+                if abs(actual-value)<.008:return
+                if (attempt==len(gates)-1 or type(previous) not in (float,int)
+                        or not any(abs(actual-v)<.008 for v in gates)
+                        or not (previous+.005<actual<value or previous-.005>actual>value)):break
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                previous=actual
+                sim.set(name,value)
+            self.notice(i,'Controleer')
+            return
         if train in ('802 ×5','802 ×9','SNG 3') and name=='CombinedHandle' and value<=0:
             # Both cabs can stop at the edge of the continuous brake band.
             # The -.89 input is distinct from full service at -.90.
@@ -450,6 +522,53 @@ class Control:
             if abs(actual-.3)<.001:
                 self.targets[name]=(vehicle,.3,time.monotonic())
                 return
+        except (SimError,KeyError,TypeError):
+            pass
+        self.notice(i,'Controleer')
+
+    def hsp46_direction(self,i,goal,levels,vehicle):
+        """TSW locks the selector when the reverser handle is inserted in
+        neutral. Choose the direction with the handle out, then insert it."""
+        sim=self.sim
+        start=time.perf_counter_ns()
+        if levels!=(0,.5,1) or goal not in levels:return
+        def ready():
+            return (not self.stopping and sim.valid() and sim.snapshot.get('_id')==vehicle
+                    and self.cancel_before<=start and active_game()
+                    and abs(sim.read('Throttle'))<.005 and abs(sim.read('speed'))<.08)
+        def select():
+            sim.set('Reverser',goal)
+            time.sleep(.095)
+            return abs(sim.read('Reverser')-goal)<.002
+        try:
+            if sim.read('MasterKey')!=1:
+                self.notice(i,'Sleutel')
+                return
+            if not abs(sim.read('Throttle'))<.005:
+                self.notice(i,'Eerst nul')
+                return
+            if not abs(sim.read('speed'))<.08:
+                self.notice(i,'Sta stil')
+                return
+            current=sim.read('Reverser')
+            if abs(current-goal)<.002:return
+            if not ready():return
+            self.targets.pop('Reverser',None)
+            locked=abs(current-.5)<.002 and sim.read('DirectionEnabled') is not True
+            if not locked and select():return
+            if not ready():return
+            sim.set('MasterKey',0)
+            try:
+                for _ in range(10):
+                    time.sleep(.095)
+                    if sim.read('DirectionEnabled') is True:break
+                done=ready() and select()
+            finally:
+                # Without the handle the cab is inactive. Always put it back.
+                sim.set('MasterKey',1)
+            time.sleep(.095)
+            if (done and sim.read('MasterKey')==1
+                    and abs(sim.read('Reverser')-goal)<.002):return
         except (SimError,KeyError,TypeError):
             pass
         self.notice(i,'Controleer')
@@ -787,21 +906,23 @@ class Control:
             return
         if name=='USCutInButton':
             train=sim.profile['short']
-            service={'CTC-5':.65,'NJT ML':.6,'ALP-45DP':.6}.get(train)
-            node='BrakesCutIn' if train=='ALP-45DP' else 'BrakeCut-InButton'
+            service={'CTC-5':.65,'NJT ML':.6,'ALP-45DP':.6,'ALP-46':.6}.get(train)
+            node={'ALP-45DP':'BrakesCutIn','ALP-46':'BrakeCutIn_B' if vehicle[3]=='B' else 'BrakeCutIn'}.get(train,'BrakeCut-InButton')
+            # The ALP-46 lever rests at .51 between power and electric brake.
+            idle=(.51,.006) if train=='ALP-46' else (0,.005)
             if (action!=('hold',name,1,0) or service is None
                     or d.get('_special',{}).get(name)!=(1,0) or d.get('BrakeOut')!=1
                     or d.get('_nodes',{}).get(name)!=node):return
             start=time.perf_counter_ns()
             try:
-                if not abs(sim.read('Throttle'))<.005 or not abs(sim.read('TrainBrake')-service)<.002:
+                if not abs(sim.read('Throttle')-idle[0])<idle[1] or not abs(sim.read('TrainBrake')-service)<.002:
                     self.notice(i,'Dienstrem')
                     return
-                if train=='ALP-45DP':
+                if train in ('ALP-45DP','ALP-46'):
                     if not abs(sim.read('LocoBrake')-1)<.002:
                         self.notice(i,'Locrem')
                         return
-                    if not abs(sim.read('Reverser')-.66)<.004 or sim.read('MasterKey')!=1:
+                    if not abs(sim.read('Reverser')-.663)<.004 or sim.read('MasterKey')!=1:
                         self.notice(i,'Richting')
                         return
                 if sim.read('BrakeOut')!=1 or sim.read(name)!=0:return
@@ -916,7 +1037,8 @@ class Control:
             time.sleep(.075)
             if sim.read(name)!=goal:self.notice(i,'Controleer')
             return
-        if name in ('TapChanger','PBC294','Valve363','Panel294','Choice294','Air294','Start294','Reset294'):
+        if name in ('TapChanger','PBC294','Valve363','Panel294','Choice294','Air294','Start294','Reset294',
+                    'Power363','Reverser363','Panel363','Loco363'):
             start=time.perf_counter_ns()
             error=german_cabs.check_action(sim,action)
             if error:
@@ -975,8 +1097,13 @@ class Control:
                 return
             start=time.perf_counter_ns()
             if name in doors.RELEASE:
-                if (sim.read('DoorInterlock') is not True or
-                        doors.positions(train,vehicle[3],sim.read)!=(False,False)):
+                sides=doors.positions(train,vehicle[3],sim.read)
+                locked=sim.read('DoorInterlock') is True and sides==(False,False)
+                # On a sprinter the closed side stays available on the Doors page.
+                # A quick second press on Rijden or TSC-X must not open it.
+                stuck=(i in doors.PAGE_KEYS and train in doors.SPRINTERS and sides and any(sides)
+                       and not sides[doors.RELEASE.index(name)])
+                if not (locked or stuck):
                     self.notice(i,'Controleer')
                     return
             if name in doors.SIDED_CLOSE:
@@ -1090,12 +1217,14 @@ class Control:
             if name=='Reverser' and 'MasterKey' in d.get('_special',{}) and not d.get('MasterKey'):
                 self.notice(i,'Sleutel')
                 return
-            if name=='Reverser' and sim.profile['short'] in ('HSP46','Rotem','Palm Cloud','GP38-2') and op=='set':
+            if name=='Reverser' and sim.profile['short']=='HSP46' and op=='set':
+                self.hsp46_direction(i,args[1],levels,vehicle)
+                return
+            if name=='Reverser' and sim.profile['short'] in ('Rotem','Palm Cloud','GP38-2') and op=='set':
                 # This handle can be inserted while the selector is still locked.
                 # Query the live interlock again in case the last frame is stale.
                 start=time.perf_counter_ns()
-                expected=(0,.5,1) if sim.profile['short']=='HSP46' else (-1,0,1)
-                if levels!=expected or args[1] not in levels:return
+                if levels!=(-1,0,1) or args[1] not in levels:return
                 try:
                     if sim.read('DirectionEnabled') is not True:
                         self.notice(i,'Geblokkeerd')
@@ -1158,6 +1287,14 @@ class Control:
                 if held=='TrainBrake':self.release(index)
         if op=='key':
             if not tap(name):self.notice(i,'Open TSW')
+        elif op=='press':
+            # Handbrake wheels and starters only move while the key is down.
+            names=key_down(name)
+            if names is None:
+                self.notice(i,'Open TSW')
+                return
+            now=time.monotonic()
+            self.keys[i]=(names,vehicle,now+15,now)
         elif op=='pis':
             from pis import ready, TARGETS
             start=time.perf_counter_ns()
@@ -1200,7 +1337,7 @@ class Control:
                 self.icm_release(i,vehicle)
             else:
                 self.position(i,name,args[1],vehicle,observed=observed)
-                if (name=='PBC294' and name in sim.springs and
+                if (name in ('PBC294','Power363') and name in sim.springs and
                         any(held==name and owner==vehicle for held,_,owner in self.active.values())
                         and sim.snapshot.get('_id')==vehicle):
                     # A second key can explicitly select Hold before key-up.
@@ -1260,6 +1397,11 @@ class Control:
             # Two directions of one cab rocker must not release one another.
             nodes=getattr(sim,'nodes',{})
             if any(nodes.get(n,n)==nodes.get(name,name) for n,_,_ in self.active.values()):return
+            if name=='Power363' and down==1.:
+                # Run up is only reached from Hold.
+                if abs(sim.read(name)-rest)>=.008:self.position(i,name,rest,vehicle)
+                if (sim.snapshot.get('_id')!=vehicle or not abs(sim.read(name)-rest)<.008
+                        or self.stopping or not sim.valid() or not active_game()):return
             self.active[i]=(name,rest,vehicle)
             if (name in SPRING and self.sim.profile['icm']) or name in self.sim.springs:
                 sim.set(name,1,'Interacting')
@@ -1276,7 +1418,7 @@ class Control:
             if not sim.profile['icm']:
                 tap('BACKSPACE')
                 for index,(held,_,_) in list(self.active.items()):
-                    if held in ('TapChanger','PBC294'):self.release(index)
+                    if held in ('TapChanger','PBC294','Power363'):self.release(index)
                 return
             try:
                 for index,(held,_,_) in list(self.active.items()):

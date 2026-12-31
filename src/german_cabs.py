@@ -21,6 +21,10 @@ _AIR = 'Air294'
 _START = 'Start294'
 _RESET = 'Reset294'
 _VALVE = 'Valve363'
+_POWER = 'Power363'
+_WAY = 'Reverser363'
+_SEAT = 'Panel363'
+_LOCO = 'Loco363'
 
 
 def _actor(actor):
@@ -76,7 +80,14 @@ def direction_controls(train, cab, actor=''):
                     _RESET: ('TractionLockRelease_'+cab, (.5, 1.))}
         if train == 'BR 363' and model in _363:
             # Driving, lap and service application. Omit handle off and emergency.
-            return {_VALVE: ('DriversBrakeValve_'+cab, (.25, .57, .73))}
+            # The throttle is off, run down, hold, run up. Run up springs back.
+            # The reverser is a spring lever and needs the desk button first.
+            return {_VALVE: ('DriversBrakeValve_'+cab, (.25, .57, .73)),
+                    _POWER: ('Throttle_'+cab, (0., .33, .67, 1.)),
+                    _WAY: ('Reverser_'+cab, (0., .5, 1.)),
+                    _SEAT: ('Changeover_'+cab, (0, 1)),
+                    # Release, hold, apply. Hold keeps the pressure in the cylinder.
+                    _LOCO: ('IndependentBrakeValve_'+cab, (-1., 0., 1.))}
         return {}
     if cab not in ('F', 'B'):
         return {}
@@ -132,7 +143,10 @@ def invalid_selector(d):
 def power_reference(d):
     """Use for the idle check when operating keys or reversers."""
     tap = _available(d, _TAP)
-    return (_TAP, tap) if tap else ('Throttle', d.get('_handles', {}).get('Throttle'))
+    if tap:
+        return _TAP, tap
+    shunt = _available(d, _POWER)
+    return (_POWER, shunt) if shunt else ('Throttle', d.get('_handles', {}).get('Throttle'))
 
 
 def _speed_label(value, on):
@@ -163,6 +177,15 @@ def power_keys(d):
         return [Key('Tractie', icon, 'green', ('hold', _TAP, goal, .3), detail)
                 for icon, goal in (('minus', .2), ('plus', .4))] + [
                 Key('Nul', 'power', 'green', ('set', _TAP, 0.), detail, _near(value, 0.))]
+    if _available(d, _POWER):
+        value = d[_POWER]
+        detail = next((text for level, text in ((0., 'Uit'), (.33, '−'), (.67, 'Hold'), (1., '+'))
+                       if _near(value, level)), None)
+        if detail is None:
+            return None
+        return [Key('Tractie', icon, 'green', ('hold', _POWER, goal, .67), detail)
+                for icon, goal in (('minus', .33), ('plus', 1.))] + [
+                Key('Nul', 'power', 'green', ('set', _POWER, 0.), detail, _near(value, 0.))]
     return None
 
 
@@ -185,6 +208,8 @@ def notch_keys(d):
                          _speed_label(steps[j], steps[1]), _near(d['Throttle'], steps[j]))
                 for i,j in enumerate((0, 1, 2, 3, 5, 7, 10, 13))}
     keys = power_keys(d)
+    if keys and _available(d, _POWER):
+        return _notch_keys_363(d, keys)
     if keys:
         down, up, off = keys
         return {8: off, 9: down, 10: Key('Hold', 'levers', 'green', ('set', _TAP, .3), '',
@@ -224,15 +249,49 @@ def notch_keys(d):
             row[10]=Key('Tractie','unlock','orange' if can_reset else 'gray',
                         ('hold',_RESET,1,.5) if can_reset else (),'Reset')
         return row
+    return _valve_keys(d)
+
+
+def _valve_keys(d):
+    from layout import Key
     if _available(d, _VALVE) and any(_near(d[_VALVE], v) for v in (.25, .41, .57, .73)):
         return {19+i: Key(text, 'brake', 'orange', ('set', _VALVE, value), '', _near(d[_VALVE], value))
                 for i,(text,value) in enumerate((('Rijden', .25), ('Lap', .57), ('Rem meer', .73)))}
     return {}
 
 
+def direction_363(d):
+    """Selected direction: -1, 0 or 1. None when the feedback is unusable."""
+    info = d.get('Direction363')
+    value = info.get('Direction') if isinstance(info, dict) else None
+    return value if type(value) in (float, int) and value in (-1, 0, 1) else None
+
+
+def _notch_keys_363(d, keys):
+    from layout import Key
+    down, up, off = keys
+    row = {8: off, 9: down, 10: Key('Hold', 'levers', 'green', ('set', _POWER, .67), '',
+                                   _near(d[_POWER], .67)), 11: up}
+    if _available(d, _SEAT):
+        # Every press toggles the desk. Never offer to switch it off by accident.
+        on = d.get('Desk363')
+        row[12] = Key('Paneel', 'seat', 'green' if on is True else 'blue',
+                      ('hold', _SEAT, 1, 0) if on is False else (), d['_id'][3], on is True)
+    if _available(d, _WAY):
+        way = direction_363(d)
+        for i, (text, icon, goal, sign) in enumerate((('Vooruit', 'up', 1., 1),
+                                                      ('Achteruit', 'down', 0., -1))):
+            row[13+i] = Key(text, icon, 'green', ('hold', _WAY, goal, .5), '', way == sign)
+    if _available(d, _LOCO):
+        for i, (text, icon, goal) in enumerate((('Locrem', 'brake-', -1.), ('Locrem', 'brake+', 1.))):
+            row[22+i] = Key(text, icon, 'orange', ('hold', _LOCO, goal, 0.), '−' if goal < 0 else '+')
+    return {**row, **_valve_keys(d)}
+
+
 def check_action(sim, action):
     """Validate a special command immediately before dispatch. Return a short notice."""
-    if len(action) < 2 or action[1] not in (_TAP, _PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET):
+    if len(action) < 2 or action[1] not in (_TAP, _PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET,
+                                            _POWER, _WAY, _SEAT, _LOCO):
         return ''
     from simulator import SimError
     d, name = sim.snapshot, action[1]
@@ -246,8 +305,8 @@ def check_action(sim, action):
         current = sim.read(name)
         # Both shunting desks exist under the same vehicle. Read the channel
         # through DriverInput too, before acting on the vehicle-side endpoint.
-        if name in (_PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET):
-            anchor=_VALVE if name==_VALVE else _PBC
+        if name in (_PBC, _VALVE, _PANEL, _CHOICE, _AIR, _START, _RESET, _POWER, _WAY, _SEAT, _LOCO):
+            anchor=_VALVE if name in (_VALVE, _POWER, _WAY, _SEAT, _LOCO) else _PBC
             lever=current if name==anchor else sim.read(anchor)
             if sim.cab_node!=d['_nodes'][anchor] or not _near(sim.read('at_desk'),lever):
                 return 'Geen cabine'
@@ -276,8 +335,21 @@ def check_action(sim, action):
                             return 'Controleer'
                 elif selected!=side and not (selected=='' and action[2]<0):
                     return 'Paneel'
+            if name in (_WAY, _SEAT):
+                if not abs(sim.read('speed'))<.04:
+                    return 'Sta stil'
+                if _POWER not in sim.confirmed or not _near(sim.read(_POWER), 0.):
+                    return 'Eerst nul'
+                if name==_SEAT and not (sim.read('hand')>=.99 or sim.read('BrakeCylinder1')>=1.):
+                    return 'Rem'
+                if sim.read('Desk363') is not (name==_WAY):
+                    return 'Paneel' if name==_WAY else 'Controleer'
+            if name==_POWER and action[2]==1. and direction_363(
+                    {'Direction363': sim.read('Direction363')}) not in (-1, 1):
+                return 'Richting'
         if not _near(current, d[name]) and not (
-                action == ('set', _TAP, 0.) and any(_near(current, v) for v in d['_special'][_TAP])):
+                name in (_TAP, _POWER) and action == ('set', name, 0.)
+                and any(_near(current, v) for v in d['_special'][name])):
             return 'Controleer'
         if name == _TAP and action[2] == .4:
             if 'MasterKey' not in sim.confirmed or not _near(sim.read('MasterKey'), 1.):
@@ -300,8 +372,8 @@ def check_action(sim, action):
 def cancel_hold(active, action):
     """A later explicit detent or emergency supersedes a pending spring return."""
     for index, (role, _, vehicle) in list(active.items()):
-        if action[0] == 'emergency' and role == _TAP:
+        if action[0] == 'emergency' and role in (_TAP, _POWER):
             # A release still has to take a held lever out of run-up.
             active[index] = (role, 0., vehicle)
-        elif action[0] == 'set' and role in (_TAP, _PBC) and role == action[1]:
+        elif action[0] == 'set' and role in (_TAP, _PBC, _POWER) and role == action[1]:
             active.pop(index, None)

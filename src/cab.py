@@ -1,4 +1,5 @@
 """Shared actions and 8×4 layout for keyboard, calibrated API and practice cabs."""
+from dataclasses import replace
 from math import isfinite
 from layout import Key,nav,kb,hold,layout,PAGE_TITLES
 from profiles import CATALOG,GROUPS,UNKNOWN
@@ -477,8 +478,11 @@ def build(page,p,d,status='Offline',level=65):
     def toggle(title,icon,key,name,color='yellow'):
         return button(title,icon,key,name,color,('step',name,(0,1),1,True))
     def duo(title,icon,inc,dec,name,color='blue'):
-        return [button(title+' +',icon,inc,'',color,('set',name,1)),
-                button(title+' –',icon,dec,'',color,('set',name,0))]
+        keys=[button(title+' +',icon,inc,'',color,('set',name,1)),
+              button(title+' –',icon,dec,'',color,('set',name,0))]
+        # The game turns these only while its key is held down.
+        return [replace(k,action=('press',k.action[1])) if name in ('hand','Engine') and k.action[0]=='key'
+                else k for k in keys]
     def adj(title,name,up,down):
         if not demo and name=='DynamicBrake' and handles.guarded_power(d.get('class')):
             steps=handles.shared_brake(d)
@@ -538,7 +542,7 @@ def build(page,p,d,status='Offline',level=65):
     horn=kb('Tyfoon','horn','SPACE','cyan')
     door_l=button('Links','doorL','Y','PassengerDoor_FL','green')
     door_r=button('Rechts','doorR','U','PassengerDoor_FR','green')
-    door_pair=doors.pair(p['short'],d) if page!='cabine' else None
+    door_pair=doors.pair(p['short'],d,page) if page!='cabine' else None
     if door_pair:
         def door_key(title,icon,role,opened):
             if not role:
@@ -596,7 +600,7 @@ def build(page,p,d,status='Offline',level=65):
                                for label,icon,v in [('Vooruit','up',ahead),('Neutraal','minus',neutral),('Achteruit','down',reverse)]]
         if direction and p['short'] in ('ICE 3M','ICE T','ÖBB 4024'):
             center=Key('Uit','power','gray',('set','Reverser',neutral),'Richting',abs(d['Reverser']-neutral)<.02)
-        if direction and not demo and p['short'] in ('HSP46','Rotem','Palm Cloud','GP38-2') and d.get('DirectionEnabled') is False:
+        if direction and not demo and p['short'] in ('Rotem','Palm Cloud','GP38-2') and d.get('DirectionEnabled') is False:
             forward=Key('Vooruit','up','gray',forward.action,'Geblokkeerd',forward.active)
             back=Key('Achteruit','down','gray',back.action,'Geblokkeerd',back.active)
         if not demo and p['short']=='BR 294' and isinstance(d.get('Direction294'),dict):
@@ -715,10 +719,18 @@ def build(page,p,d,status='Offline',level=65):
         if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
             out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
                        'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
-        if (page=='opstart' and not demo and p['short'] in ('CTC-5','NJT ML','ALP-45DP')
+        if (page=='opstart' and not demo and p['short'] in ('CTC-5','NJT ML','ALP-45DP','ALP-46')
                 and extra.get('USCutInButton')==(1,0) and 'USCutInButton' in d):
             # The spring button cannot indicate whether the valve is cut in.
             off=d.get('BrakeOut')
+            if extra.get('PantoSwitch')==(0,.5,1) and 'PantoSwitch' in d:
+                # Keep all four power keys. ACSES also has a key on Rijden.
+                # TSW raises the pantograph only after about four seconds.
+                out[12:14]=out[11:13]
+                out[10]=Key('Panto +','pantograph','blue',('hold','PantoSwitch',1,.5),'Vasthouden',d['PantoSwitch']>.75)
+                out[11]=Key('Panto –','pantograph','blue',('hold','PantoSwitch',0,.5),'Vasthouden',d['PantoSwitch']<.25)
+            elif p['short']=='ALP-46':
+                out[10:14]=out[9:13]
             out[9]=Key('Remkraan','brake','green' if off==0 else 'yellow' if off==1 else 'gray',
                        ('hold','USCutInButton',1,0) if off==1 else (),
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)

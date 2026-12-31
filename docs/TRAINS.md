@@ -260,12 +260,12 @@ The driving strip uses step keys. On **Notches**, check the side shown on **Pane
 
 **BR 363** · Dresden – Leipzig, Dresden – Riesa · 2 cab classes · PZB
 
-- **Direct driving controls** — driver's brake valve on Notches
+- **Direct driving controls** — driver's brake valve on Notches · power handle with run-up and hold · spring-centred reverser · independent brake
 - **Direct safety controls** — PZB switch · Sifa switch
 - **Direct lights** — Cab · Gauges · Front L · Front top · Front R · Rear L · Rear top · Rear R
-- **Shortcuts** — power +/− `A`/`D` · train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
+- **Shortcuts** — train brake +/− `apostrophe`/`semicolon` · direction +/− `W`/`S` · master key `CTRL+W` · horn `SPACE` · wipers +/− `V`/`SHIFT+V` · Wachsam `PAGEDOWN` · Release (Frei) `END` · Befehl `DELETE`
 
-Power and braking use step keys. When TSW identifies the left or right desk, check **Notches** for the separate driver’s brake valve. The six front and rear lamps are mapped separately.
+When TSW identifies the left or right desk, **Notches** shows its direct controls. Press **Panel** once before choosing a direction. It lights up while that desk is active. Hold **Power +** to run up. Releasing it holds the power. The independent brake keeps its pressure until you hold **Loco brake −**. Without an identified desk, power and braking use step keys. The six front and rear lamps are mapped separately.
 
 <a name="de-driving-trailers-and-cab-cars"></a>
 
@@ -533,7 +533,7 @@ In neutral, insert the control plug with **Start-up → Master key**. Select dir
 
 **ALP-46** · Morristown · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · brake cut-in button and valve feedback · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Boarding · Gauges · Headlight · Rear light · Markers
 - **Shortcuts** — doors `Y`/`U`

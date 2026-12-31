@@ -121,7 +121,8 @@ FAST = ('class','vehicle','speed','atbspeed','Throttle','TrainBrake','Reverser',
         'ATBFuse','atbrun','atbcut','atbcab','atbon','atb','atbhud','atbstop','alerter')
 STARTUP_FIELDS = frozenset(('EmergencyValve','TrainBrake','CombinedHandle','Throttle','TapChanger',
     'BrakeRocker','Reverser','MasterKey','BrakeCutIn','CabEnable','CabActive','BrakeHandle',
-    'BrakeValve','ArrowHandle','ArrowPlug','LocoBrake','PBC294','Valve363',*handles.TUBE_SWITCHES))
+    'BrakeValve','ArrowHandle','ArrowPlug','LocoBrake','PBC294','Valve363','Power363','Reverser363',
+    'Panel363','Loco363',*handles.TUBE_SWITCHES))
 SLOW = tuple(n for n in FIELDS if n not in FAST)
 
 def decode(entries,by_path=BY_PATH):
@@ -293,6 +294,20 @@ class Sim:
     def changed(self,details=False):
         if details:self.dirty.set()
         self.wake.set()
+
+    def settle_power(self):
+        """Release the CTC-5 selector after power. A jump to idle leaves it
+        locked. Input .02 stays in the idle notch, so no power is requested."""
+        identity=self.identity
+        if (not identity or self.snapshot.get('_id')!=identity or self.profile['short']!='CTC-5'
+                or 'Throttle' not in self.confirmed or self.read('Throttle')!=0):
+            raise SimError('Geen nulstand')
+        node=quote(self.nodes.get('Throttle','Throttle'),safe='')
+        try:
+            self.request(f'set/{ACTOR}/{node}.InputValue?Value=0.0200000','PATCH',.40)
+            time.sleep(.12)
+        finally:
+            if self.identity==identity:self.set('Throttle',0.)
 
     def set(self,name,value,prop='InputValue'):
         identity=self.identity
@@ -470,6 +485,9 @@ class Sim:
                 self.fields['ValveDemand']=(ACTOR+'/Simulation/ForceRunDown_1.TrainBrake','TrainBrake')
             elif p['short'] in doors.TRAINS:
                 self.fields.update(doors.feedback(p['short'],side,ACTOR))
+            elif p['short']=='BR 363' and side in ('L','R'):
+                self.fields['Direction363']=(ACTOR+'.Function.HUD_GetDirection',None)
+                self.fields['Desk363']=(ACTOR+'/Changeover_'+side+'.Function.IsSet','ReturnValue')
             elif actor=='RVM_DLG_DB_BR294_C' and side in ('L','R'):
                 self.fields['Desk294']=(ACTOR+'.Function.GetActiveControlStand',None)
                 self.fields['BrakeMode294']=(ACTOR+'.Function.GetBrakeSelection','State')
@@ -506,6 +524,8 @@ class Sim:
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             elif p['short']=='ALP-45DP':
                 self.fields['BrakeOut']=(ACTOR+'.Property.CurrentBrakeMode','Value')
+            elif p['short']=='ALP-46' and side in ('F','B'):
+                self.fields['BrakeOut']=(ACTOR+'.Property.AutomaticBrake_'+side+'_Mode','Value')
             if 'ParkApply' in self.special and p['short']!='66 TTC':
                 # The BR 185.2 can report IsApplied even with its valve in
                 # release and no force. Use the actual spring brake feedback.
@@ -543,8 +563,9 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','SequenceHorn','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
+                                 'Power363','Reverser363','Panel363','Loco363',
                                  *doors.BUTTONS,'Sander','USCutInButton','Bell','BrakeRocker',
-                                 'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
+                                 'BrakeTest','Cleaning','Dispatch','PantoSwitch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:
             if self.again('check:'+k,exc):self.pending_checks.append(k)

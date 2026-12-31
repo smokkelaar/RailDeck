@@ -117,12 +117,23 @@ class SteamCab(TestCase):
         d = dict(desk(), Blower=.427, Damper_F=.427, CylinderCocks=.3, FireboxDoor=.7)
         keys = steam.keys('opstart', d)
         self.assertEqual([k.action for k in keys[2:4]], [('set', 'Blower', .4), ('set', 'Blower', .5)])
-        self.assertFalse(any(keys[i].action for i in (0, 1, 8, 9)))
+        self.assertFalse(any(keys[i].action for i in (0, 8, 9)))
+        # The automatic fireman can stop the firebox door halfway.
+        self.assertEqual(keys[1].action, ('set', 'FireboxDoor', 0.))
+        self.assertEqual(steam.keys('opstart', dict(d, FireboxDoor=.3))[1].action, ('set', 'FireboxDoor', 1.))
+        self.assertTrue(steam.valid_position(d, 'FireboxDoor', 0., .7))
+        self.assertFalse(steam.valid_position(d, 'FireboxDoor', 0., .3))
         self.assertTrue(steam.valid_position(d, 'Blower', .5, .4270001))
         for changed in (.2, .4, .5, None, False, float('nan'), float('inf')):
             self.assertFalse(steam.valid_position(d, 'Blower', .5, changed))
         for goal in (True, None, .45, -.1, 1.1, float('nan')):
             self.assertFalse(steam.valid_position(d, 'Blower', goal, .427))
+
+    def test_blower_accepts_the_node_name_listed_by_tsw(self):
+        d = desk()
+        d['_nodes'] = {**d['_nodes'], 'Blower': 'bLower'}
+        self.assertTrue(any(k.action[:2] == ('set', 'Blower') for k in steam.keys('opstart', d)))
+        self.assertTrue(steam.valid_position(dict(d, Blower=.5), 'Blower', .6, .5))
 
     def test_missing_or_unconfirmed_control_cannot_request_a_write(self):
         for invalid in ({'demo': True}, {'class': 'other'}, {'_id': None}, {'_profile': {}},
