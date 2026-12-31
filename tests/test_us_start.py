@@ -93,8 +93,8 @@ class USStart(TestCase):
                 tested.add(actor)
                 sim,d,ctrl=self.bench(actor)
                 d.update(Throttle=.2 if ac else 0,TrainBrake=.6 if ac else .65,LocoBrake=1,USLead=1)
-                if short=='SD40-2':d.update(USLeadMax=2,USFreightMax=2)
-                for index,role,goal in ((9,'USFreight',1 if ac or short=='SD40-2' else .5),(13,'USLead',0)):
+                if short in ('SD40-2','SD40 TTC'):d.update(USLeadMax=2,USFreightMax=2)
+                for index,role,goal in ((9,'USFreight',1 if ac or short in ('SD40-2','SD40 TTC') else .5),(13,'USLead',0)):
                     key=lambda: cab.build('opstart',p,d)[index]
                     action=key().action
                     self.assertEqual(action,('set',role,goal))
@@ -119,7 +119,7 @@ class USStart(TestCase):
         self.assertEqual(len(tested),7)
 
     def test_sd40_does_not_assume_the_gp38_valve_scale(self):
-        for actor in ('SD40-2_RVM_C','RVM_SD40-2_YN2_C'):
+        for actor in ('SD40-2_RVM_C','RVM_SD40-2_YN2_C','RVM_TTC_SD40-2_C'):
             sim,d,ctrl=self.bench(actor)
             d.update(Throttle=0,TrainBrake=.65,LocoBrake=1,USLead=1,USFreight=0)
             for index,role in ((9,'USFreight'),(13,'USLead')):

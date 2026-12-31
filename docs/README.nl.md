@@ -15,6 +15,8 @@ Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een S
 3. Via **Taal** in het venster of **Menu → Deck → Taal** op de XL wissel je zonder herstart. RailDeck bewaart je voorkeur. De taal van TSW zelf blijft gelijk. Voor Chinese en Japanse tekst gebruikt RailDeck de bijbehorende Windows-lettertypen.
 4. Verwijderen kan via de geïnstalleerde apps van Windows. De kalibratie en taalkeuze blijven bewaard in `%LOCALAPPDATA%\RailDeck`.
 
+Met **Zoeken** of **Ctrl+F** vind je knoppen voor de actieve trein. Probeer bij de Koploper bijvoorbeeld **parkeerrem**, **rijrichting** of **ATB**. Kies met de pijltjestoetsen een resultaat en druk op **Enter**. RailDeck opent de pagina en markeert de knop zes seconden op het scherm en op de XL. De trein ontvangt geen opdracht. Ga voor het bedienen terug naar TSW.
+
 ### Vanuit de broncode starten
 
 1. Installeer [Python voor Windows](https://www.python.org/downloads/windows/) met de Python Launcher en Tcl/Tk. Getest met Python 3.12 x64.

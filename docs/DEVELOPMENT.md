@@ -21,6 +21,7 @@ RailDeck runs one instance per session. After a screen-only demo, close RailDeck
 | Window and virtual levers | [app.py](../src/app.py), [virtual.py](../src/virtual.py) |
 | Train detection | [profiles.py](../src/profiles.py), [inventory.json](../src/inventory.json) |
 | Pages, key positions and artwork | [cab.py](../src/cab.py), [layout.py](../src/layout.py), [keyart.py](../src/keyart.py) |
+| Find and highlight a control | [finder.py](../src/finder.py), [finder_window.py](../src/finder_window.py) |
 | TSW connection and cab discovery | [simulator.py](../src/simulator.py), [discover.py](../src/discover.py) |
 | Commands, feedback and keyboard fallback | [controller.py](../src/controller.py), [windows_io.py](../src/windows_io.py) |
 | Handles and lighting | [handles.py](../src/handles.py), [lamps.py](../src/lamps.py) |

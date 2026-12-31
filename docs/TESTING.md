@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **24 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **25 profiles**.
 
-**794 of 967 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**799 of 967 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -135,7 +135,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 14 / 17 | Partial | 0.5 |
 | [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 15 / 19 | Recorded | 1.1 |
 | [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 18 / 20 | Recorded | 1.3 |
-| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 21 | Pending | — |
+| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 16 / 21 | Recorded | 2.7 |
 | [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 19 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 19 | Pending | — |
 
@@ -155,7 +155,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **NJT ALP-46** — master key, power handle, reverser
 - **NJT Arrow III** — engine run, exterior bell, shared direction and power handle, traction control cut-in
 - **NJT Multi-Level Cab Car** — brake cut-in button, master key
-- **SD40-2 TTC** — control switch, engine run, exterior bell, freight brake cut-in, generator field, independent brake, MU-2A lead selector, power handle, reverser, sander
+- **SD40-2 TTC** — control switch, engine run, freight brake cut-in, MU-2A lead selector, power handle
 - **Tri-Rail Rotem Bi-Level Cab Car** — brake cut-in, control switch, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser, sander
 - **Tri-Rail Rotem Bi-Level Palm Cloud** — brake cut-in, control switch, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser, sander
 

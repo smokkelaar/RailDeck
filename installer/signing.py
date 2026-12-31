@@ -34,8 +34,8 @@ def configured():
 
 def external_file(key, expected=None):
     p = Path(os.environ.get(key, ''))
-    if not p.is_absolute() or not p.is_file():
-        raise ValueError(f'Set {key} to an absolute file path.')
+    if not p.is_absolute() or not p.is_file() or p.stat().st_size == 0:
+        raise ValueError(f'Set {key} to the absolute path of a nonempty file.')
     p = p.resolve()
     if p.is_relative_to(ROOT) or (expected and p.name.lower() != expected):
         raise ValueError(f'Check {key}. Use the original file outside the source tree.')
@@ -43,13 +43,19 @@ def external_file(key, expected=None):
 
 
 def check_metadata(file):
+    def public_text(value):
+        return isinstance(value, str) and value.strip() and value.isprintable()
+
     try:
         data = json.loads(Path(file).read_text(encoding='utf-8-sig'))
     except (OSError, ValueError):
         raise ValueError('Cannot read Artifact Signing metadata.') from None
     required = {'Endpoint', 'CodeSigningAccountName', 'CertificateProfileName'}
     if (not isinstance(data, dict) or set(data) - required - {'CorrelationId', 'ExcludeCredentials'}
-            or not all(isinstance(data.get(k), str) and data[k].strip() for k in required)
+            or not all(public_text(data.get(k)) for k in required)
+            or ('CorrelationId' in data and not public_text(data['CorrelationId']))
+            or not isinstance(data.get('ExcludeCredentials', []), list)
+            or not all(public_text(value) for value in data.get('ExcludeCredentials', []))
             or not re.fullmatch(r'https://[a-z0-9]+\.codesigning\.azure\.net/?', data['Endpoint'])):
         raise ValueError('Use public Artifact Signing profile metadata and a regional Microsoft endpoint.')
 

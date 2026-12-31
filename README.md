@@ -43,6 +43,8 @@ Demo uses simplified physics and a fictional route. Live driving requires TSW 7 
 
 ## How the controls work
 
+**Looking for a switch?** In the RailDeck window, press **Ctrl+F**, type a name such as **parking brake** or **ATB** and select **Show key**. RailDeck opens the page and outlines the key on the XL and the screen for six seconds. This does not operate the train.
+
 **Menu** takes you back to one home screen. Open **Drive** for direction, doors and horn, **Lights** for the switches available in your cab or **Gauges** for live readings. The bottom row on driving pages keeps power, brakes and emergency braking within reach.
 
 In Auto, RailDeck reads the active vehicle through the local TSW API at `127.0.0.1:31270`. It matches the vehicle class, checks the active cab where available and selects the corresponding controls. An unknown train gets basic controls. The connection key stays on your computer.

@@ -484,7 +484,7 @@ class Sim:
                 self.fields['PowerNotch']=(ACTOR+'/MasterController.Function.GetCurrentOutputValue','ReturnValue')
             elif p['short']=='AC4400':
                 self.fields['PowerNotch']=(ACTOR+'/ThrottleAndBrake.Function.GetCurrentOutputValue','ReturnValue')
-            if p['short']=='SD40-2':
+            if p['short'] in ('SD40-2','SD40 TTC'):
                 # Read only on a deliberate start-up action, not every frame.
                 for role,(node,_) in protection.freight_valves(p['short']).items():
                     self.fields[role+'Max']=(ACTOR+'/'+node+'.Function.GetMaximumInputValue','ReturnValue')

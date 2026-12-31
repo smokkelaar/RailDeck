@@ -19,7 +19,7 @@ from installer import build, signing
 
 class Signing(unittest.TestCase):
     def setUp(self):
-        scratch = tempfile.TemporaryDirectory(dir=ROOT/'installer', prefix='QA & signing ')
+        scratch = tempfile.TemporaryDirectory(prefix='QA & signing ')
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
         self.out = self.root/'out'
@@ -28,12 +28,13 @@ class Signing(unittest.TestCase):
         self.app = self.payload/'RailDeck.exe'
         self.app.write_bytes(b'unsigned fixture')
         self.tool = self.root/'signtool.exe'
-        self.tool.touch()
+        self.tool.write_bytes(b'fixture')
+        self.stdout = io.StringIO()
         self.args = ['--payload',str(self.payload),'--out',str(self.out)]
         env = {'SystemRoot':str(self.root),signing.TOOL:str(self.tool)}
         for context in (patch.dict(os.environ,env,clear=True),
                         patch.object(signing,'ROOT',self.root/'checkout'),
-                        patch.object(sys,'platform','win32'), redirect_stdout(io.StringIO()),
+                        patch.object(sys,'platform','win32'), redirect_stdout(self.stdout),
                         redirect_stderr(io.StringIO())):
             self.enterContext(context)
         self.process = self.enterContext(patch('subprocess.run',side_effect=self.simulate))
@@ -112,6 +113,7 @@ class Signing(unittest.TestCase):
         self.assertEqual(self.process.call_args_list[1].args[0][8:-1],['/s','My','/sha1','C'*40])
         self.assertEqual(self.app.read_bytes(),b'unsigned fixture')
         exe=next(self.out.glob('*.exe'))
+        self.assertEqual(set(self.out.iterdir()),{exe,exe.with_suffix('.exe.sha256')})
         self.assertEqual(exe.with_suffix('.exe.sha256').read_text(),
                          hashlib.sha256(b'signed').hexdigest()+'  '+exe.name+'\n')
 
@@ -126,19 +128,28 @@ class Signing(unittest.TestCase):
         self.assertIn("!uninstfinalize", (ROOT/'installer'/'RailDeck.nsi').read_text(encoding='utf8'))
 
     def test_no_private_files_in_reused_payload(self):
-        (self.payload/'_internal'/'credentials.pfx').touch()
-        with self.assertRaises(RuntimeError):
-            build.main(['--unsigned',*self.args])
+        for name in ('credentials.pfx','local.PVK','.env','.env.local','test.env','fixture.cer',
+                     'signtool.exe','Azure.CodeSigning.Dlib.dll'):
+            with self.subTest(name=name):
+                path=self.payload/'_internal'/name
+                path.touch()
+                with self.assertRaises(RuntimeError):
+                    build.main(['--unsigned',*self.args])
+                path.unlink()
         self.process.assert_not_called()
 
-    def test_cloud_identity_and_public_metadata_only(self):
+    def cloud_fixture(self):
         dll=self.root/'Azure.CodeSigning.Dlib.dll'
-        dll.touch()
+        dll.write_bytes(b'fixture')
         profile=self.root/'profile.json'
         os.environ.update({signing.DLIB:str(dll),signing.METADATA:str(profile)})
         data=dict(Endpoint='https://weu.codesigning.azure.net',CodeSigningAccountName='example',
                   CertificateProfileName='release')
         profile.write_text(json.dumps(data))
+        return dll,profile,data
+
+    def test_cloud_identity_and_public_metadata_only(self):
+        dll,profile,data=self.cloud_fixture()
         build.main(['--sign',*self.args])
         cmd=self.process.call_args_list[0].args[0]
         self.assertEqual(cmd[8:-1],['/dlib',str(dll),'/dmdf',str(profile)])
@@ -148,3 +159,77 @@ class Signing(unittest.TestCase):
             with self.assertRaises(ValueError):signing.Signer.load()
         os.environ[signing.CERT]='A'*40
         with self.assertRaisesRegex(ValueError,'exactly one'):signing.Signer.load()
+
+    def test_cloud_preflight_is_local_only(self):
+        _,profile,data=self.cloud_fixture()
+        data.update(CorrelationId='example',ExcludeCredentials=['EnvironmentCredential'])
+        profile.write_text(json.dumps(data))
+        build.main(['--check-signing',*self.args])
+        self.assertIn('Azure local preflight',self.stdout.getvalue())
+        self.assertFalse(self.out.exists())
+        self.process.assert_not_called()
+
+    def test_cloud_preflight_rejects_empty_files_and_invalid_optional_fields(self):
+        dll,profile,data=self.cloud_fixture()
+        for path in (self.tool,dll,profile):
+            with self.subTest(file=path.name):
+                content=path.read_bytes()
+                path.write_bytes(b'')
+                with self.assertRaises(SystemExit):build.main(['--check-signing'])
+                path.write_bytes(content)
+        for change in (dict(ExcludeCredentials=42),dict(ExcludeCredentials='text'),
+                       dict(ExcludeCredentials=[' ']),dict(ExcludeCredentials=[{}]),
+                       dict(CorrelationId={}),dict(CorrelationId='\n')):
+            with self.subTest(change=change):
+                profile.write_text(json.dumps({**data,**change}))
+                with self.assertRaises(SystemExit):build.main(['--check-signing'])
+        self.process.assert_not_called()
+
+    def test_selected_profile_cannot_be_bundled_under_an_arbitrary_name(self):
+        _,profile,_=self.cloud_fixture()
+        copied=self.payload/'_internal'/'selected-profile.json'
+        copied.write_bytes(profile.read_bytes())
+        os.environ[signing.METADATA]=str(copied)
+        for mode in ('--sign','--unsigned'):
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError,signing.METADATA):
+                build.main([mode,*self.args])
+        self.process.assert_not_called()
+
+    def test_existing_release_files_are_never_overwritten(self):
+        os.environ[signing.CERT]='C'*40
+        for name in ('setup','checksum','both'):
+            with self.subTest(existing=name):
+                out=self.out/name
+                out.mkdir(parents=True)
+                setup,digest=build.release_paths(out)
+                if name!='checksum':setup.write_bytes(b'previous setup')
+                if name!='setup':digest.write_bytes(b'previous digest')
+                before={p:p.read_bytes() for p in out.iterdir()}
+                with self.assertRaises(FileExistsError):
+                    build.main(['--sign','--out',str(out)])
+                self.assertEqual({p:p.read_bytes() for p in out.iterdir()},before)
+        self.process.assert_not_called()
+
+    def test_interrupted_publication_preserves_other_files(self):
+        self.out.mkdir()
+        other=self.out/'unrelated.exe'
+        other.write_bytes(b'keep')
+        rename=Path.rename
+        for target in build.release_paths(self.out):
+            def blocked(path,destination):
+                if destination==target:raise PermissionError('synthetic lock')
+                return rename(path,destination)
+            with self.subTest(target=target.name), patch.object(Path,'rename',blocked):
+                with self.assertRaises(PermissionError):build.main(['--unsigned',*self.args])
+                self.assertEqual(list(self.out.iterdir()),[other])
+                self.assertEqual(other.read_bytes(),b'keep')
+
+    def test_conflict_after_compile_does_not_replace_another_setup(self):
+        setup,digest=build.release_paths(self.out)
+        def compile_and_race(*args,**kwargs):
+            self.simulate(*args,**kwargs)
+            setup.write_bytes(b'other build')
+        self.process.side_effect=compile_and_race
+        with self.assertRaises(FileExistsError):build.main(['--unsigned',*self.args])
+        self.assertEqual(setup.read_bytes(),b'other build')
+        self.assertFalse(digest.exists())

@@ -108,4 +108,8 @@ Geannuleerd|Cancelled|Abgebrochen|Annulé|Cancelado|已取消|キャンセル
 Niet instappen|Do not board|Nicht einsteigen|Ne pas monter|No subir|请勿上车|ご乗車できません
 Geen bestemming|No destination|Kein Ziel|Sans destination|Sin destino|无终点站|行先なし
 Geen treffers|No results|Keine Treffer|Aucun résultat|Sin resultados|无结果|該当なし
+Knop zoeken|Find a control|Taste finden|Trouver une commande|Buscar un mando|查找控制键|操作を検索
+Toon knop|Show key|Taste zeigen|Afficher la touche|Mostrar tecla|显示按键|キーを表示
+Kolom|Column|Spalte|Colonne|Columna|列|列
+De knop licht op zonder de bediening uit te voeren.|The key lights up without sending a command.|Die Taste leuchtet auf, ohne einen Befehl zu senden.|La touche s’allume sans envoyer de commande.|La tecla se ilumina sin enviar ninguna orden.|仅突出显示按键，不会发送指令。|キーの位置を示すだけで、操作は実行しません。
 """

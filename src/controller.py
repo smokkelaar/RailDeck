@@ -697,7 +697,7 @@ class Control:
             try:
                 # A raw 1 means Freight on these SD40-2s. On another valve
                 # scale the same command could select Passenger instead.
-                if train=='SD40-2' and sim.read(name+'Max')!=binding[1][-1]:
+                if train in ('SD40-2','SD40 TTC') and sim.read(name+'Max')!=binding[1][-1]:
                     self.notice(i,'Controleer')
                     return
                 if (not abs(sim.read('Throttle')-idle)<.005

@@ -51,7 +51,7 @@ def freight_valves(train):
     if train not in ('GP38-2','SD40-2','SD40 TTC','AC4400'):return {}
     valve='CutOffPilotValve' if train in ('SD40-2','SD40 TTC') else 'BrakeCutoutValve'
     # The SD40-2 uses raw valve positions, unlike the GP38-2's 0..1 scale.
-    levels=(0,1) if train=='AC4400' else (0,1,2) if train=='SD40-2' else (0,.5,1)
+    levels=(0,1) if train=='AC4400' else (0,1,2) if train in ('SD40-2','SD40 TTC') else (0,.5,1)
     return {'USFreight':(valve,levels),'USLead':('MU-2A_Valve',levels)}
 
 

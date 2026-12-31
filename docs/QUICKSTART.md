@@ -40,6 +40,10 @@ The demo uses a fictional route and simplified train protection. Camera and HUD 
 
 ## Find the controls
 
+In the RailDeck window, click **Search** or press **Ctrl+F**. Search by label, page or keyboard shortcut. Try **parking brake**, **direction** or **ATB** on the Koploper. Use ↑ and ↓ to see each result on the 32-key layout. Press **Enter** or click **Show key** to open its page and highlight the key for six seconds. Press **Esc** to close the search.
+
+Search follows the active train and the controls available when you open it. Open it again after changing cabs. A result only locates a key. To operate a live train, return to TSW and use the physical controls.
+
 Press **Menu** or **Esc** in RailDeck to return home. Open **Drive** for doors, direction and horn, **Lights** for cab and passenger lighting, **Safety** for the selected train's systems or **Gauges** for instrument readings.
 
 Select **Language** in the window or **Menu → Deck → Language** on the XL. RailDeck remembers your choice. Install the corresponding Windows fonts for Chinese or Japanese if characters are missing.

@@ -116,6 +116,8 @@ class App:
         self.pressed=set()
         self.mouse=None
         self.cursor=None
+        self.finder=None
+        self.highlight=None
         self.display=[]
         self.lastcheck=0
         self.laststatus=None
@@ -151,12 +153,14 @@ class App:
         self.train=label(header,'',18,62,18 if s>72 else 15,WHITE)
         self.live=label(header,'',width-18,62,13,MUTED,right=True)
         self.navigation={}
-        for i,(name,fn) in enumerate([('Taal',lambda:self.go('lang')),('Menu',lambda:self.go('menu')),('Treinen',lambda:self.go('fleet')),
-                                       ('Demo',self.restart),('Auto TSW',self.connect)]):
+        links=[('Zoeken',self.find),('Taal',lambda:self.go('lang')),('Menu',lambda:self.go('menu')),
+               ('Treinen',lambda:self.go('fleet')),('Demo',self.restart),('Auto TSW',self.connect)]
+        step=min(94,(width-244)//len(links))
+        for i,(name,fn) in enumerate(links):
             b=tk.Button(header,text=name,command=fn,bg='#11304a',fg=WHITE,relief='flat',
                         activebackground=CYAN,activeforeground=BG,bd=0,cursor='hand2',font=('Segoe UI Semibold',-14))
             self.navigation[name]=b
-            b.place(x=width-18-94*(5-i),y=14,width=86,height=33)
+            b.place(x=width-18-step*(len(links)-i),y=14,width=step-6,height=33)
         self.header_language()
         self.canvas=c=tk.Canvas(w,width=dw,height=dh,bg='#0c2032',highlightthickness=0)
         c.grid(row=1,column=0,padx=(18,16))
@@ -177,6 +181,7 @@ class App:
         c.bind('<ButtonRelease-1>',self.release)
         c.bind('<Motion>',self.hover)
         w.bind('<Escape>',lambda e:self.go('menu'))
+        w.bind('<Control-f>',self.find)
         self.thread=None
         if not screen:
             self.thread=threading.Thread(target=deck_io,args=(self,),daemon=True)
@@ -187,6 +192,34 @@ class App:
     def go(self,page):
         self.desk.goto(page)
         self.lastdraw=0
+
+    def find(self,event=None):
+        from finder_window import FinderWindow
+        if self.finder and self.finder.window.winfo_exists():
+            return self.finder.focus()
+        if not self.desk.d:
+            self.desk.notify(-1,'Geen rit')
+            self.lastdraw=0
+            return 'break'
+        self.finder=FinderWindow(self.win,self.desk,draw,self.show_key)
+        return 'break'
+
+    def show_key(self,item,generation):
+        # A search result is a location, never a stored cab command.
+        if not self.desk.d or generation!=self.desk.generation:return
+        self.go(item.page)
+        key=self.desk.keys()[item.index]
+        if key.action!=item.key.action or key.label!=item.key.label:
+            self.desk.notify(-1,'Nogmaals')
+            return
+        self.highlight=(item,generation,time.monotonic()+6.)
+        self.priority=(item.index,)
+
+    @staticmethod
+    @lru_cache(32)
+    def highlight_image(*args):
+        from finder_window import outlined
+        return outlined(draw(*args))
 
     def header_language(self):
         for name,b in self.navigation.items():
@@ -201,6 +234,7 @@ class App:
             set_language(lang)
             logging.warning('Cannot save language setting')
         draw.cache_clear()
+        self.highlight_image.cache_clear()
         clear_cache()
         self.header_language()
         self.v.canvas.destroy()
@@ -317,6 +351,14 @@ class App:
         self.display=keys=desk.keys()
         self.drawn_mode=(desk.page,desk.generation)
         minimized=self.win.state()=='iconic'
+        mark=-1
+        if getattr(self,'highlight',None):
+            item,generation,until=self.highlight
+            if (self.drawn_mode==(item.page,generation) and now<until
+                    and item.index not in desk.held and keys[item.index].action==item.key.action
+                    and keys[item.index].label==item.key.label):
+                mark=item.index
+            else:self.highlight=None
         fresh=[]
         for i,k in enumerate(keys):
             if i in desk.alerts:
@@ -326,6 +368,8 @@ class App:
             label,icon,tone,detail,*flags=k.artwork(press)
             if desk.page=='lang' and k.action and k.action[0]=='language':
                 im=draw(label,icon,tone,detail,*flags)
+            elif i==mark:
+                im=self.highlight_image(tr(label),icon,tone,tr(detail),*flags)
             else:
                 im=draw(tr(label),icon,tone,tr(detail),*flags)
             fresh.append(im)
@@ -362,6 +406,12 @@ class App:
         # Pick up a new cab before handling events, then drain queued key-up
         # events before deciding whether a held key needs another step.
         desk.tick(now,repeat=False)
+        if getattr(self,'finder',None):
+            if not self.finder.window.winfo_exists():
+                self.finder=None
+            elif desk.generation!=self.finder.generation:
+                self.finder.close()
+                self.finder=None
         while not self.events.empty():
             visible,held=self.events.get()
             for i in self.pressed-held:
@@ -408,7 +458,7 @@ class App:
 
 def self_test():
     """Check a packaged copy without acquiring USB, sending input or writing settings."""
-    import device, simulator, controller
+    import device, simulator, controller, finder, finder_window
     from i18n import LANGUAGES
     from PIL import features
     if not features.check('jpg') or not (ROOT/'RailDeck.ico').is_file():return 2
@@ -418,12 +468,15 @@ def self_test():
         desk.practice(CATALOG[1])
         for language in LANGUAGES:
             set_language(language)
+            choices=finder.search(finder.entries(desk.p,desk.d,'Demo'),'ATB')
+            if not choices or any(not item.key.action for item in choices):return 6
             for page,index in [('menu',13),('sng',19),('pis',11),('lang',14),('rijden',31)]:
                 desk.goto(page)
                 keys=desk.keys()
                 if len(keys)!=32:return 4
                 key=keys[index]
                 im=render(tr(key.label),key.icon,key.tone,tr(key.detail),key.active)
+                if page=='rijden':im=finder_window.outlined(im)
                 if im.size!=(96,96) or not device._jpeg(im.tobytes()):return 5
     finally:desk.close()
     return 0

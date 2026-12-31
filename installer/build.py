@@ -25,10 +25,18 @@ WIN_VERSION=VERSION+'.0'
 def check_payload(payload):
     if not (payload/'RailDeck.exe').is_file() or not (payload/'_internal').is_dir():
         raise RuntimeError('Expected RailDeck.exe and _internal in the build payload.')
+    for key in (signing.TOOL, signing.DLIB, signing.METADATA):
+        configured = os.environ.get(key)
+        if configured and Path(configured).is_absolute() and Path(configured).resolve().is_relative_to(payload):
+            raise RuntimeError(f'Keep {key} outside the build payload.')
     for path in payload.rglob('*'):
+        name = path.name.lower()
         if (path.is_symlink() or getattr(path,'is_junction',lambda:False)()
-                or path.name.lower().endswith(('.local.json','.log','.key','.sav','.pak','.pfx','.p12','.pem'))
-                or path.name.lower() in ('commapikey.txt','metadata.json','language.code','.env')):
+                or name.endswith(('.local.json','.log','.key','.sav','.pak','.pfx','.p12','.pem',
+                                  '.pvk','.cer','.env'))
+                or name.startswith('.env.')
+                or name in ('commapikey.txt','metadata.json','language.code','signtool.exe',
+                            'azure.codesigning.dlib.dll')):
             raise RuntimeError('Unexpected data in payload: '+path.name)
 
 
@@ -76,13 +84,35 @@ def prepare_payload(work):
     return payload
 
 
+def release_paths(out):
+    setup = out/f'RailDeck-{VERSION}-Windows-x64-Setup.exe'
+    checksum = setup.with_suffix('.exe.sha256')
+    if any(os.path.lexists(path) for path in (setup, checksum)):
+        raise FileExistsError('Release file already exists. Choose a fresh --out directory.')
+    return setup, checksum
+
+
+def publish_pair(candidate, digest, out):
+    # On Windows rename fails if the destination appeared during the build.
+    # Make the executable available last. Roll back only our own checksum.
+    setup, checksum = release_paths(out)
+    identity = digest.stat()
+    digest.rename(checksum)
+    try:
+        candidate.rename(setup)
+    except BaseException:
+        if checksum.is_file() and os.path.samestat(identity, checksum.lstat()):
+            checksum.unlink()
+        raise
+
+
 def package(payload, out, makensis, signer):
     """Keep unfinished builds out of the release paths even when signing fails."""
     check_payload(payload)
     if out.is_relative_to(payload):
         raise ValueError('The output directory must be outside the payload.')
     out.mkdir(parents=True,exist_ok=True)
-    setup=out/f'RailDeck-{VERSION}-Windows-x64-Setup.exe'
+    setup,_=release_paths(out)
     with tempfile.TemporaryDirectory(dir=out,prefix='.stage-') as scratch:
         stage=Path(scratch)
         candidate=stage/setup.name
@@ -109,8 +139,7 @@ def package(payload, out, makensis, signer):
             checksum=hashlib.file_digest(binary,'sha256').hexdigest()
         digest=candidate.with_suffix('.exe.sha256')
         digest.write_text(f'{checksum}  {setup.name}\n',encoding='ascii')
-        candidate.replace(setup)
-        digest.replace(setup.with_suffix('.exe.sha256'))
+        publish_pair(candidate,digest,out)
     print(setup,setup.stat().st_size,checksum)
 
 
@@ -124,9 +153,11 @@ def main(argv=None):
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--unsigned',action='store_true',help='Build without signing')
     mode.add_argument('--sign',action='store_true',help='Require three verified Authenticode signatures')
-    mode.add_argument('--check-signing',action='store_true',help='Check signing settings without building or signing')
+    mode.add_argument('--check-signing',action='store_true',help='Run local signing preflight only. No build, signing or cloud authentication.')
     args=parser.parse_args(argv)
     if sys.platform!='win32' or sys.maxsize<2**32:raise SystemExit('Use Windows x64')
+    if not args.check_signing and not args.bundle_only:
+        release_paths(args.out.resolve())
     signer=None
     if args.sign or args.check_signing:
         if args.bundle_only:parser.error('Use --unsigned for --bundle-only')
@@ -136,7 +167,11 @@ def main(argv=None):
         except (ValueError,OSError,subprocess.SubprocessError) as exc:
             raise SystemExit(f'Signing configuration failed. {exc}') from exc
         if args.check_signing:
-            print('Local signing checks passed. No signing or remote authorization attempted.')
+            if signer.provider[0]=='/dlib':
+                print('Azure local preflight passed for file paths and metadata. '
+                      'No signing tools were run. Cloud access remains untested.')
+            else:
+                print('Local certificate checks passed. No signing or remote authorization attempted.')
             return
     else:
         if signing.configured() and not args.unsigned:
