@@ -515,7 +515,7 @@ The power control moves the regulator and the train brake operates the vacuum br
 
 **Arrow III** · Morristown · B car / Cab car · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn · sander
+- **Direct driving controls** — shared direction and power handle · train brake · control plug · horn · sander · brake cut-in · engine run · generator field · traction control cut-in
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Lights 1 · Lights 2 · Lights 3 · Vestibule · Steps · Headlights · Markers · Ditch lights
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`
@@ -643,7 +643,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **F40PH** · Boston – Worcester · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · sander · brake cut-in · engine run · generator field · control and fuel pump
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Headlight · Rear light · Front marker · Rear marker
 - **Shortcuts** — doors `Y`/`U` · horn `SPACE` · wipers +/− `V`/`SHIFT+V`
@@ -656,7 +656,7 @@ The mapped handles include the independent brake. The horn and wiper controls us
 
 **HSP46** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · wipers
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · brake cut-in · engine run · generator field · control switch · wipers
 - **Direct lights** — Read R · Read L · Cab · Gauges · Headlight · Rear light · Front marker · Rear marker
 - **Shortcuts** — doors `Y`/`U` · acknowledge `Q`
 
@@ -685,7 +685,7 @@ Insert the reverser handle first. The Training Center profile uses its own throt
 
 **CTC-3** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · sander · brake cut-in · engine run · generator field
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab · Steps · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U` · wipers +/− `V`/`SHIFT+V`

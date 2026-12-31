@@ -1,6 +1,6 @@
 """Tests for 1972 stock, including the cold cab and signed lamp values."""
 import unittest
-from unittest.mock import Mock,patch
+from unittest.mock import Mock,patch,call
 
 from cab import axis_action,build
 from controller import Control
@@ -12,6 +12,31 @@ LU=next(p for p in CATALOG if p['short']=='LU 1972')
 
 
 class Underground(unittest.TestCase):
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_ep_max_while_moving(self,delay,focus):
+        for actor in LU['aliases']:
+            levels=handles.for_cab(actor,'')['CombinedHandle'][1]
+            d={'_id':1,'_profile':LU,'speed':.7,'class':actor,'CombinedHandle':0.,
+               '_handles':{'CombinedHandle':levels},'_special':{},'TubeDeadman':1}
+            sim=Mock(snapshot=d,profile=LU)
+            controller=Control(sim,Mock())
+            self.addCleanup(controller.close)
+            for feedback,success in (([-.111100003,-.44440001],True),
+                                     ([-.1111,-.2222,-.3333,-.4444],True),
+                                     ([-.1111,-.1111],False),([-.5555],False)):
+                with self.subTest(actor=actor,readings=feedback):
+                    sim.set.reset_mock()
+                    sim.read.side_effect=feedback
+                    controller.notice.reset_mock()
+                    cmd=axis_action(LU,d,'brake',1.)
+                    self.assertEqual(cmd,('set','CombinedHandle',-.4444))
+                    controller.perform(20,cmd,1)
+                    self.assertEqual(sim.set.call_args_list,
+                                     [call('CombinedHandle',-.4444)]*len(feedback))
+                    self.assertEqual('CombinedHandle' in controller.targets,success)
+                    if not success:controller.notice.assert_called_once_with(20,'Controleer')
+
     def test_external_emergency_and_release_in_demo(self):
         desk=Desk()
         self.addCleanup(desk.close)

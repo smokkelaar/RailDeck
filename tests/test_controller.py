@@ -370,9 +370,12 @@ class CabCommands(unittest.TestCase):
         self.ctrl.position(26,'Throttle',0,42)
         self.sim.set.assert_called_once_with('Throttle',0)
 
-    def test_sng_at_detent_only(self):
-        for want, stop in ((0., -.1), (-.8, 0), (-.9, -.1)):
+    @patch('controller.time.sleep')
+    def test_sng_at_detent_only(self,delay):
+        self.sim.snapshot.update(_handles={'CombinedHandle':tuple(i/10 for i in range(-9,11))})
+        for want, stop in ((0., -.1), (-.8, 0), (-.9, -.1), (-.9, -.89)):
             with self.subTest(want=want, stop=stop):
+                self.sim.snapshot.update(CombinedHandle=.4 if want<0 else -.8)
                 self.sim.set.reset_mock()
                 self.sim.read.side_effect = [stop, want]
                 self.ctrl.position(4,'CombinedHandle',want,42)
@@ -385,7 +388,22 @@ class CabCommands(unittest.TestCase):
         self.notice.assert_called_once_with(4,'Controleer')
         self.assertNotIn('CombinedHandle', self.ctrl.targets)
 
+    @patch('controller.time.sleep')
+    def test_sng_full_service_does_not_accept_99_percent(self,delay):
+        self.sim.snapshot.update(CombinedHandle=.3,_handles={'CombinedHandle':tuple(i/10 for i in range(-9,11))})
+        for feedback,expected in (([0.,-.1,-.89,-.9],True),([-.89,-.89],False),
+                                  ([-.1,0.],False),([-.885],False),([-1.],False)):
+            with self.subTest(feedback=feedback):
+                self.sim.set.reset_mock()
+                self.notice.reset_mock()
+                self.sim.read.side_effect=feedback
+                self.ctrl.position(4,'CombinedHandle',-.9,42)
+                self.assertEqual(self.sim.set.call_args_list,[call('CombinedHandle',-.9)]*len(feedback))
+                self.assertEqual('CombinedHandle' in self.ctrl.targets,expected)
+                if not expected:self.notice.assert_called_once_with(4,'Controleer')
+
     def test_no_retry_into_traction_or_new_cab(self):
+        self.sim.snapshot.update(CombinedHandle=-.6,_handles={'CombinedHandle':(-.9,-.6,-.1,0.,.2)})
         self.ctrl.position(4, 'CombinedHandle', .2, 42)
         self.sim.read.assert_not_called()
         self.sim.read.return_value = -.1

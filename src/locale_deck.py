@@ -1,5 +1,11 @@
 """Train controls in NL, EN, DE, FR, ES, ZH and JA order."""
 ROWS=r"""
+Besturing|Control|Steuerung|Commande|Control|控制|制御
+Regel./pomp|Ctrl & pump|Strg./Pumpe|Cmd./pompe|Mando/bomba|控制和油泵|制御・燃料ポンプ
+Remkraan|Brake cut-in|Bremse ein|Activer frein|Act. freno|制动投入|ブレーキ入
+Motor aan|Engine run|Motor ein|Marche mot.|Motor act.|发动机运行|機関運転
+Generator|Gen. field|Erregung|Excitation|Excitación|励磁|発電機界磁
+Tractiestroom|Traction|Zugkraft|Traction|Tracción|牵引|力行回路
 Parkeerrem|Park brake|Feststellbr.|Frein parc|Freno est.|停车制动|駐車ブレーキ
 Stuurstand|Enable cab|Führerstand|Activer cab.|Activar cab.|激活驾驶台|運転台入
 Kraan|Valve|Ventil|Valve|Válvula|阀门|弁

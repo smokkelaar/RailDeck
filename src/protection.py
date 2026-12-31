@@ -13,6 +13,27 @@ _INVERTED_SWITCH = (1, 0)
 _BUTTON = (1, 0)
 _ROCKER = (1, .5)
 
+_COMMUTER = {
+    'USCutIn': 'AutomaticBrakeCutoutValve',
+    'USEngineRun': 'EngineRunFuse',
+    'USGenerator': 'GeneratorFieldFuse',
+    'USTraction': 'Fuse_TractionControl',
+}
+_DIESEL = {'USEngineRun':'EngineRun','USGenerator':'GeneratorField'}
+US_START = frozenset((*_COMMUTER,'USControl'))
+
+
+def startup(train):
+    """Cab-specific contacts for enabling the train from the lead cab."""
+    if train=='HSP46':
+        nodes={'USCutIn':'BrakeModeSwitch',**_DIESEL,'USControl':'Control'}
+    elif train=='F40PH':
+        nodes={'USCutIn':'CutOffValve',**_DIESEL,'USControl':'ControlAndFuelPump'}
+    elif train in ('CTC-3','Arrow III'):
+        nodes={k:v for k,v in _COMMUTER.items() if k!='USTraction' or train=='Arrow III'}
+    else:return {}
+    return {name:(node,_SWITCH) for name,node in nodes.items()}
+
 
 def sander(train, cab):
     """Only momentary Sand contacts. Never lead-axle switches or fuses."""
@@ -198,6 +219,7 @@ def for_cab(actor, cab):
         controls['Wipers'] = ('WiperSwitch', (0, .5, 1))
 
     controls.update(doors.controls(train,cab))
+    controls.update(startup(train))
     sand=sander(train,cab)
     if sand:controls['Sander']=(sand,_BUTTON)
     return controls

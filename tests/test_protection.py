@@ -226,6 +226,9 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertEqual(profile['short'],'ÖBB 4024')
                                 self.assertEqual(node,'DoorsSideSelectionSwitch')
                                 self.assertEqual(values,(0,.25,.5,.75,1))
+                            elif role in ('USCutIn','USEngineRun','USGenerator','USTraction','USControl'):
+                                self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH'))
+                                self.assertEqual(values,(0,1))
                             elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve','DRASwitch'):
                                 self.assertIn(values, ((0, 1), (1, 0)))
                             else:

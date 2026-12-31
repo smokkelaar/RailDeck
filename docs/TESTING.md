@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **15 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **16 profiles**.
 
-**716 of 865 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**726 of 880 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -94,7 +94,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [GWR Class 150/2](TRAINS.md#train-gwr-class-150-2) | 21 / 23 | Recorded | 2.4 |
 | [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
 | [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 19 / 23 | Partial | 3.4 |
-| [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 6 / 12 | Pending | — |
+| [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 12 / 12 | Recorded | 2.9 |
 | [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
 | [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 21 / 23 | Recorded | 2.3 |
 | [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 33 | Partial | 1.2 |
@@ -109,7 +109,6 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **GWR Class 150/2** — right door release, sander
 - **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
 - **GWR Class 802 (9 cars)** — close left doors, close right doors, left door release, right door release
-- **LU 1972 Mk II Tube Stock** — combined power and brake handle, control key, control switch, direction, reverser key, vigilance button
 - **Stanier 8F TTC** — power handle
 - **TfW Class 150/2** — right door release, sander
 - **TfW Class 153 PRM** — AWS acknowledgement, door closing, high horn, left door release, low horn, right door release, sander, train brake
@@ -128,13 +127,13 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 16 | Pending | — |
 | [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 16 | Pending | — |
 | [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 16 | Pending | — |
-| [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 8 / 10 | Pending | — |
-| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 15 | Pending | — |
-| [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 13 / 15 | Pending | — |
+| [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 12 / 13 | Partial | 4.9 |
+| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 13 / 19 | Pending | — |
+| [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 13 / 19 | Pending | — |
 | [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 11 / 13 | Pending | — |
 | [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 16 | Pending | — |
 | [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 16 | Pending | — |
-| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 14 | Pending | — |
+| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 18 | Pending | — |
 | [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 16 | Pending | — |
 | [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 15 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 12 | Pending | — |
@@ -149,13 +148,13 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **CSX GP38-2 YN3b** — master key, power handle, reverser, sander
 - **CSX SD40-2 YN2** — power handle, reverser, sander
 - **CSX SD40-2 YN3b** — reverser, sander
-- **MBTA CTC-3** — power handle, sander
-- **MBTA F40PH-3C** — reverser, sander
-- **MBTA HSP46** — reverser, train brake
+- **MBTA CTC-3** — engine run
+- **MBTA F40PH-3C** — brake cut-in, control switch, engine run, generator field, reverser, sander
+- **MBTA HSP46** — brake cut-in, control switch, engine run, generator field, reverser, train brake
 - **MBTA Rotem CTC-5** — power handle, sander
 - **NJT ALP-45DP** — dynamic braking on the power handle, reverser
 - **NJT ALP-46** — dynamic braking on the power handle, master key, power handle, reverser
-- **NJT Arrow III** — sander
+- **NJT Arrow III** — brake cut-in, engine run, generator field, sander, traction control cut-in
 - **NJT Multi-Level Cab Car** — dynamic braking on the power handle, master key, power handle, reverser
 - **SD40-2 TTC** — independent brake, power handle, reverser, sander
 - **Tri-Rail Rotem Bi-Level Cab Car** — dynamic braking on the power handle, power handle, sander

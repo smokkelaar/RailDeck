@@ -141,9 +141,15 @@ On the Class 150/2, 153, 220, 323 and 802, **Safety → DRA** shows the driver's
 
 ### London Underground 1972 stock
 
-At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Reverser key**. Select **Inter** and operate the vigilance button. From **Shutdown**, move through **Emer. notch → Service → EP max** to reach the normal brake range. Check each position in the cab. The physical axis is unavailable in special positions.
+At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Reverser key**. Select **Inter** and operate the vigilance button. From **Shutdown**, move through **Emer. notch → Service → Lap → EP max** to reach the normal brake range. Check each position in the cab. The physical axis is unavailable in special positions.
+
+Choose **Forward** and check the cab before releasing the brakes. A full EP brake application can stop at the first notch. RailDeck checks the reported position and repeats the request only if the handle moves toward the selected notch. Check that the cab reaches **4** for maximum EP braking.
 
 ### United States
+
+On the **MBTA CTC-3, HSP46, F40PH-3C** and **NJT Arrow III**, start in the lead cab at a standstill with power at idle and the automatic brake in full **Service**. Open **Start-up** and check **Brake cut-in**, **Engine run** and **Gen. field**. The Arrow also has **Traction**. On the HSP46, check **Control**. On the F40PH-3C, **Ctrl & pump** is the combined control and fuel pump switch.
+
+Where TSW exposes these switches, each yellow key enables one circuit. A green key shows that the switch is on. Check pressure in **Gauges** and verify the corresponding cab switch before departure. The key colours do not show whether the brakes have released.
 
 - **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.

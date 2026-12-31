@@ -8,6 +8,7 @@ import time
 import handles
 import german_cabs
 import doors
+import protection
 from simulator import SimError, closest, LAMPS, LIGHTS
 from windows_io import active_game,tap,display_press
 
@@ -15,7 +16,7 @@ SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsS
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
               'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',
-              *doors.BUTTONS,*handles.TUBE_SWITCHES}
+              *doors.BUTTONS,*handles.TUBE_SWITCHES,*protection.US_START}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -190,14 +191,12 @@ class Control:
             levels=sim.snapshot.get('_special',{}).get(name,())
             if len(levels)==4 and value==levels[1]:intermediate=levels[2]
         sim.set(name,value)
-        if (train in ('802 ×5','802 ×9') and name=='CombinedHandle' and value<=0
-                and value in sim.snapshot.get('_handles',{}).get(name,())
-                and type(initial) in (float,int) and -.901<=initial<=1.001):
-            # The 802 can stop at Off, Min Brake or either edge of the
-            # continuous brake band. At -.89 the HUD still reads 99%.
-            # Continue only when feedback has crossed a known detent.
+        if train in ('802 ×5','802 ×9','SNG 3') and name=='CombinedHandle' and value<=0:
+            # Both cabs can stop at the edge of the continuous brake band.
+            # The -.89 input is distinct from full service at -.90.
+            # Retry only on measured progress through a known detent.
             previous=initial
-            gates=(.25,0.,-.25,-.26,-.89)
+            gates=(0.,-.1,-.89) if train=='SNG 3' else (.25,0.,-.25,-.26,-.89)
             self.targets.pop(name,None)
             for attempt in range(len(gates)+1):
                 time.sleep(.075)
@@ -206,15 +205,28 @@ class Control:
                 if abs(actual-value)<.001:
                     self.targets[name]=(vehicle,value,time.monotonic())
                     return
-                if (attempt==len(gates) or not any(abs(actual-v)<.001 for v in gates)
+                if (attempt==len(gates) or type(previous) not in (float,int)
+                        or not -.901<=previous<=1.001
+                        or value not in sim.snapshot.get('_handles',{}).get(name,())
+                        or not any(abs(actual-v)<.001 for v in gates)
                         or not (previous+.005<actual<value or previous-.005>actual>value)):break
+                if stationary:
+                    speed=sim.read('speed')
+                    if type(speed) not in (int,float) or not abs(speed)<=.08:
+                        self.notice(i,'Sta stil')
+                        return
                 if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                         or self.cancel_before>start or not active_game()):return
                 previous=actual
                 sim.set(name,value)
             self.notice(i,'Controleer')
             return
-        if train in ('BR 143','BR 111','153 PRM','153 Lite','GWR 150/2','TfW 150/2') and name=='TrainBrake':
+        # A long application on the 1972 stock can stop at the first EP
+        # brake notch. Never step into Lap, Service, Emergency or Shutdown.
+        tube_ep=(train=='LU 1972' and name=='CombinedHandle'
+                 and type(initial) in (float,int) and initial>value
+                 and -.4444<=value<0 and value in sim.snapshot.get('_handles',{}).get(name,()))
+        if tube_ep or (train in ('BR 143','BR 111','153 PRM','153 Lite','GWR 150/2','TfW 150/2') and name=='TrainBrake'):
             # Some valves advance only to the next notch on a long throw.
             # A second write is allowed only after measured progress toward
             # the same command, inside the calibrated service range.
@@ -305,7 +317,7 @@ class Control:
                 return
             self.targets[name]=(vehicle,value,time.monotonic())
             return
-        if (power_off or (train=='SNG 3' and name=='CombinedHandle' and value<=0) or
+        if (power_off or
                 (train=='XC 220' and (name in ('Reverser','MasterKey') or
                  (name=='CombinedHandle' and value<=handles.VOYAGER_MIN_BRAKE)))):
             time.sleep(.075)
@@ -320,14 +332,10 @@ class Control:
                                 or (steps[1]==.1 and abs(actual-.1)<.005)))
                     else:
                         gated=(initial is not None and initial>.105 and abs(actual-.1)<.005)
-                elif train=='XC 220':
+                else:
                     gated=(name=='CombinedHandle' and value<handles.VOYAGER_MIN_BRAKE
                            and initial is not None and value<initial
                            and abs(actual-handles.VOYAGER_MIN_BRAKE)<.01)
-                else:
-                    gated=((value==0 and abs(actual+.1)<.021)
-                           or (value<0 and abs(actual)<.021)
-                           or (value<-.1 and abs(actual+.1)<.021))
                 if gated:
                     if stationary:
                         speed=sim.read('speed')
@@ -503,6 +511,38 @@ class Control:
                 return
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
+            return
+        if name in protection.US_START:
+            # Only cut in or enable a single contact. Do not isolate a brake
+            # or switch off control power, even after a double press.
+            train=sim.profile['short']
+            binding=protection.startup(train).get(name)
+            if (not binding or action!=('set',name,1)
+                    or d.get('_special',{}).get(name)!=binding[1]
+                    or d.get('_nodes',{}).get(name)!=binding[0] or d.get(name)!=0):return
+            start=time.perf_counter_ns()
+            power='ArrowHandle' if train=='Arrow III' else 'Throttle'
+            service=.7 if train=='HSP46' else .65
+            try:
+                pos=sim.read(power)
+                brake=sim.read('TrainBrake')
+                if (type(pos) not in (int,float) or not abs(pos)<(.205 if train=='Arrow III' else .005)
+                        or type(brake) not in (int,float) or not abs(brake-service)<.002):
+                    self.notice(i,'Dienstrem')
+                    return
+                if sim.read(name)!=0:return
+                speed=sim.read('speed')
+                if type(speed) not in (int,float) or not abs(speed)<.04:
+                    self.notice(i,'Sta stil')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,1)
+                time.sleep(.075)
+                if sim.read(name)==1:return
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
             return
         if name=='DRASwitch':
             # Use the normal reminder button only. Never change DRA isolation.

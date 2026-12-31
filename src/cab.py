@@ -656,6 +656,16 @@ def build(page,p,d,status='Offline',level=65):
         if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
             out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
                        'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
+        if page=='opstart' and not demo and protection.startup(p['short']):
+            fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
+                    'USControl','Regel./pomp' if p['short']=='F40PH' else 'Besturing','power')
+            for idx,(role,label,icon) in enumerate((
+                    ('USCutIn','Remkraan','brake'),('USEngineRun','Motor aan','power'),
+                    ('USGenerator','Generator','bolt'),fourth),9):
+                if extra.get(role)!=(0,1) or d.get(role) not in (0,1):continue
+                on=bool(d[role])
+                out[idx]=Key(label,icon,'green' if on else 'yellow',() if on else ('set',role,1),
+                             'Aan' if on else 'Uit',on)
         if (page=='opstart' and p['short'] in handles.VALVE_STOPS and not demo
                 and 'TrainBrake' in d and 'TrainBrake' in d.get('_handles',{})):
             full=d['_handles']['TrainBrake'][-1]

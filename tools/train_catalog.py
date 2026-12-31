@@ -275,6 +275,12 @@ def describe(p, actor, side):
         direct.append("buzzer")
     if "Sander" in roles:
         direct.append("wheel slip/slide button" if short.startswith("802 ") else "sander")
+    if "USCutIn" in roles:
+        direct.extend(("brake cut-in", "engine run", "generator field"))
+    if "USControl" in roles:
+        direct.append("control and fuel pump" if short=="F40PH" else "control switch")
+    if "USTraction" in roles:
+        direct.append("traction control cut-in")
     if "Wipers" in roles:
         direct.append("wipers")
     if {"ParkApply", "ParkRelease"} <= roles:
