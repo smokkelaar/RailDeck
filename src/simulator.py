@@ -484,6 +484,10 @@ class Sim:
                 self.fields['PowerNotch']=(ACTOR+'/MasterController.Function.GetCurrentOutputValue','ReturnValue')
             elif p['short']=='AC4400':
                 self.fields['PowerNotch']=(ACTOR+'/ThrottleAndBrake.Function.GetCurrentOutputValue','ReturnValue')
+            if p['short']=='SD40-2':
+                # Read only on a deliberate start-up action, not every frame.
+                for role,(node,_) in protection.freight_valves(p['short']).items():
+                    self.fields[role+'Max']=(ACTOR+'/'+node+'.Function.GetMaximumInputValue','ReturnValue')
             if 'Bell' in self.special:
                 # The input can return to rest while the exterior bell keeps ringing.
                 self.fields['BellState']=(ACTOR+'/'+self.special['Bell'][0]+'.Function.GetCurrentOutputValue','ReturnValue')

@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **22 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **24 profiles**.
 
-**783 of 961 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**794 of 967 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -125,8 +125,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 17 / 21 | Pending | — |
 | [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 20 / 22 | Recorded | 2.9 |
 | [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 20 / 22 | Recorded | 2.7 |
-| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 19 | Pending | — |
-| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 19 | Pending | — |
+| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 19 / 22 | Recorded | 2.7 |
+| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 19 / 22 | Recorded | 2.6 |
 | [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 12 / 14 | Partial | 4.9 |
 | [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 21 / 24 | Recorded | 3.2 |
 | [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 19 / 23 | Pending | — |
@@ -146,8 +146,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **CSX AC4400CW YN3b** — control switch, engine run, power handle, train brake
 - **CSX GP38-2 YN2** — control switch, engine run
 - **CSX GP38-2 YN3b** — control switch, engine run
-- **CSX SD40-2 YN2** — exterior bell, freight brake cut-in, MU-2A lead selector, power handle, reverser, sander
-- **CSX SD40-2 YN3b** — exterior bell, freight brake cut-in, MU-2A lead selector, reverser, sander
+- **CSX SD40-2 YN2** — control switch, engine run, freight brake cut-in
+- **CSX SD40-2 YN3b** — control switch, engine run, freight brake cut-in
 - **MBTA CTC-3** — engine run, exterior bell
 - **MBTA F40PH-3C** — control switch, engine run, exterior bell
 - **MBTA HSP46** — brake cut-in, control switch, engine run, reverser

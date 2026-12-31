@@ -286,6 +286,7 @@ class Physical:
         self.wait_power_idle=False
         self.relative_position=0
         self.previous_linked=set()
+        self.axis_sources={}
 
     def detach(self):
         if self.device:
@@ -361,6 +362,17 @@ class Physical:
         effective=desk.d
         if self.sent:
             effective={**desk.d,**{name:goal for name,(goal,_) in self.sent.items()}}
+        # A partial report or a calibration change breaks the continuous
+        # lever movement. Require a fresh pickup before sending anything.
+        sources={role:tuple(spec) for role,spec in config.get('axes',{}).items() if spec[0] in axes}
+        for role,source in self.axis_sources.items():
+            if sources.get(role)!=source:
+                self.target.pop(role,None)
+                self.levels.pop(role,None)
+                self.armed.discard(role)
+                desk.shadow.pop(role,None)
+                if role=='brake':self.idle_after_brake=False
+        self.axis_sources=sources
         for role,(key,low,high) in config.get('axes',{}).items():
             if key not in axes or role not in ('power','brake','loco'):continue
             if role=='loco' and not loco_available:continue
@@ -432,20 +444,29 @@ class Physical:
         for role in ('brake','loco','power'):
             if role not in self.target:continue
             v,stamp=self.target.pop(role)
-            # Keep the latest request for idle while the worker is busy.
-            # Disarming, changing desks or moving the lever cancels it.
-            idle=(role=='power' and role in linked and self.levels.get(role)==v
-                  and axis_action(desk.p,effective,role,v)==('set',linked[role][0],linked[role][1][0]))
-            if not idle and now-stamp>(.55 if role in linked else 1.25):continue
             if role in linked:
                 cmd=axis_action(desk.p,effective,role,v)
                 if not cmd:continue
                 current=effective.get(cmd[1])
+                if now-stamp>.55:
+                    # Preserve a held idle or brake application during a slow
+                    # write. Never replay traction or a brake reduction. Check
+                    # both the cab and the last request awaiting feedback.
+                    if role not in self.armed or self.levels.get(role)!=v:continue
+                    name,steps=linked[role]
+                    if role=='power':
+                        if cmd!=('set',name,steps[0]):continue
+                    else:
+                        sign=1 if steps[-1]>steps[0] else -1
+                        if cmd[2]==steps[0] or not all(
+                                type(x) in (float,int) and (cmd[2]-x)*sign>0
+                                for x in (current,desk.d.get(name))):continue
                 if isinstance(current,(float,int)) and abs(current-cmd[2])<.0001:continue
                 if desk.ctrl and desk.epoch:
                     self.sent[cmd[1]]=(cmd[2],now)
                 desk.execute(80+('power','brake','loco').index(role),cmd)
             else:
+                if now-stamp>1.25:continue
                 delta=1 if v>0 else -1
                 if relative_combined and role in ('power','brake'):
                     if not desk.ctrl or not desk.epoch or desk.sim.snapshot.get('_id')!=desk.epoch:continue

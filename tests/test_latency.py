@@ -210,6 +210,45 @@ class PhysicalFeedback(unittest.TestCase):
         self.sample(power=1)
         self.assertEqual(self.sent,[])
 
+    def test_held_service_brake_survives_slow_worker(self):
+        for short in ('SNG 3','BR 425','802 ×5','XC 220','BR 146.2','SD40-2'):
+            with self.subTest(train=short):
+                self.select(short)
+                self.sample(power=1)
+                power=self.sent[-1]
+                self.desk.d[power[1]]=power[2]
+                brake=self.target('brake',1)
+                self.desk.ctrl.pending.unfinished_tasks=1
+                for _ in range(18):
+                    self.sample(1,1)
+                self.desk.ctrl.pending.unfinished_tasks=0
+                self.sample(1,1)
+                self.sample(1,1)
+                self.assertEqual(self.sent,[power,brake])
+
+    def test_slow_brake_cannot_reduce_newer_cab_braking(self):
+        for short in ('SNG 3','BR 146.2'):
+            with self.subTest(train=short):
+                self.select(short)
+                full=self.target('brake',1)
+                self.desk.ctrl.pending.unfinished_tasks=1
+                for _ in range(18):
+                    self.sample(brake=.4)
+                self.desk.d[full[1]]=full[2]
+                self.desk.ctrl.pending.unfinished_tasks=0
+                self.sample(brake=.4)
+                self.assertEqual(self.sent,[])
+
+    def test_absent_brake_axis_forgets_pending_request(self):
+        self.select('SNG 3')
+        self.desk.ctrl.pending.unfinished_tasks=1
+        self.sample(brake=1)
+        self.now+=.04
+        self.desk.panel.sample(('TSC-X',{'X':0.},set()),self.config,self.now)
+        self.desk.ctrl.pending.unfinished_tasks=0
+        self.sample(brake=1)
+        self.assertEqual(self.sent,[])
+
     def test_idle_return_during_an_unusually_slow_poll(self):
         self.select('BR 146.2')
         self.sample(power=1)
@@ -257,7 +296,7 @@ class XLInput(unittest.TestCase):
         self.assertGreater(before,0)
         desk.held[25][2]=0.   # repeat timer is due in this frame
         window.pressed={25}
-        window.events.put((desk.generation,set()))
+        window.events.put(({},set()))
         window.frame()
         self.assertNotIn(25,desk.held)
         self.assertEqual(desk.d['Throttle'],before)
@@ -270,7 +309,7 @@ class XLInput(unittest.TestCase):
         self.assertEqual(len(sent),1)
         desk.held[25][2]=0.
         window.pressed={25}
-        window.events.put((desk.generation,set()))
+        window.events.put(({},set()))
         window.frame()
         self.assertEqual(len(sent),1)
 
@@ -283,7 +322,7 @@ class XLInput(unittest.TestCase):
         desk.held[index][1]-=1.1
         desk.held[index][2]=0.
         window.pressed={index}
-        window.events.put((desk.generation,set()))
+        window.events.put(({},set()))
         window.frame()
         self.assertEqual(sent,[])
 
@@ -293,11 +332,58 @@ class XLInput(unittest.TestCase):
         desk.practice(profile('SNG 3'))
         desk.goto('rijden')
         window=self.desktop(desk)
-        window.events.put((old,{25}))
-        window.events.put((old,set()))
+        window.events.put(({25:(old,window.display[25].action)},{25}))
+        window.events.put(({},set()))
         with patch.object(desk.demo,'press') as press:
             window.frame()
             press.assert_not_called()
+
+    def test_xl_partial_page_change_does_not_turn_a_horn_into_power(self):
+        desk,sent=live_desk('SNG 3')
+        desk.goto('rijden')
+        window=self.desktop(desk)
+        old=window.display
+        window.frames=app.DeckFrame([object() for _ in old],desk.generation,old)
+        window.stop=threading.Event()
+        window.linked=False
+        window.priority=()
+        desk.goto('standen')
+        window.display=desk.keys()
+        window.drawn_mode=(desk.page,desk.generation)
+        power=window.display[14].action
+        self.assertNotEqual(power,old[14].action)
+        self.assertEqual(power[:2],('set','CombinedHandle'))
+        self.assertEqual(window.display[31].action,old[31].action)
+        self.assertEqual(old[31].action[0],'emergency')
+        next_frame=app.DeckFrame([object() for _ in old],desk.generation,window.display)
+        class FakeXL:
+            reads=writes=0
+            def read(self):
+                self.reads+=1
+                if self.reads>100:window.stop.set()
+                if self.reads==1:return {14}
+                if self.reads==2:return set()
+                if self.writes==32:
+                    window.frames=next_frame
+                    window.priority=(0,)
+                if 32<self.writes<37 and not getattr(self,'pressed',False):
+                    self.pressed=True
+                    return {14,31}
+                if self.writes>=64:
+                    window.stop.set()
+                    return set()
+            def draw(self,i,frame):
+                self.writes+=1
+            def brightness(self,level):pass
+            def close(self):pass
+        with patch.dict(sys.modules,device=SimpleNamespace(Device=FakeXL)):
+            app.deck_io(window)
+        window.frame()
+        self.assertEqual(sent,[old[31].action])
+        self.assertFalse(window.pressed or desk.held)
+        window.events.put(({14:next_frame.bindings[14]},{14}))
+        window.frame()
+        self.assertEqual(sent[-1],power)
 
 
 class MomentaryContact(unittest.TestCase):

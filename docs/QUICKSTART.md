@@ -48,11 +48,15 @@ Select **Language** in the window or **Menu → Deck → Language** on the XL. R
 
 **Stream Deck XL (2022)** — Connect the 32-key XL by USB and look for **XL connected**. Use **Deck** to set brightness. Hold **Quit deck** for two seconds to close RailDeck.
 
+The XL updates one key at a time. If you press a key while its function is changing, RailDeck can ignore the press. Wait for the new label, release the key and press again.
+
 If **Virtual XL** stays on screen, close other apps using the deck and reconnect it. RailDeck looks for USB ID `VID_0FD9&PID_008F`. To check yours in Windows Device Manager, open the device’s **Properties → Details** and select **Hardware Ids**.
 
 **TSC-X** — Click **Calibrate**, select the correct controller and assign each lever an axis. Click **Min** at rest and **Max** at full travel. Click **Learn**, then press a physical button. Select **Enable TSC-X** and **Save**. Remove duplicate assignments in other controller software.
 
 Match each lever to its displayed position before taking over, including after a train change. For trains with a combined handle, braking takes priority. Release the brake and return **Power** to zero before applying power again. The third lever requires a separate locomotive brake with position feedback.
+
+After reconnecting the TSC-X, match the levers again and release any held buttons. If TSW responds slowly, check the cab indicators. RailDeck can keep a request for idle or stronger braking while the lever remains in position. It discards delayed requests to add power or reduce braking.
 
 Without position feedback, a combined handle uses keyboard steps. Moving a lever back towards idle can only undo steps requested since the TSC-X took control. Check the in-game handle after connecting, switching windows, changing cabs or using the XL. Correct it in the cab or with the XL’s **+** and **−** keys. On the Arrow III, the power axis requires an inserted control plug and a confirmed direction.
 
@@ -189,7 +193,7 @@ The bell indication follows the cab’s latched output. On the ALP-46 the button
 
 - **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.
-- **CSX GP38-2, SD40-2 and AC4400CW** — Use these start-up controls only in the leading locomotive. At a standstill, set power to idle, the automatic brake to full **Service** and the independent brake to full. **Start-up → Brake cut-in** selects **Freight** on the GP38-2 and SD40-2, or **Lead** on the AC4400CW. **MU-2A** selects **Lead**. Set up any trailing locomotives in their own cabs. The GP38-2, AC4400CW and Training Center SD40-2 also have **Engine run** and **Gen. field**. Use **Control** on the AC4400CW or **Ctrl & pump** on the other two. Check brake cylinder and brake pipe pressure in TSW before releasing either brake.
+- **CSX GP38-2, SD40-2 and AC4400CW** — Use these start-up controls only in the leading locomotive. At a standstill, set power to idle, the automatic brake to full **Service** and the independent brake to full. **Start-up → Brake cut-in** selects **Freight** on the GP38-2 and SD40-2, or **Lead** on the AC4400CW. **MU-2A** selects **Lead**. Set up any trailing locomotives in their own cabs. All three locomotives and the Training Center SD40-2 have **Engine run** and **Gen. field**. Use **Control** on the AC4400CW or **Ctrl & pump** on the GP38-2 and SD40-2. Check brake cylinder and brake pipe pressure in TSW before releasing either brake.
 - **NJT ALP-46, ALP-45DP and Multi-Level** — The lever chooses a valve position. Brake pressure depends on how long you hold that position. Clear dynamic braking before taking power on a shared handle.
 - **NJT ALP-45DP** — With the locomotive stopped, insert the handle, select neutral and set power to idle. Apply full service and full independent brake. If **Start-up → Brake cut-in** is yellow, press and release the key. It turns green when the locomotive reports the valve is cut in. Keep the independent brake applied while you check that the brake pipe charges when the train brake is released.
 - **NJT Multi-Level** — Check **Brake cut-in**, **Engine run** and **Gen. field** under **Start-up**. The keys require a stopped train, idle power and the full **Service** position. Check each indication in the lead cab.

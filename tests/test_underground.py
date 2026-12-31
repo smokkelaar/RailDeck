@@ -19,7 +19,7 @@ class Underground(unittest.TestCase):
             levels=handles.for_cab(actor,'')['CombinedHandle'][1]
             d={'_id':1,'_profile':LU,'speed':.7,'class':actor,'CombinedHandle':0.,
                '_handles':{'CombinedHandle':levels},'_special':{},'TubeDeadman':1}
-            sim=Mock(snapshot=d,profile=LU)
+            sim=Mock(snapshot=d,profile=LU,last=float('inf'))
             controller=Control(sim,Mock())
             self.addCleanup(controller.close)
             for feedback,success in (([-.111100003,-.44440001],True),

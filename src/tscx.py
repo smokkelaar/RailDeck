@@ -148,6 +148,7 @@ class Reader:
         self._next_scan = 0.
         self._devices = {}
         self._active = None
+        self._delivered = None
         self._previous = {}
         try:
             self._backend = _WinMM()
@@ -191,6 +192,14 @@ class Reader:
             if time.monotonic() >= self._next_scan:
                 self._scan()
             if self._active is None:
+                self._delivered = None
+                return None
+            # A rescan can move a controller to a different WinMM slot
+            # without a failed poll in between. The displayed name alone
+            # cannot tell the lever pickup logic to start over.
+            if (self._delivered is not None and self._delivered != self._active
+                    and self._delivered.name == self._active.name):
+                self._delivered = None
                 return None
             try:
                 data = self._backend.sample(self._active)
@@ -198,6 +207,7 @@ class Reader:
                 data = None
             if data is None:
                 self._active = None
+                self._delivered = None
                 self._previous.clear()
                 self._next_scan = time.monotonic() + .35
                 return None
@@ -207,4 +217,5 @@ class Reader:
                 if 0 < value < 1 and abs(value - last) < _DEADBAND:
                     axes[key] = last
             self._previous = axes.copy()
+            self._delivered = self._active
             return self._selected or self._active.name, axes, buttons

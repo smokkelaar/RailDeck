@@ -619,7 +619,7 @@ Both liveries have separate train and independent brakes. Stop with power at idl
 
 **SD40-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · engine run · generator field · control and fuel pump · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -632,7 +632,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **SD40-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · engine run · generator field · control and fuel pump · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`

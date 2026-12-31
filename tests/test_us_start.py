@@ -30,7 +30,7 @@ class USStart(TestCase):
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
             short=p['short']
-            freight=short in ('SD40 TTC','GP38-2','AC4400')
+            freight=short in ('SD40 TTC','GP38-2','AC4400','SD40-2')
             roles=startup(short)
             if not freight and short not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','Rotem','Palm Cloud'):
                 self.assertEqual(roles,{})
@@ -93,7 +93,8 @@ class USStart(TestCase):
                 tested.add(actor)
                 sim,d,ctrl=self.bench(actor)
                 d.update(Throttle=.2 if ac else 0,TrainBrake=.6 if ac else .65,LocoBrake=1,USLead=1)
-                for index,role,goal in ((9,'USFreight',1 if ac else .5),(13,'USLead',0)):
+                if short=='SD40-2':d.update(USLeadMax=2,USFreightMax=2)
+                for index,role,goal in ((9,'USFreight',1 if ac or short=='SD40-2' else .5),(13,'USLead',0)):
                     key=lambda: cab.build('opstart',p,d)[index]
                     action=key().action
                     self.assertEqual(action,('set',role,goal))
@@ -104,17 +105,33 @@ class USStart(TestCase):
                         d[field]=value
                         ctrl.perform(index,action,d['_id'])
                         d[field]=old
-                    ctrl.perform(index,('set',role,1-goal if ac or role=='USLead' else 1),d['_id'])
+                    forbidden=1-goal if ac or role=='USLead' else d['_special'][role][-1]
+                    ctrl.perform(index,('set',role,forbidden),d['_id'])
                     sim.set.assert_not_called()
                     ctrl.perform(index,action,d['_id'])
                     self.assertTrue(key().active)
                     self.assertFalse(key().action)
                     ctrl.perform(index,action,d['_id'])
-                    d[role]=1 if role=='USFreight' and not ac else .35
+                    d[role]=forbidden if role=='USFreight' and not ac else .35
                     self.assertFalse(key().action)
                     ctrl.perform(index,action,d['_id'])
                     self.assertEqual(sim.set.call_args_list,[call(role,goal)])
         self.assertEqual(len(tested),7)
+
+    def test_sd40_does_not_assume_the_gp38_valve_scale(self):
+        for actor in ('SD40-2_RVM_C','RVM_SD40-2_YN2_C'):
+            sim,d,ctrl=self.bench(actor)
+            d.update(Throttle=0,TrainBrake=.65,LocoBrake=1,USLead=1,USFreight=0)
+            for index,role in ((9,'USFreight'),(13,'USLead')):
+                key=cab.build('opstart',sim.profile,d)[index]
+                for value in (None,1,.5):
+                    d[role+'Max']=value
+                    ctrl.perform(index,key.action,d['_id'])
+                sim.set.assert_not_called()
+            d['USFreight']=2
+            passenger=cab.build('opstart',sim.profile,d)[9]
+            self.assertEqual(passenger.detail,'Personen')
+            self.assertFalse(passenger.action)
 
     def test_uncertain_power_brake_or_current_cab_disables_the_command(self):
         for short,power,unsafe in (('CTC-3','Throttle',.125),('Arrow III','ArrowHandle',-.4),

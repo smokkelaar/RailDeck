@@ -38,7 +38,7 @@ def startup(train):
         nodes={**_DIESEL,'USControl':'ControlSwitch'}
     elif train=='GP38-2':
         nodes={'USEngineRun':'EngineRun','USGenerator':'GenField','USControl':'ControlFuelP'}
-    elif train=='SD40 TTC':
+    elif train in ('SD40 TTC','SD40-2'):
         nodes={**_DIESEL,'USControl':'ControlFuelPump'}
     elif train in ('CTC-3','Arrow III'):
         nodes={k:v for k,v in _COMMUTER.items() if k!='USTraction' or train=='Arrow III'}
@@ -50,7 +50,8 @@ def freight_valves(train):
     """Train brake mode and independent brake lead/trail selector."""
     if train not in ('GP38-2','SD40-2','SD40 TTC','AC4400'):return {}
     valve='CutOffPilotValve' if train in ('SD40-2','SD40 TTC') else 'BrakeCutoutValve'
-    levels=(0,1) if train=='AC4400' else (0,.5,1)
+    # The SD40-2 uses raw valve positions, unlike the GP38-2's 0..1 scale.
+    levels=(0,1) if train=='AC4400' else (0,1,2) if train=='SD40-2' else (0,.5,1)
     return {'USFreight':(valve,levels),'USLead':('MU-2A_Valve',levels)}
 
 

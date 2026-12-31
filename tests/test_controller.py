@@ -295,6 +295,7 @@ class CabCommands(unittest.TestCase):
         for initial,target,readings,writes in ((0,-.75,[-.2,-.75],2),(0,-.75,[-.2,-.2],2),
                   (0,-.75,[-.35],1),(-.75,-.35,[-.2],1),(-.75,-.2,[-.2],1),(0,.25,[],1)):
             with self.subTest(initial=initial,target=target,readings=readings):
+                self.ctrl.targets.clear()
                 d['CombinedHandle']=initial
                 self.sim.set.reset_mock()
                 self.notice.reset_mock()
@@ -307,6 +308,7 @@ class CabCommands(unittest.TestCase):
         self.sim.read.side_effect=None
         self.sim.read.return_value=-.2
         for guard in ('focus','stopping','cab','cancel','invalid'):
+            self.ctrl.targets.clear()
             self.focus.return_value=guard!='focus'
             self.sim.valid.return_value=guard!='invalid'
             self.ctrl.stopping=guard=='stopping'
@@ -339,7 +341,7 @@ class CabCommands(unittest.TestCase):
 
     def setUp(self):
         self.sim = Mock(snapshot={'_id': 42, 'speed': 0.}, profile={'short':'SNG 3','icm':False},
-                        nodes={}, springs=set())
+                        nodes={}, springs=set(), last=0.)
         self.sim.valid.return_value = True
         self.notice = Mock()
         self.ctrl = Control(self.sim, self.notice)
@@ -375,6 +377,7 @@ class CabCommands(unittest.TestCase):
         self.sim.snapshot.update(_handles={'CombinedHandle':tuple(i/10 for i in range(-9,11))})
         for want, stop in ((0., -.1), (-.8, 0), (-.9, -.1), (-.9, -.89)):
             with self.subTest(want=want, stop=stop):
+                self.ctrl.targets.clear()  # Each throw has its own starting position.
                 self.sim.snapshot.update(CombinedHandle=.4 if want<0 else -.8)
                 self.sim.set.reset_mock()
                 self.sim.read.side_effect = [stop, want]
@@ -382,6 +385,7 @@ class CabCommands(unittest.TestCase):
                 self.assertEqual(self.sim.set.call_args_list, [call('CombinedHandle',want)]*2)
                 self.notice.assert_not_called()
         self.sim.read.side_effect = [-.4]
+        self.ctrl.targets.clear()
         self.sim.set.reset_mock()
         self.ctrl.position(4,'CombinedHandle',-.7,42)
         self.sim.set.assert_called_once_with('CombinedHandle',-.7)
@@ -394,6 +398,7 @@ class CabCommands(unittest.TestCase):
         for feedback,expected in (([0.,-.1,-.89,-.9],True),([-.89,-.89],False),
                                   ([-.1,0.],False),([-.885],False),([-1.],False)):
             with self.subTest(feedback=feedback):
+                self.ctrl.targets.clear()
                 self.sim.set.reset_mock()
                 self.notice.reset_mock()
                 self.sim.read.side_effect=feedback

@@ -297,7 +297,7 @@ def describe(p, actor, side):
     if "USGenerator" in roles:
         direct.append("generator field")
     if "USControl" in roles:
-        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC","GP38-2") else
+        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC","GP38-2","SD40-2") else
                       "fuel pump" if short in ("Rotem","Palm Cloud") else "control switch")
     if "USFreight" in roles:
         direct.append("brake cut-in to Lead" if short=="AC4400" else "brake cut-in to Freight")

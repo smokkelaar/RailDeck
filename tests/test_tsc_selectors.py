@@ -12,6 +12,24 @@ from tests.test_live_pages import confirmed
 
 
 class Selectors(TestCase):
+    def test_worker_rechecks_speed_after_queued_selector_press(self):
+        from controller import Control
+        from tests.test_german_cabs import fixture
+        for shown,actual in ((.08,0.),(0.,-.04),(0.,.08),(0.,None),(0.,False),(0.,float('nan'))):
+            with self.subTest(dashboard=shown,live=actual),patch('controller.active_game',return_value=True):
+                actor='RVM_DLG_DB_BR146-2_C'
+                sim,d=fixture(actor,'F',speed=shown)
+                ctrl=Control(sim,Mock())
+                try:
+                    sim.read.side_effect=lambda key: actual if key=='speed' else d[key]
+                    action=build('rijden',sim.profile,d)[16].action
+                    self.assertEqual(action[:2],('set','Reverser'))
+                    ctrl.perform(64+list(TSC_MAP).index('forward'),action,d['_id'])
+                    sim.set.assert_not_called()
+                    ctrl.notice.assert_called_once()
+                finally:
+                    ctrl.close()
+
     def test_bad_speed_does_not_light_the_speed_key_or_count_as_standstill(self):
         for value in (None,True,False,float('nan'),float('inf'),-150,'0'):
             data={'speed':value}

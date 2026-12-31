@@ -176,6 +176,19 @@ class Control:
                         or self.cancel_before>start or not active_game()):return
         initial=sim.snapshot.get(name)
         train=sim.profile['short']
+        prior=self.targets.get(name)
+        if (name=='CombinedHandle' and train in ('802 ×5','802 ×9','SNG 3','BR 425','ÖBB 4024','XC 220','LU 1972')
+                and prior and prior[0]==vehicle and value<=handles.neutral(sim.snapshot.get('class'))
+                and initial!=prior[1] and 0<=time.monotonic()-prior[2]<1.35
+                and sim.last<prior[2]+.12):
+            # A quick power-to-brake movement can outrun the HUD. A return
+            # to Coast only counts as progress if we measured power first.
+            initial=sim.read(name)
+            if type(initial) not in (int,float) or not isfinite(initial):
+                self.notice(i,'Controleer')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         intermediate=None
         if (train=='ÖBB 4024' and name=='BrakeValve'
                 and (initial,value) in ((.5,0),(0,.5))):
@@ -547,9 +560,26 @@ class Control:
             return
         if name in STATIONARY or name in ('Y','U','W','S','CTRL+W','CTRL+SHIFT+W',
             'CTRL+C','CTRL+SHIFT+C','CTRL+ENTER','SHIFT+ENTER') or op in ('setup','enable_atb','tube_brake','valve','arrow','voyager_min','voyager_max'):
-            if d.get('speed') is None or abs(d['speed'])>.12:
-                self.notice(i,'Sta stil' if 'speed' in d else 'Geen km/h')
+            speed=d.get('speed')
+            if type(speed) not in (int,float) or not isfinite(speed):
+                self.notice(i,'Geen km/h')
                 return
+            if abs(speed)>.12:
+                self.notice(i,'Sta stil')
+                return
+        if 64<=i<80 and (name in ('MasterKey','Reverser','TubeKey','TubeDirection','ArrowPlug') or op=='arrow'):
+            # A TSC-X selector can wait behind a slow preceding command.
+            # Recheck both the dashboard and the train before changing ends.
+            start=time.perf_counter_ns()
+            if not abs(d['speed'])<.04:
+                self.notice(i,'Sta stil')
+                return
+            current=sim.read('speed')
+            if type(current) not in (int,float) or not abs(current)<.04:
+                self.notice(i,'Sta stil')
+                return
+            if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                    or self.cancel_before>start or not active_game()):return
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return
@@ -665,6 +695,11 @@ class Control:
             start=time.perf_counter_ns()
             idle,full=(.2,.6) if train=='AC4400' else (0,.65)
             try:
+                # A raw 1 means Freight on these SD40-2s. On another valve
+                # scale the same command could select Passenger instead.
+                if train=='SD40-2' and sim.read(name+'Max')!=binding[1][-1]:
+                    self.notice(i,'Controleer')
+                    return
                 if (not abs(sim.read('Throttle')-idle)<.005
                         or not abs(sim.read('TrainBrake')-full)<.002):
                     self.notice(i,'Dienstrem')

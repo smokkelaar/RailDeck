@@ -75,7 +75,7 @@ class DeskActivation(unittest.TestCase):
         for train in ('BR 425','ÖBB 4024'):
             p,d=fixture(train)
             d['CombinedHandle']=.5
-            sim=Mock(profile=p, snapshot=d)
+            sim=Mock(profile=p, snapshot=d, last=float("inf"))
             sim.valid.return_value=True
             ctrl=Control(sim,Mock())
             self.addCleanup(ctrl.close)
@@ -96,7 +96,7 @@ class DeskActivation(unittest.TestCase):
     def test_cross_coast_and_minimum_brake_once_in_order(self, delay, focus):
         p,d=fixture('BR 425')
         d.update(CombinedHandle=.69,speed=1.)
-        sim=Mock(profile=p, snapshot=d)
+        sim=Mock(profile=p, snapshot=d, last=float("inf"))
         sim.valid.return_value=True
         ctrl=Control(sim,Mock())
         self.addCleanup(ctrl.close)
@@ -130,7 +130,7 @@ class DeskActivation(unittest.TestCase):
     @patch('controller.time.sleep')
     def test_return_to_coast_from_confirmed_braking(self, delay, focus):
         p,d=fixture('ÖBB 4024')
-        sim=Mock(profile=p, snapshot=d)
+        sim=Mock(profile=p, snapshot=d, last=float("inf"))
         sim.valid.return_value=True
         ctrl=Control(sim,Mock())
         self.addCleanup(ctrl.close)
@@ -148,7 +148,7 @@ class DeskActivation(unittest.TestCase):
     def test_return_to_coast_from_traction(self, delay, focus):
         p,d=fixture('ÖBB 4024')
         d.update(CombinedHandle=.64,speed=1.6)
-        sim=Mock(profile=p, snapshot=d)
+        sim=Mock(profile=p, snapshot=d, last=float("inf"))
         sim.valid.return_value=True
         ctrl=Control(sim,Mock())
         self.addCleanup(ctrl.close)

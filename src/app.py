@@ -35,6 +35,13 @@ GOLD='#ffce42'
 WHITE='#f0f7ff'
 MUTED='#94abbe'
 
+class DeckFrame(tuple):
+    """Keep the rendered tiles and the actions they represent together."""
+    def __new__(cls,images,generation,keys):
+        frame=super().__new__(cls,images)
+        frame.bindings=tuple((generation,key.action) for key in keys)
+        return frame
+
 def deck_io(app):
     """The USB thread can come and go without stopping the on-screen cab."""
     try:from device import Device
@@ -46,25 +53,33 @@ def deck_io(app):
         try:
             dev=Device()
             prev=[None]*32
+            visible=[None]*32
             ix=0
             bright=None
             ready=False
             while not app.stop.is_set():
                 status=dev.read()
-                if status is not None:app.events.put((app.desk.generation,status))
+                if status is not None:
+                    # Preserve every release. A down event must match the
+                    # action last delivered to this individual physical key.
+                    app.events.put(({i:visible[i] for i in status},status))
                 if app.desk.level!=bright:
                     bright=app.desk.level
                     dev.brightness(bright)
                 frames=app.frames
                 if not frames:continue
+                bindings=getattr(frames,'bindings',None)
                 work=0
                 t=time.monotonic()
                 # Preserve press feedback, then send the speed tile before the
                 # rest of a page change. Skip any images already on the XL.
                 for i in dict.fromkeys((*app.priority,1,*((ix+j)%32 for j in range(32)))):
-                    if frames[i] is prev[i]:continue
+                    if frames[i] is prev[i]:
+                        if bindings:visible[i]=bindings[i]
+                        continue
                     dev.draw(i,frames[i])
                     prev[i]=frames[i]
+                    visible[i]=bindings[i] if bindings else None
                     ix=(i+1)%32
                     work+=1
                     if work>=4 or time.monotonic()-t>.015:break
@@ -321,7 +336,7 @@ class App:
                 self.canvas.itemconfigure(self.items[i],image=self.images[i])
             else:self.images[i].paste(pic)
             self.prev[i]=im
-        self.frames=fresh
+        self.frames=DeckFrame(fresh,desk.generation,keys)
         if not minimized:
             self.v.show({**desk.shadow,**normalized(desk.p,desk.d)},desk.pressed,bool(desk.demo))
             self.update_status(now)
@@ -348,11 +363,13 @@ class App:
         # events before deciding whether a held key needs another step.
         desk.tick(now,repeat=False)
         while not self.events.empty():
-            version,held=self.events.get()
+            visible,held=self.events.get()
             for i in self.pressed-held:
                 if i!=self.mouse:desk.up(i)
-            if version==desk.generation:
-                for i in sorted(held-self.pressed):self.touch(i)
+            for i in sorted(held-self.pressed):
+                if (self.display and isinstance(visible,dict)
+                        and visible.get(i)==(desk.generation,self.display[i].action)):
+                    self.touch(i)
             self.pressed=held
             self.lastdraw=0
         desk.repeat_keys(now)

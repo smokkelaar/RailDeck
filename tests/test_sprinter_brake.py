@@ -107,6 +107,39 @@ class SprinterBrakeTests(TestCase):
                 finally:
                     ctrl.close()
 
+    def test_fast_transition_uses_measured_power_before_coast(self):
+        from profiles import CATALOG
+        for p in CATALOG:
+            if p['short'] not in ('802 ×5','802 ×9','SNG 3'):continue
+            for measured,expected in ((1.,2),(0.,1)):
+                with self.subTest(train=p['short'],measured=measured):
+                    sim,d=fixture(p['aliases'][0],'F',CombinedHandle=0.)
+                    sim.read.side_effect=[measured,0.,-.9]
+                    ctrl=Control(sim,Mock())
+                    try:
+                        ctrl.perform(80,('set','CombinedHandle',1.),d['_id'])
+                        ctrl.perform(81,('set','CombinedHandle',-.9),d['_id'])
+                        self.assertEqual(sim.set.call_args_list,
+                            [call('CombinedHandle',1.)]+[call('CombinedHandle',-.9)]*expected)
+                        self.assertEqual(ctrl.notice.called,expected==1)
+                    finally:
+                        ctrl.close()
+
+    def test_fast_transition_cancelled_after_losing_focus(self):
+        actor='RVM_RIV_GWR_Class802_09_L_DPTF_5Car_C'
+        sim,d=fixture(actor,'',CombinedHandle=0.)
+        def lose_focus(field):
+            self.focus.return_value=False
+            return 1.
+        sim.read.side_effect=lose_focus
+        ctrl=Control(sim,Mock())
+        try:
+            ctrl.perform(80,('set','CombinedHandle',1.),d['_id'])
+            ctrl.perform(81,('set','CombinedHandle',-.9),d['_id'])
+            sim.set.assert_called_once_with('CombinedHandle',1.)
+        finally:
+            ctrl.close()
+
     def test_intercity_release_only_repeats_at_confirmed_detents(self):
         from profiles import CATALOG
         for p in CATALOG:

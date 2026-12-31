@@ -689,7 +689,7 @@ def build(page,p,d,status='Offline',level=65):
                        ('hold','USCutInButton',1,0) if off==1 else (),
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
         if page=='opstart' and not demo and protection.startup(p['short']):
-            pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC','GP38-2') else (
+            pump='Regel./pomp' if p['short'] in ('F40PH','SD40 TTC','GP38-2','SD40-2') else (
                 'Pomp' if p['short'] in ('Rotem','Palm Cloud') else 'Besturing')
             fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
                     'USControl',pump,'power')
@@ -711,7 +711,7 @@ def build(page,p,d,status='Offline',level=65):
                 active=type(current) in (float,int) and current==(levels[1] if brake else 0)
                 if active:detail='Goederen' if brake and len(levels)==3 else 'Leidend'
                 elif target is not None:detail='Uit' if brake else 'Volgloc'
-                elif brake and current==1:detail='Personen'
+                elif brake and len(levels)==3 and current==levels[2]:detail='Personen'
                 else:detail='Onbekend'
                 out[idx]=Key(label,'brake' if brake else 'link',
                              'green' if active else 'yellow' if target is not None else 'gray',

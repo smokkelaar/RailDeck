@@ -87,6 +87,25 @@ class ReaderTest(unittest.TestCase):
             self.assertEqual(self.r.read()[0], "TSC-X")
             self.assertEqual(self.api.samples[-1], 2)
 
+    def test_identical_name_in_new_slot_requires_fresh_pickup(self):
+        with patch.object(t.time, 'monotonic', return_value=10.) as clock:
+            for name in ('', 'TSC-X'):
+                with self.subTest(selection=name):
+                    self.api.names = {3:'TSC-X'}
+                    self.r.select(name)
+                    self.api.x = 500
+                    self.assertEqual(self.r.read()[1]['X'], 0.)
+                    self.api.names = {5:'TSC-X'}
+                    self.api.x = 2500
+                    clock.return_value += 2.1
+                    self.assertIsNone(self.r.read())
+                    self.assertEqual(self.r.read()[1]['X'], 1.)
+                    clock.return_value += 2.1
+                    self.assertEqual(self.r.read()[1]['X'], 1.)
+                    self.api.names.clear()
+                    clock.return_value += 2.1
+                    self.assertIsNone(self.r.read())
+
     def test_duplicate(self):
         self.api.names.update({2:"TSC-X", 3:"TSC-X"})
         self.assertIsNone(self.r.read())
