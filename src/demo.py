@@ -77,6 +77,10 @@ class Demo:
             d['PassengerDoor_' + side] = 0.
         if self.profile.get('short')=='XC 220':
             d['VoyagerOff']=False
+        if self.profile.get('short')=='8F TTC':
+            from steam_cab import ROLES
+            d.update(dict.fromkeys(ROLES,0.))
+        d['Bell']=0
         if self.profile.get('short') in ('DB 766','766 TTC'):
             d['BrakeCutIn']=1
         if self.profile.get('short')=='LU 1972':

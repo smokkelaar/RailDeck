@@ -145,6 +145,16 @@ At a standstill, open **Start-up**. Enable **Control key**, **Control** and **Re
 
 Choose **Forward** and check the cab before releasing the brakes. A full EP brake application can stop at the first notch. RailDeck checks the reported position and repeats the request only if the handle moves toward the selected notch. Check that the cab reaches **4** for maximum EP braking.
 
+### Stanier 8F at the Training Center
+
+Use the regulator and vacuum brake on **Drive**. For the other controls, check which tasks the fireman is handling in TSW before changing a setting.
+
+- **Start-up** has a pair of keys for each ejector and for each damper. The front and rear dampers have five positions, including fully open and fully closed.
+- **Systems** puts the steam and water controls for each injector in separate pairs. Use the first two pairs after the blower for steam and the last two for water. In each group the live steam injector comes first, then the exhaust steam injector.
+- Both pages have the cylinder cocks, firebox door and blower in the same positions. Each tap moves one control. If the fireman or another input moves the valve, check its new reading before tapping again.
+
+The percentage shows the valve position. Check steam pressure and the water level in the cab. The [live test table](TESTING.md) lists which controls have returned matching readings in TSW.
+
 ### United States
 
 On the **MBTA CTC-3, HSP46, F40PH-3C** and **NJT Arrow III**, start in the lead cab at a standstill with power at idle and the automatic brake in full **Service**. Open **Start-up** and check **Brake cut-in**, **Engine run** and **Gen. field**. The Arrow also has **Traction**. On the HSP46, check **Control**. On the F40PH-3C, **Ctrl & pump** is the combined control and fuel pump switch.
@@ -162,6 +172,7 @@ On US trains with a direct **Bell** key, check the current state on **Drive**, *
 - **Shared power and dynamic brake handle** — On the NJT ALP-46, ALP-45DP, Multi-Level, CSX AC4400CW and Tri-Rail cab cars, move to idle before choosing **Systems → Dyn. brake +**. Step through **Setup** where shown. Check each position on the handle. Select **Dyn. off**, verify idle and return the physical power lever to idle before taking power. The train brake uses a separate lever.
 - **Automatic brakes** — If the handle is in Handle off, select **Service** at a standstill to return to the normal axis range. Suppression and Handle off have separate controls where supported.
 - **NJT ALP-46, ALP-45DP and Multi-Level** — The lever chooses a valve position. Brake pressure depends on how long you hold that position. Clear dynamic braking before taking power on a shared handle.
+- **NJT Multi-Level** — Check **Brake cut-in**, **Engine run** and **Gen. field** under **Start-up**. The keys require a stopped train, idle power and the full **Service** position. Check each indication in the lead cab.
 - **NJT Arrow III** — Direction and power share a handle. At neutral, use **Start-up → Master key** to insert the operating plug. Select direction under **Drive** at a standstill. Return to idle and then neutral before changing direction.
 
 ## Troubleshooting

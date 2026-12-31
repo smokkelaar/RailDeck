@@ -206,8 +206,11 @@ def describe(p, actor, side):
     elif short == "Arrow III" and "ArrowHandle" in roles:
         direct.extend(("shared direction and power handle", "train brake"))
     elif short == "8F TTC":
-        check({"Throttle", "TrainBrake"} <= roles, "Missing steam controls")
-        direct.extend(("regulator", "vacuum brake"))
+        import steam_cab
+        check({"Throttle", "TrainBrake", *steam_cab.ROLES} <= roles, "Missing steam controls")
+        direct.extend(("regulator", "vacuum brake", "cylinder cocks", "firebox door", "blower",
+                       "small and large ejectors", "front and rear dampers",
+                       "live and exhaust steam injectors with separate water valves"))
     else:
         if "Throttle" in roles:
             direct.append("speed selector" if short == "BR 143" else "power")
@@ -282,7 +285,11 @@ def describe(p, actor, side):
     if "USCutInButton" in roles:
         direct.append("brake cut-in button and valve feedback")
     if "USCutIn" in roles:
-        direct.extend(("brake cut-in", "engine run", "generator field"))
+        direct.append("brake cut-in")
+    if "USEngineRun" in roles:
+        direct.append("engine run")
+    if "USGenerator" in roles:
+        direct.append("generator field")
     if "USControl" in roles:
         direct.append("control and fuel pump" if short=="F40PH" else "control switch")
     if "USTraction" in roles:
@@ -333,10 +340,6 @@ def describe(p, actor, side):
         keys("AWS reset", safety[10])
     elif p["safety"] != "Geen":
         keys("acknowledge", safety[10])
-    if short == "8F TTC":
-        keys("cylinders", start[8])
-        keys("fire door", start[9])
-        keys("blower", start[10], start[11])
 
     if p["icm"]:
         lights = ("front, tail, dark and top presets", "individual lamps", "front dim",
@@ -483,8 +486,8 @@ NOTES = {
         "Check the parking brake in the cab if the deck cannot confirm its state."
     ),
     "8F TTC": (
-        "The power control moves the regulator and the train brake operates the vacuum brake. "
-        "Use the steam cab for controls outside this mapping."
+        "Open Start-up for the two ejectors and both dampers. Systems has the steam and water controls "
+        "for each injector. Check the in-cab gauges and the fireman setting before changing a valve."
     ),
     "CTC-3": (
         "Key-out is a position on the reverser. Select full service if the brake starts in Handle Off."

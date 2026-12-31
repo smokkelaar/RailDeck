@@ -7,6 +7,7 @@ import threading
 import time
 import handles
 import german_cabs
+import steam_cab
 import doors
 import protection
 from simulator import SimError, closest, LAMPS, LIGHTS
@@ -512,6 +513,26 @@ class Control:
         if sim.profile['short']=='XC 220' and (name in ('Reverser','MasterKey') or op in ('voyager_min','voyager_max')):
             self.voyager(i,action,vehicle)
             return
+        if name in steam_cab.ROLES:
+            # The automatic fireman and manual cab controls can both move
+            # valves between frames. Never apply a step to a stale position.
+            if (op!='set' or len(action)!=3 or sim.profile['short']!='8F TTC'
+                    or name not in sim.confirmed):return
+            start=time.perf_counter_ns()
+            try:
+                goal=args[1]
+                if not steam_cab.valid_position(d,name,goal,sim.read(name)):
+                    self.notice(i,'Controleer')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,goal)
+                time.sleep(.095)
+                if abs(sim.read(name)-goal)<.002:return
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
+            return
         if name=='Bell':
             start=time.perf_counter_ns()
             node=protection.bell(sim.profile['short'],d['_id'][3])
@@ -532,12 +553,13 @@ class Control:
             self.notice(i,'Controleer')
             return
         if name=='USCutInButton':
-            if (action!=('hold',name,1,0) or sim.profile['short']!='CTC-5'
+            service={'CTC-5':.65,'NJT ML':.6}.get(sim.profile['short'])
+            if (action!=('hold',name,1,0) or service is None
                     or d.get('_special',{}).get(name)!=(1,0) or d.get('BrakeOut')!=1
                     or d.get('_nodes',{}).get(name)!='BrakeCut-InButton'):return
             start=time.perf_counter_ns()
             try:
-                if not abs(sim.read('Throttle'))<.005 or not abs(sim.read('TrainBrake')-.65)<.002:
+                if not abs(sim.read('Throttle'))<.005 or not abs(sim.read('TrainBrake')-service)<.002:
                     self.notice(i,'Dienstrem')
                     return
                 if sim.read('BrakeOut')!=1 or sim.read(name)!=0:return
@@ -559,7 +581,7 @@ class Control:
                     or d.get('_nodes',{}).get(name)!=binding[0] or d.get(name)!=0):return
             start=time.perf_counter_ns()
             power='ArrowHandle' if train=='Arrow III' else 'Throttle'
-            service=.7 if train=='HSP46' else .65
+            service={'HSP46':.7,'NJT ML':.6}.get(train,.65)
             try:
                 pos=sim.read(power)
                 brake=sim.read('TrainBrake')

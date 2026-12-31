@@ -110,6 +110,14 @@ Dyn. rem|Dyn. brake|E-Bremse|Frein dyn.|Freno din.|动力制动|発電制動
 EP-rem|EP brake|EP-Bremse|Frein EP|Freno EP|电空制动|電空制動
 Eerst|First|Zuerst|D’abord|Primero|首先|最初
 Ejector|Ejector|Ejektor|Éjecteur|Eyector|喷射器|エゼクタ
+Ejector kl.|Small eject.|Kl. Ejektor|Petit éject.|Eyector peq.|小喷射器|小エゼクタ
+Ejector gr.|Large eject.|Gr. Ejektor|Gr. éject.|Eyector gr.|大喷射器|大エゼクタ
+Klep voor|Front damper|Luft vorn|Registre AV|Tiro del.|前风门|前ダンパ
+Klep achter|Rear damper|Luft hinten|Registre AR|Tiro tras.|后风门|後ダンパ
+Stoom vers|Live steam|Frischdampf|Vapeur vive|Vapor vivo|鲜蒸汽|生蒸気
+Stoom uitl.|Exh. steam|Abdampf|Vapeur éch.|Vapor esc.|乏汽|排気
+Water vers|Live water|Frischd. H₂O|Eau vive|Agua viva|鲜汽给水|生蒸気給水
+Water uitl.|Exh. water|Abdampf H₂O|Eau éch.|Agua esc.|乏汽给水|排気給水
 Fel + bij|High + aux|Fern + Zus.|Fort + aux.|Larga+aux.|强光和辅助|強＋補助
 Fotomodus|Photo mode|Fotomodus|Photo|Foto|拍照|撮影
 Front|Front|Front|Avant|Frontal|前灯|前照灯

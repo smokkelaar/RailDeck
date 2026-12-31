@@ -437,7 +437,7 @@ class Sim:
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
-            if p['short']=='CTC-5':
+            if p['short'] in ('CTC-5','NJT ML'):
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             if 'ParkApply' in self.special:
                 # The BR 185.2 can report IsApplied even with its valve in

@@ -4,7 +4,7 @@
 
 Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **17 profiles**.
 
-**743 of 905 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**746 of 919 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -95,7 +95,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [GWR Class 802 (5 cars)](TRAINS.md#train-gwr-class-802-5-cars) | 18 / 23 | Partial | 0.5 |
 | [GWR Class 802 (9 cars)](TRAINS.md#train-gwr-class-802-9-cars) | 19 / 23 | Partial | 3.4 |
 | [LU 1972 Mk II Tube Stock](TRAINS.md#train-lu-1972-mk-ii-tube-stock) | 12 / 12 | Recorded | 2.9 |
-| [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 7 | Pending | — |
+| [Stanier 8F TTC](TRAINS.md#train-stanier-8f-ttc) | 6 / 18 | Pending | — |
 | [TfW Class 150/2](TRAINS.md#train-tfw-class-150-2) | 21 / 23 | Recorded | 2.3 |
 | [TfW Class 153 PRM](TRAINS.md#train-tfw-class-153-prm) | 22 / 33 | Partial | 1.2 |
 | [TfW Class 153 PRM Lite](TRAINS.md#train-tfw-class-153-prm-lite) | 22 / 33 | Pending | — |
@@ -109,7 +109,7 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **GWR Class 150/2** — right door release, sander
 - **GWR Class 802 (5 cars)** — close left doors, close right doors, combined power and brake handle, right door release, sander
 - **GWR Class 802 (9 cars)** — close left doors, close right doors, left door release, right door release
-- **Stanier 8F TTC** — power handle
+- **Stanier 8F TTC** — blower, cylinder cocks, exhaust steam injector, exhaust steam injector water valve, firebox door, front damper, large ejector, live steam injector, live steam injector water valve, power handle, rear damper, small ejector
 - **TfW Class 150/2** — right door release, sander
 - **TfW Class 153 PRM** — AWS acknowledgement, door closing, high horn, left door release, low horn, right door release, sander, train brake
 - **TfW Class 153 PRM Lite** — AWS acknowledgement, high horn, left door release, low horn, power handle, right door release, sander, train brake, wipers
@@ -130,11 +130,11 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 | [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 12 / 14 | Partial | 4.9 |
 | [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 22 / 24 | Recorded | 3.2 |
 | [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 19 / 23 | Pending | — |
-| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 13 / 15 | Partial | 3.0 |
+| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 13 / 15 | Partial | 5.0 |
 | [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 17 | Pending | — |
 | [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 17 | Pending | — |
-| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 13 / 19 | Pending | — |
-| [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 17 | Pending | — |
+| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 16 / 19 | Partial | 0.3 |
+| [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 20 | Pending | — |
 | [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 16 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 13 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 13 | Pending | — |
@@ -154,8 +154,8 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 - **MBTA Rotem CTC-5** — power handle, reverser
 - **NJT ALP-45DP** — dynamic braking on the power handle, exterior bell, reverser
 - **NJT ALP-46** — dynamic braking on the power handle, exterior bell, master key, power handle, reverser
-- **NJT Arrow III** — brake cut-in, engine run, exterior bell, generator field, sander, traction control cut-in
-- **NJT Multi-Level Cab Car** — dynamic braking on the power handle, exterior bell, master key, power handle, reverser
+- **NJT Arrow III** — engine run, shared direction and power handle, traction control cut-in
+- **NJT Multi-Level Cab Car** — brake cut-in button, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser
 - **SD40-2 TTC** — exterior bell, independent brake, power handle, reverser, sander
 - **Tri-Rail Rotem Bi-Level Cab Car** — dynamic braking on the power handle, exterior bell, power handle, sander
 - **Tri-Rail Rotem Bi-Level Palm Cloud** — dynamic braking on the power handle, exterior bell, power handle, sander

@@ -1,0 +1,111 @@
+"""Stanier 8F auxiliary controls. Each key requests exactly one absolute position."""
+from math import isfinite
+
+
+_ACTOR = 'RVM_TTC_8F_Engine_C'
+_ENDS = (0., 1.)
+_VALVE = tuple(i / 10 for i in range(11))
+_DAMPER = (0., .25, .5, .75, 1.)
+_TOGGLES = (('CylinderCocks', 'Cilinders', 'fan'), ('FireboxDoor', 'Vuurdeur', 'bulb'))
+_PAIRS = {
+    'opstart': (('SteamEjector_Small', 'Ejector kl.'), ('SteamEjector_Large', 'Ejector gr.'),
+                ('Damper_F', 'Klep voor'), ('Damper_B', 'Klep achter')),
+    'techniek': (('SteamInjector_Live', 'Stoom vers'), ('SteamInjector_Exhaust', 'Stoom uitl.'),
+                 ('WaterInjector_Live', 'Water vers'), ('WaterInjector_Exhaust', 'Water uitl.')),
+}
+_LEVELS = {role: _ENDS for role, _, _ in _TOGGLES}
+_LEVELS['Blower'] = _VALVE
+for _pairs in _PAIRS.values():
+    for _role, _ in _pairs:
+        _LEVELS[_role] = _DAMPER if _role.startswith('Damper_') else _VALVE
+ROLES = frozenset(_LEVELS)
+
+
+def _matches(actor, cab):
+    if __package__:
+        from .handles import _actor_name
+    else:
+        from handles import _actor_name
+    return _actor_name(actor) == _ACTOR and cab in ('', 'F', 'B')
+
+
+def for_cab(actor, cab):
+    """Candidates only. The simulator confirms a writable InputValue per role."""
+    if not _matches(actor, cab):
+        return {}
+    return {role: (role, stops) for role, stops in _LEVELS.items()}
+
+
+def _number(value):
+    return type(value) in (float, int) and 0 <= value <= 1 and isfinite(value)
+
+
+def _position(d, role):
+    seat = d.get('_id')
+    if (not isinstance(role, str) or role not in ROLES or d.get('demo')
+            or not isinstance(seat, (tuple, list))
+            or len(seat) != 4 or seat[1] != d.get('class') or seat[2] in ('', None)
+            or (d.get('_profile') or {}).get('short') != '8F TTC'
+            or not _matches(seat[1], seat[3])
+            or (d.get('_nodes') or {}).get(role) != role
+            or (d.get('_special') or {}).get(role) != _LEVELS[role]):
+        return None
+    value = d.get(role)
+    if _number(value) and (_LEVELS[role] == _VALVE or
+                           any(abs(value - v) < .001 for v in _LEVELS[role])):
+        return value
+
+
+def _next(role, value, delta):
+    # A hand-operated continuous valve can sit between two deck positions.
+    stops = _LEVELS[role]
+    return next((v for v in (stops if delta > 0 else reversed(stops))
+                 if (v - value) * delta >= .001), None)
+
+
+def valid_position(d, role, goal, actual):
+    """Compare the displayed position with a fresh read before an individual set."""
+    value = _position(d, role)
+    return (value is not None and _number(actual) and _number(goal)
+            and abs(value - actual) < .001
+            and any(goal == _next(role, value, step) == _next(role, actual, step)
+                    for step in (-1, 1)))
+
+
+def keys(page, d):
+    """Slots 8 through 19 only. Unconfirmed roles have no fallback action."""
+    return _panel(page, lambda role: _position(d, role))
+
+
+def practice_keys(page, d):
+    """Use local practice values without constructing an artificial live cab."""
+    def local(role):
+        if d.get('demo') and _number(d.get(role)):
+            return d[role]
+    return _panel(page, local)
+
+
+def _panel(page, position):
+    from layout import Key
+    if page not in _PAIRS:
+        return [Key('')] * 12
+    result = []
+    for role, label, icon in _TOGGLES:
+        value = position(role)
+        if value is None:
+            result.append(Key(''))
+            continue
+        opened = value > .5
+        result.append(Key(label, icon, 'yellow', ('set', role, 0. if opened else 1.),
+                          f'{value:.0%}', opened))
+    for role, label in (('Blower', 'Blazer'), *_PAIRS[page]):
+        value = position(role)
+        for delta, icon in ((-1, 'minus'), (1, 'plus')):
+            if value is None:
+                result.append(Key(''))
+                continue
+            goal = _next(role, value, delta)
+            tone = 'cyan' if role.startswith('Water') else 'orange'
+            result.append(Key(label, icon, tone if goal is not None else 'gray',
+                              ('set', role, goal) if goal is not None else (), f'{value:.0%}'))
+    return result

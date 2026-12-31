@@ -6,6 +6,7 @@ from i18n import LANGUAGES, get_language
 from simulator import POWER,BRAKE,closest,SNG
 import lamps,handles,pis,protection
 import german_cabs
+import steam_cab
 import doors
 
 EMPTY=Key('')
@@ -277,7 +278,8 @@ def security(p,d):
         ack=momentary('AlertAck','Bevestig','check',ack)
     if s=='Geen':switch=dead=EMPTY
     bell=momentary('Buzzer','Zoemer','bell',kb('Bel','bell','B'))
-    if roles.get('Bell')==(0,1) and d.get('Bell') in (0,1):
+    has_bell=protection.bell(p['short'],'F') if demo else roles.get('Bell')==(0,1)
+    if has_bell and d.get('Bell') in (0,1):
         ringing=bool(d['Bell'])
         bell=Key('Bel','bell','yellow',('set','Bell',int(not ringing)),
                  'Aan' if ringing else 'Uit',ringing)
@@ -593,10 +595,8 @@ def build(page,p,d,status='Offline',level=65):
                   sec[0],sec[1],nav('Beveiliging','warning','safety','orange'),
                   *(engine if p['dual'] else [*adj('Locrem','LocoBrake',']','['),*adj('Dyn. rem','DynamicBrake','.',',')]),
                   head,cab,nav('Koppelen','link','koppelen'),nav('Rijden','train','rijden')]
-        if steam:out[8:20]=[toggle('Cilinders','fan','C','Drain'),toggle('Vuurdeur','bulb','F','Firebox'),
-                            *adj('Blazer','Blower','N','SHIFT+N'),*adj('Ejector','Valve','J','SHIFT+J'),
-                            *adj('Klep','Damper','M','SHIFT+M'),*adj('Injectie','Steam','I','O'),
-                            *adj('Watertoev.','Water','K','L')]
+        if steam:
+            out[8:20]=steam_cab.practice_keys(page,d) if demo else steam_cab.keys(page,d)
         elif page=='techniek':
             out[8:16]=[*adj('Locrem','LocoBrake',']','['),*adj('Dyn. rem','DynamicBrake','.',','),
                        *duo('Handrem','brake','\\','SHIFT+\\','hand'),sec[7],sec[6]]
@@ -666,7 +666,7 @@ def build(page,p,d,status='Offline',level=65):
         if page=='opstart' and 'ArrowPlug' in extra and 'ArrowPlug' in d:
             out[8]=Key('Sleutel','key','yellow',('step','ArrowPlug',(0,1),1,True),
                        'In' if d['ArrowPlug'] else 'Uit',bool(d['ArrowPlug']))
-        if (page=='opstart' and not demo and p['short']=='CTC-5'
+        if (page=='opstart' and not demo and p['short'] in ('CTC-5','NJT ML')
                 and extra.get('USCutInButton')==(1,0) and 'USCutInButton' in d):
             # The spring button cannot indicate whether the valve is cut in.
             off=d.get('BrakeOut')

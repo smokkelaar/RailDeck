@@ -495,11 +495,11 @@ Once the active end is known, hold the brake keys to apply or release. Let go to
 
 **8F TTC** · Training Center
 
-- **Direct driving controls** — regulator · vacuum brake · whistle
+- **Direct driving controls** — regulator · vacuum brake · cylinder cocks · firebox door · blower · small and large ejectors · front and rear dampers · live and exhaust steam injectors with separate water valves · whistle
 - **Direct lights** — Lamp 1 · Lamp 2 · Lamp 3 · Lamp 4
-- **Shortcuts** — direction +/− `W`/`S` · cylinders `C` · fire door `F` · blower `SHIFT+N`/`N`
+- **Shortcuts** — direction +/− `W`/`S`
 
-The power control moves the regulator and the train brake operates the vacuum brake. Use the steam cab for controls outside this mapping.
+Open Start-up for the two ejectors and both dampers. Systems has the steam and water controls for each injector. Check the in-cab gauges and the fireman setting before changing a valve.
 
 ## United States
 
@@ -712,7 +712,7 @@ The reverser includes key-out. Check the selected direction and brake detent aft
 
 **NJT ML** · US Content Pack · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · wipers
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · engine run · generator field · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Brightness · Map light · Cab · Gauges · Vestibule · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U`

@@ -29,14 +29,15 @@ class USStart(TestCase):
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
             roles=startup(p['short'])
-            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH'):
+            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML'):
                 self.assertEqual(roles,{})
                 continue
-            self.assertEqual(len(roles),3 if p['short']=='CTC-3' else 4)
+            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2}.get(p['short'],4))
             for actor in p['aliases']:
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
-                for index,role in enumerate(roles,9):
+                if p['short']=='NJT ML':d['TrainBrake']=.6
+                for index,role in enumerate(roles,10 if p['short']=='NJT ML' else 9):
                     key=cab.build('opstart',p,d)[index]
                     self.assertEqual(key.action,('set',role,1))
                     sim.set.reset_mock()
@@ -148,9 +149,26 @@ class USStart(TestCase):
                     finally:
                         ctrl.close()
 
-    def test_ctc5_shows_valve_feedback_when_the_button_springs_back(self):
-        for line in ('BPE','BOW'):
-            sim,d,ctrl=self.bench(f'RVM_{line}_MBTA_DoubleDeckCars_CabCar_C')
+    def test_bell_can_be_tried_and_reset_without_tsw(self):
+        from demo import Demo
+        from protection import bell
+        for p in CATALOG:
+            if not bell(p['short'],'F'):continue
+            local=Demo(p)
+            for value in (1,0,1):
+                button=cab.build('rijden',p,local.snapshot)[15]
+                self.assertEqual(button.action,('set','Bell',value))
+                local.press(15,button.action)
+                self.assertEqual(local.snapshot['Bell'],value)
+            local.press(22,('setup',))
+            self.assertEqual(local.snapshot['Bell'],0)
+
+    def test_cab_cars_show_valve_feedback_when_the_button_springs_back(self):
+        for actor,full in [('RVM_BPE_MBTA_DoubleDeckCars_CabCar_C',.65),
+                           ('RVM_BOW_MBTA_DoubleDeckCars_CabCar_C',.65),
+                           ('RVM_TTC_NJT_BiLevels_CabCar_C',.6)]:
+            sim,d,ctrl=self.bench(actor)
+            d['TrainBrake']=full
             role='USCutInButton'
             d[role]=0
             def key():return cab.build('opstart',sim.profile,d)[9]
@@ -159,7 +177,7 @@ class USStart(TestCase):
             d['BrakeOut']=1
             cmd=key().action
             self.assertEqual(cmd,('hold',role,1,0))
-            for name,bad in [('Throttle',.125),('TrainBrake',.5),('speed',.2)]:
+            for name,bad in [('Throttle',.125),('TrainBrake',.65 if full==.6 else .6),('speed',.2)]:
                 before=d[name]
                 d[name]=bad
                 ctrl.perform(9,cmd,d['_id'])

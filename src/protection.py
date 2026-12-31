@@ -2,10 +2,11 @@
 
 if __package__:
     from .profiles import identify
-    from . import doors
+    from . import doors, steam_cab
 else:
     from profiles import identify
     import doors
+    import steam_cab
 
 
 _SWITCH = (0, 1)
@@ -29,6 +30,8 @@ def startup(train):
         nodes={'USCutIn':'BrakeModeSwitch',**_DIESEL,'USControl':'Control'}
     elif train=='F40PH':
         nodes={'USCutIn':'CutOffValve',**_DIESEL,'USControl':'ControlAndFuelPump'}
+    elif train=='NJT ML':
+        nodes=_DIESEL
     elif train in ('CTC-3','Arrow III'):
         nodes={k:v for k,v in _COMMUTER.items() if k!='USTraction' or train=='Arrow III'}
     else:return {}
@@ -220,6 +223,7 @@ def for_cab(actor, cab):
             controls['USCutInButton'] = ('BrakeCut-InButton', _BUTTON)
             controls['Wipers'] = ('WindshieldWiperControl', (0, .25, .5, .75, 1))
         elif train == 'NJT ML':
+            controls['USCutInButton'] = ('BrakeCut-InButton', _BUTTON)
             controls['Wipers'] = ('WiperRight', (0, .5, 1))
     elif train == 'ALP-46' and end:
         controls['AlertAck'] = ('AlerterAcknowledge' + end, _BUTTON)
@@ -236,6 +240,8 @@ def for_cab(actor, cab):
         controls['ParkApply']=(on,_BUTTON)
         controls['ParkRelease']=(off,_BUTTON)
     controls.update(doors.controls(train,cab))
+    if train=='8F TTC':
+        controls.update(steam_cab.for_cab(actor,cab))
     controls.update(startup(train))
     sand=sander(train,cab)
     if sand:controls['Sander']=(sand,_BUTTON)

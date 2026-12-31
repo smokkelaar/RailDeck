@@ -1,4 +1,5 @@
 import unittest
+import steam_cab
 from unittest.mock import patch, Mock
 
 from profiles import CATALOG
@@ -215,7 +216,12 @@ class ProtectionTests(unittest.TestCase):
                         for role, (node, values) in actions.items():
                             if '/' in node:self.assertEqual(node,'AWS/TPWS_Reset')
                             self.assertIsInstance(values, tuple)
-                            if role in ('Wipers','WiperLeft','WiperRight'):
+                            if role in steam_cab.ROLES:
+                                self.assertEqual(profile['short'],'8F TTC')
+                                self.assertEqual(node,role)
+                                self.assertEqual(values[0],0)
+                                self.assertEqual(values[-1],1)
+                            elif role in ('Wipers','WiperLeft','WiperRight'):
                                 labels = wiper_labels(profile['short'])
                                 self.assertEqual(len(values), len(set(values)))
                                 self.assertEqual(len(values), len(labels))
@@ -231,7 +237,7 @@ class ProtectionTests(unittest.TestCase):
                                 self.assertIn(node,('Bell','UndercarBell','Bell_F','Bell_B'))
                                 self.assertEqual(values,(0,1))
                             elif role in ('USCutIn','USEngineRun','USGenerator','USTraction','USControl'):
-                                self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH'))
+                                self.assertIn(profile['short'],('CTC-3','Arrow III','HSP46','F40PH','NJT ML'))
                                 self.assertEqual(values,(0,1))
                             elif role in ('DSDSwitch', 'PZBSwitch', 'SifaSwitch', 'AWSSwitch','EmergencyValve','DRASwitch'):
                                 self.assertIn(values, ((0, 1), (1, 0)))
