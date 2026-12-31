@@ -40,7 +40,7 @@ def pressure_fields(actor,listing=None):
         found={n.get('Name') for n in listing['Nodes']
                if isinstance(n,dict) and isinstance(n.get('Name'),str)}
         for role,choices in (
-                ('BP',('BrakePipe','AirPipe (BP)')),
+                ('BP',('BrakePipe','AirPipe (BP)','BP (AirPipe)')),
                 ('MR',('MainRes','MainReservoir','AirPipe (MR)','MR (AirPipe)')),
                 ('BrakeCylinder1',('BrakeCylinder','BrakeCylinder_1','BrakeCylinder_11'))):
             if nodes[role] not in found:
@@ -437,6 +437,11 @@ class Sim:
                 self.fields['CabActive']=(ACTOR+'.Function.HUD_GetDirection','IsActive')
             if p['short']=='HSP46':
                 self.fields['DirectionEnabled']=(ACTOR+'/ReverserLever.Property.bInputEnabled','Value')
+            if p['short']=='ALP-46' and side in ('F','B'):
+                self.fields['PowerNotch']=(ACTOR+'/PowerHandle_'+side+'.Function.GetCurrentOutputValue','ReturnValue')
+            if 'Bell' in self.special:
+                # The input returns to rest while the exterior bell keeps ringing.
+                self.fields['BellState']=(ACTOR+'/'+self.special['Bell'][0]+'.Function.GetCurrentOutputValue','ReturnValue')
             if p['short'] in ('CTC-5','NJT ML'):
                 self.fields['BrakeOut']=(ACTOR+'/BrakeCut-OutProxy.InputValue','InputValue')
             if 'ParkApply' in self.special:
@@ -474,7 +479,7 @@ class Sim:
                 if ((k in self.lamps and len(self.lamps[k][1])==1)
                         or k in ('PZBAck','PZBRelease','PZBOverride','AWSAck','AlertAck',
                                  'HornHigh','HornLow','SequenceHorn','Buzzer','ParkApply','ParkRelease','Start294','PBC294',
-                                 *doors.BUTTONS,'Sander','USCutInButton',
+                                 *doors.BUTTONS,'Sander','USCutInButton','Bell',
                                  'BrakeTest','Cleaning','Dispatch')) and endpoint_writable(meta,node,'Interacting'):
                     self.springs.add(k)
         except SimError as exc:

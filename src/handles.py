@@ -197,11 +197,17 @@ def shared_brake(d):
     return SHARED_BRAKE[actor]
 
 
-def brake_index(steps,value):
+def brake_index(steps,value,output=None):
     if type(value) not in (float,int):return None
     for index,notch in enumerate(steps):
         # The ALP-46 lever can settle at .510 for an idle command of .515.
         if abs(value-notch)<(.006 if notch==.515 else .001):return index
+    # Keyboard and mouse input can leave the ALP-46 handle between the
+    # calibrated values. Require the exact cab notch as a second reading.
+    if (steps==SHARED_BRAKE['RVM_MRT_NJT_ALP-46_C'] and 0<=value<=.475
+            and type(output) in (float,int) and output in range(-10,0)):
+        index=int(-output)
+        if abs(value-steps[index])<.016:return index
     return None
 
 

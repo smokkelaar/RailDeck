@@ -27,6 +27,30 @@ class SharedBrakeTests(TestCase):
                 self.assertEqual(cab.build('techniek',sim.profile,d)[20].action[0:1]==('shared_brake',)
                                  and cab.build('techniek',sim.profile,d)[20].active, expected)
 
+    def test_alp46_manual_brake_requires_matching_notch_on_the_same_handle(self):
+        steps=handles.SHARED_BRAKE[ALP]
+        value=.17593428492546082
+        self.assertIsNone(handles.brake_index(steps,value))
+        self.assertEqual(handles.brake_index(steps,value,-7),7)
+        for invalid in (-6,-8,-7.01,0,1,7,None,False,float('nan')):
+            self.assertIsNone(handles.brake_index(steps,value,invalid))
+        for end in ('F','B'):
+            sim,d=fixture(ALP,end,Throttle=value,PowerNotch=-7)
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            cmd=cab.build('techniek',sim.profile,d)[10].action
+            self.assertEqual(cmd,('shared_brake',T,-1))
+            for other in (-6,None,0):
+                sim.read.side_effect=lambda n:other if n=='PowerNotch' else d[n]
+                ctrl.perform(10,cmd,d['_id'])
+                sim.set.assert_not_called()
+            sim.read.side_effect=lambda n:d[n]
+            ctrl.perform(10,cmd,d['_id'])
+            sim.set.assert_called_once_with(T,.22)
+            for output in (None,0,-8):
+                d['PowerNotch']=output
+                self.assertFalse(cab.build('techniek',sim.profile,d)[10].action)
+
     def test_every_step_then_release_with_service_brake_unchanged(self):
         self.assertEqual(set(handles.SHARED_BRAKE),set(handles.SHARED_POWER))
         for actor,steps in handles.SHARED_BRAKE.items():
@@ -104,6 +128,27 @@ class SharedBrakeTests(TestCase):
         self.focus.return_value=False
         ctrl.perform(11,brake,d['_id'])
         sim.set.assert_not_called()
+
+    def test_alp46_once_only_retry_is_limited_to_parked_same_brake_notch(self):
+        for change in ({},{'vehicle':'changed'},{'PowerNotch':-6},{'TrainBrake':.4},
+                       {'speed':.04},{'Throttle':.555},{'Throttle':.11}):
+            sim,d=fixture(ALP,'F',Throttle=.165,PowerNotch=-7,TrainBrake=.6)
+            d['vehicle']=d['_id'][2]
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            cmd=cab.build('techniek',sim.profile,d)[11].action
+            def drop(*_):
+                if sim.set.call_count==1:
+                    d.update(change)
+                    raise SimError('ConnectionAbortedError')
+            sim.set.side_effect=drop
+            if change:
+                with self.assertRaises(SimError):
+                    ctrl.perform(11,cmd,d['_id'])
+                self.assertEqual(sim.set.call_count,1)
+            else:
+                ctrl.perform(11,cmd,d['_id'])
+                self.assertEqual(sim.set.call_args_list,[call(T,.11)]*2)
 
     def test_unavailable_or_changed_cab_blocks_commands(self):
         sim,d=fixture(ALP,'F')

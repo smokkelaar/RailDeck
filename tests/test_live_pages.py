@@ -29,7 +29,7 @@ def confirmed(client, p, actor, side):
         for role, (node, values) in bindings.items():
             api.positions[node] = (handles.neutral(actor) if role == 'CombinedHandle' else
                                    .2 if role=='ArrowHandle' else
-                                   0 if role in protection.US_START else
+                                   0 if role in protection.US_START or role=='USFreight' else
                                    values[-1] if role in special and not role.endswith('Switch') else
                                    lamps.rest(node) if len(values) == 1 else values[0])
         if 'ReleaseLeft' in bindings:

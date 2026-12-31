@@ -4,6 +4,10 @@ Hoornreeks|Sequence|Hornfolge|Séquence|Secuencia|鸣笛序列|警笛パター�
 Besturing|Control|Steuerung|Commande|Control|控制|制御
 Regel./pomp|Ctrl & pump|Strg./Pumpe|Cmd./pompe|Mando/bomba|控制和油泵|制御・燃料ポンプ
 Remkraan|Brake cut-in|Bremse ein|Activer frein|Act. freno|制动投入|ブレーキ入
+Leidend|Lead|Führend|Menante|Cabeza|本务|先頭
+Volgloc|Trail|Geführt|Menée|Remolcada|补机|従位
+Personen|Passenger|Reisezug|Voyageurs|Viajeros|客运|旅客
+Goederen|Freight|Güterzug|Fret|Mercancías|货运|貨物
 Motor aan|Engine run|Motor ein|Marche mot.|Motor act.|发动机运行|機関運転
 Generator|Gen. field|Erregung|Excitation|Excitación|励磁|発電機界磁
 Tractiestroom|Traction|Zugkraft|Traction|Tracción|牵引|力行回路

@@ -17,7 +17,7 @@ SPRING = {'DoorBuzzer','MCB','Pantograph','HandbrakeController','PassengerDoorsS
 STATIONARY = {'DeadManFuse','\\','SHIFT+\\','PZBSwitch','SifaSwitch','DSDSwitch','AWSSwitch','Reverser','MasterKey','MainModeSelector','CabDoorExt','PassengerDoorsSelector','ATBFuse',
               'UncoupleValve','UncouplePedal','BrakeKey','BrakeCutIn','HandbrakeController','CabEnable','BrakeHandle','BrakeValve',
               'ParkApply','ParkRelease','DoorSide','BrakeTest','Cleaning','Dispatch','ArrowPlug','DRASwitch',
-              *doors.BUTTONS,*handles.TUBE_SWITCHES,*protection.US_START,'USCutInButton'}
+              *doors.BUTTONS,*handles.TUBE_SWITCHES,*protection.US_START,'USCutInButton','USFreight','USLead'}
 class Control:
     def talent_active(self):
         # A switch movement can change the active cab independently of
@@ -463,6 +463,11 @@ class Control:
             self.targets.pop(name,None)
             current=sim.read(name)
             pos=handles.brake_index(steps,current)
+            if pos is None and sim.profile['short']=='ALP-46':
+                pos=handles.brake_index(steps,current,sim.read('PowerNotch'))
+                if pos!=handles.brake_index(steps,d.get('Throttle'),d.get('PowerNotch')):
+                    self.notice(i,'Controleer')
+                    return
             if pos is None:
                 self.notice(i,'Eerst nul' if type(current) in (float,int) and current>steps[0] else 'Geen stand')
                 return
@@ -471,7 +476,25 @@ class Control:
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or handles.shared_brake(sim.snapshot)!=steps
                     or self.cancel_before>start or not active_game()):return
-            sim.set(name,steps[goal])
+            try:
+                sim.set(name,steps[goal])
+            except SimError as exc:
+                # The ALP-46 can drop a write between brake notches. Only
+                # retry the same absolute brake command from the same notch.
+                # Idle, power, an uncalibrated reading or motion cancel it.
+                if (str(exc) not in ('ConnectionAbortedError','RemoteDisconnected',
+                                     'ConnectionResetError','IncompleteRead','TimeoutError')
+                        or sim.profile['short']!='ALP-46' or not pos or not goal
+                        or handles.brake_index(steps,current)!=pos):raise
+                if (sim.read('class')!=vehicle[1] or sim.read('vehicle')!=vehicle[2]
+                        or not abs(sim.read('speed'))<.03
+                        or not abs(sim.read('TrainBrake')-.6)<.002
+                        or sim.read('PowerNotch')!=-pos
+                        or handles.brake_index(steps,sim.read(name))!=pos
+                        or self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or handles.shared_brake(sim.snapshot)!=steps
+                        or self.cancel_before>start or not active_game()):raise
+                sim.set(name,steps[goal])
             return
         if name=='Throttle' and german_cabs.invalid_selector(d):
             self.notice(i,'Geen stand')
@@ -537,17 +560,32 @@ class Control:
             start=time.perf_counter_ns()
             node=protection.bell(sim.profile['short'],d['_id'][3])
             if (not node or d.get('_nodes',{}).get(name)!=node or op!='set'
-                    or d.get('_special',{}).get(name)!=(0,1) or args[1] not in (0,1)):return
+                    or d.get('_special',{}).get(name)!=(0,1) or args[1] not in (0,1)
+                    or d.get('BellState')!=1-args[1]):return
+            def same_cab():
+                return sim.valid() and sim.snapshot.get('_id')==vehicle and sim.identity==vehicle
             try:
-                # The horn can also start the bell. Never invert stale feedback.
-                value=sim.read('Bell')
+                # Press a momentary switch, check the latched output. Horn use
+                # or a second tap can change the output between display frames.
+                if name not in sim.springs or sim.read(name)!=0:raise SimError('Bel')
+                value=sim.read('BellState')
                 if value==args[1]:return
                 if value!=1-args[1]:raise SimError('Bel')
-                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
-                        or self.cancel_before>start or not active_game()):return
-                sim.set(name,args[1])
-                time.sleep(.075)
-                if sim.read('Bell')==args[1]:return
+                if (self.stopping or not same_cab() or self.cancel_before>start or not active_game()):return
+                try:
+                    sim.set(name,1,'Interacting')
+                    time.sleep(.075)
+                    if (same_cab() and sim.read('BellState')==value and sim.read(name)==0
+                            and self.cancel_before<=start and not self.stopping and active_game()):
+                        try:
+                            sim.set(name,1)
+                            time.sleep(.075)
+                        finally:
+                            if same_cab():sim.set(name,0)
+                finally:
+                    if same_cab():sim.set(name,0,'Interacting')
+                time.sleep(.085)
+                if same_cab() and sim.read('BellState')==args[1] and sim.read(name)==0:return
             except (SimError,KeyError,TypeError):
                 pass
             self.notice(i,'Controleer')
@@ -571,6 +609,38 @@ class Control:
                 return
             if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
                     or self.cancel_before>start or not active_game()):return
+        if name in ('USFreight','USLead'):
+            train=sim.profile['short']
+            binding=protection.freight_valves(train).get(name)
+            current=d.get(name)
+            goal=protection.freight_target(train,name,current)
+            if (not binding or goal is None or action!=('set',name,goal)
+                    or d.get('_nodes',{}).get(name)!=binding[0]
+                    or d.get('_special',{}).get(name)!=binding[1]):return
+            start=time.perf_counter_ns()
+            idle,full=(.2,.6) if train=='AC4400' else (0,.65)
+            try:
+                if (not abs(sim.read('Throttle')-idle)<.005
+                        or not abs(sim.read('TrainBrake')-full)<.002):
+                    self.notice(i,'Dienstrem')
+                    return
+                if not abs(sim.read('LocoBrake')-1)<.002:
+                    self.notice(i,'Locrem')
+                    return
+                actual=sim.read(name)
+                if actual!=current or protection.freight_target(train,name,actual)!=goal:return
+                if not abs(sim.read('speed'))<.04:
+                    self.notice(i,'Sta stil')
+                    return
+                if (self.stopping or not sim.valid() or sim.snapshot.get('_id')!=vehicle
+                        or self.cancel_before>start or not active_game()):return
+                sim.set(name,goal)
+                time.sleep(.095)
+                if sim.read(name)==goal:return
+            except (SimError,KeyError,TypeError):
+                pass
+            self.notice(i,'Controleer')
+            return
         if name in protection.US_START:
             # Only cut in or enable a single contact. Do not isolate a brake
             # or switch off control power, even after a double press.
@@ -588,6 +658,9 @@ class Control:
                 if (type(pos) not in (int,float) or not abs(pos)<(.205 if train=='Arrow III' else .005)
                         or type(brake) not in (int,float) or not abs(brake-service)<.002):
                     self.notice(i,'Dienstrem')
+                    return
+                if train=='SD40 TTC' and not abs(sim.read('LocoBrake')-1)<.002:
+                    self.notice(i,'Locrem')
                     return
                 if sim.read(name)!=0:return
                 speed=sim.read('speed')

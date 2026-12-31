@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Train guide](TRAINS.md) · [Report a control problem](https://github.com/smokkelaar/RailDeck/issues/new?template=control_bug.yml)
 
-Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **17 profiles**.
+Last reviewed on **31 December 2026**. The test log includes 46 profiles in Train Sim World 7. A start, coast, brake and stop sequence has been recorded for **18 profiles**.
 
-**746 of 919 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
+**745 of 936 direct control mappings confirmed.** Expand the list below a country’s table to see which controls need another check.
 
 [Netherlands](#netherlands) · [Germany](#germany) · [Austria](#austria) · [Great Britain](#great-britain) · [United States](#united-states)
 
@@ -121,42 +121,42 @@ The TSC-X input tests use simulated joystick reports. Physical controller calibr
 
 | Train | Controls checked | Driving sequence | Speed seen (km/h) |
 | --- | ---: | --- | ---: |
-| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 16 | Pending | — |
-| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 16 | Pending | — |
-| [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 12 / 17 | Pending | — |
-| [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 17 | Pending | — |
-| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 17 | Pending | — |
-| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 17 | Pending | — |
+| [CSX AC4400CW YN2](TRAINS.md#train-csx-ac4400cw-yn2) | 12 / 18 | Pending | — |
+| [CSX AC4400CW YN3b](TRAINS.md#train-csx-ac4400cw-yn3b) | 12 / 18 | Pending | — |
+| [CSX GP38-2 YN2](TRAINS.md#train-csx-gp38-2-yn2) | 12 / 19 | Pending | — |
+| [CSX GP38-2 YN3b](TRAINS.md#train-csx-gp38-2-yn3b) | 12 / 19 | Pending | — |
+| [CSX SD40-2 YN2](TRAINS.md#train-csx-sd40-2-yn2) | 13 / 19 | Pending | — |
+| [CSX SD40-2 YN3b](TRAINS.md#train-csx-sd40-2-yn3b) | 14 / 19 | Pending | — |
 | [MBTA CTC-3](TRAINS.md#train-mbta-ctc-3) | 12 / 14 | Partial | 4.9 |
-| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 22 / 24 | Recorded | 3.2 |
+| [MBTA F40PH-3C](TRAINS.md#train-mbta-f40ph-3c) | 21 / 24 | Recorded | 3.2 |
 | [MBTA HSP46](TRAINS.md#train-mbta-hsp46) | 19 / 23 | Pending | — |
-| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 13 / 15 | Partial | 5.0 |
+| [MBTA Rotem CTC-5](TRAINS.md#train-mbta-rotem-ctc-5) | 12 / 15 | Partial | 5.0 |
 | [NJT ALP-45DP](TRAINS.md#train-njt-alp-45dp) | 14 / 17 | Pending | — |
-| [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 12 / 17 | Pending | — |
-| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 16 / 19 | Partial | 0.3 |
+| [NJT ALP-46](TRAINS.md#train-njt-alp-46) | 14 / 17 | Partial | 0.5 |
+| [NJT Arrow III](TRAINS.md#train-njt-arrow-iii) | 15 / 19 | Recorded | 1.1 |
 | [NJT Multi-Level Cab Car](TRAINS.md#train-njt-multi-level-cab-car) | 12 / 20 | Pending | — |
-| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 16 | Pending | — |
+| [SD40-2 TTC](TRAINS.md#train-sd40-2-ttc) | 11 / 21 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Cab Car](TRAINS.md#train-tri-rail-rotem-bi-level-cab-car) | 9 / 13 | Pending | — |
 | [Tri-Rail Rotem Bi-Level Palm Cloud](TRAINS.md#train-tri-rail-rotem-bi-level-palm-cloud) | 9 / 13 | Pending | — |
 
 <details>
 <summary>Still to check · United States</summary>
 
-- **CSX AC4400CW YN2** — dynamic braking on the power handle, exterior bell, reverser, sander
-- **CSX AC4400CW YN3b** — dynamic braking on the power handle, exterior bell, reverser, sander
-- **CSX GP38-2 YN2** — exterior bell, master key, power handle, reverser, sander
-- **CSX GP38-2 YN3b** — exterior bell, master key, power handle, reverser, sander
-- **CSX SD40-2 YN2** — exterior bell, power handle, reverser, sander
-- **CSX SD40-2 YN3b** — exterior bell, reverser, sander
+- **CSX AC4400CW YN2** — dynamic braking on the power handle, exterior bell, freight brake cut-in, MU-2A lead selector, reverser, sander
+- **CSX AC4400CW YN3b** — dynamic braking on the power handle, exterior bell, freight brake cut-in, MU-2A lead selector, reverser, sander
+- **CSX GP38-2 YN2** — exterior bell, freight brake cut-in, master key, MU-2A lead selector, power handle, reverser, sander
+- **CSX GP38-2 YN3b** — exterior bell, freight brake cut-in, master key, MU-2A lead selector, power handle, reverser, sander
+- **CSX SD40-2 YN2** — exterior bell, freight brake cut-in, MU-2A lead selector, power handle, reverser, sander
+- **CSX SD40-2 YN3b** — exterior bell, freight brake cut-in, MU-2A lead selector, reverser, sander
 - **MBTA CTC-3** — engine run, exterior bell
-- **MBTA F40PH-3C** — control switch, engine run
+- **MBTA F40PH-3C** — control switch, engine run, exterior bell
 - **MBTA HSP46** — brake cut-in, control switch, engine run, reverser
-- **MBTA Rotem CTC-5** — power handle, reverser
+- **MBTA Rotem CTC-5** — exterior bell, power handle, reverser
 - **NJT ALP-45DP** — dynamic braking on the power handle, exterior bell, reverser
-- **NJT ALP-46** — dynamic braking on the power handle, exterior bell, master key, power handle, reverser
-- **NJT Arrow III** — engine run, shared direction and power handle, traction control cut-in
+- **NJT ALP-46** — master key, power handle, reverser
+- **NJT Arrow III** — engine run, exterior bell, shared direction and power handle, traction control cut-in
 - **NJT Multi-Level Cab Car** — brake cut-in button, dynamic braking on the power handle, engine run, exterior bell, generator field, master key, power handle, reverser
-- **SD40-2 TTC** — exterior bell, independent brake, power handle, reverser, sander
+- **SD40-2 TTC** — control switch, engine run, exterior bell, freight brake cut-in, generator field, independent brake, MU-2A lead selector, power handle, reverser, sander
 - **Tri-Rail Rotem Bi-Level Cab Car** — dynamic braking on the power handle, exterior bell, power handle, sander
 - **Tri-Rail Rotem Bi-Level Palm Cloud** — dynamic braking on the power handle, exterior bell, power handle, sander
 

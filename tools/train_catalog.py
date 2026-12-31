@@ -165,6 +165,12 @@ def snapshot(p, actor, side):
         d["MasterKey"] = 1
     if "ArrowHandle" in d:
         d.update(ArrowPlug=1, ArrowHandle=.2)
+    if "USCutInButton" in d:
+        d.update(USCutInButton=0, BrakeOut=1)
+    if "USLead" in d:
+        d["USLead"] = 1
+    if "Bell" in d:
+        d.update(Bell=0,BellState=0)
     return d
 
 
@@ -291,7 +297,11 @@ def describe(p, actor, side):
     if "USGenerator" in roles:
         direct.append("generator field")
     if "USControl" in roles:
-        direct.append("control and fuel pump" if short=="F40PH" else "control switch")
+        direct.append("control and fuel pump" if short in ("F40PH","SD40 TTC") else "control switch")
+    if "USFreight" in roles:
+        direct.append("brake cut-in to Lead" if short=="AC4400" else "brake cut-in to Freight")
+    if "USLead" in roles:
+        direct.append("MU-2A to Lead")
     if "USTraction" in roles:
         direct.append("traction control cut-in")
     if "Wipers" in roles:

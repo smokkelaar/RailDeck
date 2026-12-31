@@ -56,6 +56,10 @@ class FakeTSW:
             return {"VehicleID": self.vehicle}
         if path == ROOT + ".Function.HUD_GetSpeed":
             return {"Speed (ms)": self.speed}
+        if path.startswith(ROOT+'/') and path.endswith('.Function.GetCurrentOutputValue'):
+            node=path[len(ROOT)+1:].split('.')[0]
+            if node in ('Bell','UndercarBell','Bell_F','Bell_B'):
+                return {"ReturnValue":0}
         if path == ROOT + ".Function.GetDoorInterlockState" and self.door_lock is not None:
             return {"HasInterlock?" if 'Class153' in self.actor else "HasInterlock": self.door_lock}
         if path == ROOT + ".Function.IS_GetActiveCab":
@@ -269,6 +273,11 @@ class SwitchTests(unittest.TestCase):
         hsp_fields=sim.pressure_fields('RVM_BOW_MBTA_HSP46_C',hsp)
         self.assertIn('/MR%20%28AirPipe%29.',sim.api_path(hsp_fields['MR'][0]))
         self.assertIn('/BrakeCylinder_1.',hsp_fields['BrakeCylinder1'][0])
+        alp={**listing,'Nodes':[{'Name':n} for n in ('BP_F (AirHose)','Reservoir (EQ)',
+                                                      'BP (AirPipe)','MR (AirPipe)','BrakeCylinder')]}
+        alp_fields=sim.pressure_fields('RVM_MRT_NJT_ALP-46_C',alp)
+        self.assertIn('/BP%20%28AirPipe%29.',sim.api_path(alp_fields['BP'][0]))
+        self.assertIn('/MR%20%28AirPipe%29.',sim.api_path(alp_fields['MR'][0]))
         listing['Nodes'].extend({'Name':k} for k in ('MainReservoir','BrakeCylinder','AirPipe (BP)'))
         fields=sim.pressure_fields('generic',listing)
         self.assertIn('/MainReservoir.',fields['MR'][0])

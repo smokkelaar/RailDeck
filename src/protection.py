@@ -32,10 +32,30 @@ def startup(train):
         nodes={'USCutIn':'CutOffValve',**_DIESEL,'USControl':'ControlAndFuelPump'}
     elif train=='NJT ML':
         nodes=_DIESEL
+    elif train=='SD40 TTC':
+        nodes={**_DIESEL,'USControl':'ControlFuelPump'}
     elif train in ('CTC-3','Arrow III'):
         nodes={k:v for k,v in _COMMUTER.items() if k!='USTraction' or train=='Arrow III'}
     else:return {}
     return {name:(node,_SWITCH) for name,node in nodes.items()}
+
+
+def freight_valves(train):
+    """Train brake mode and independent brake lead/trail selector."""
+    if train not in ('GP38-2','SD40-2','SD40 TTC','AC4400'):return {}
+    valve='CutOffPilotValve' if train in ('SD40-2','SD40 TTC') else 'BrakeCutoutValve'
+    levels=(0,1) if train=='AC4400' else (0,.5,1)
+    return {'USFreight':(valve,levels),'USLead':('MU-2A_Valve',levels)}
+
+
+def freight_target(train,role,current):
+    """Only enable Freight/Lead. Passenger mode and trailing setups need the cab."""
+    binding=freight_valves(train).get(role)
+    if not binding or type(current) not in (int,float) or current not in binding[1]:
+        return None
+    if role=='USFreight' and current==0:return binding[1][1]
+    if role=='USLead' and current!=0:return 0
+    return None
 
 
 def sander(train, cab):
@@ -243,6 +263,7 @@ def for_cab(actor, cab):
     if train=='8F TTC':
         controls.update(steam_cab.for_cab(actor,cab))
     controls.update(startup(train))
+    controls.update(freight_valves(train))
     sand=sander(train,cab)
     if sand:controls['Sander']=(sand,_BUTTON)
     chime=bell(train,cab)

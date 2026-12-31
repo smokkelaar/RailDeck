@@ -29,15 +29,16 @@ class USStart(TestCase):
     def test_only_on_supported_cab_families(self):
         for p in CATALOG:
             roles=startup(p['short'])
-            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML'):
+            if p['short'] not in ('CTC-3','Arrow III','HSP46','F40PH','NJT ML','SD40 TTC'):
                 self.assertEqual(roles,{})
                 continue
-            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2}.get(p['short'],4))
+            self.assertEqual(len(roles),{'CTC-3':3,'NJT ML':2,'SD40 TTC':3}.get(p['short'],4))
             for actor in p['aliases']:
                 sim,d,ctrl=self.bench(actor)
                 if p['short']=='HSP46':d['TrainBrake']=.7
                 if p['short']=='NJT ML':d['TrainBrake']=.6
-                for index,role in enumerate(roles,10 if p['short']=='NJT ML' else 9):
+                if p['short']=='SD40 TTC':d['LocoBrake']=1
+                for index,role in enumerate(roles,10 if p['short'] in ('NJT ML','SD40 TTC') else 9):
                     key=cab.build('opstart',p,d)[index]
                     self.assertEqual(key.action,('set',role,1))
                     sim.set.reset_mock()
@@ -49,6 +50,42 @@ class USStart(TestCase):
                     ctrl.perform(index,('set',role,0),d['_id'])
                     self.assertEqual(sim.set.call_count,1)
                 ctrl.notice.assert_not_called()
+
+    def test_lead_freight_cab_never_selects_passenger_or_trail(self):
+        from protection import freight_valves
+        tested=set()
+        for p in CATALOG:
+            short=p['short']
+            if short not in ('AC4400','GP38-2','SD40 TTC','SD40-2'):
+                self.assertFalse(freight_valves(short))
+                continue
+            ac=short=='AC4400'
+            for actor in p['aliases']:
+                tested.add(actor)
+                sim,d,ctrl=self.bench(actor)
+                d.update(Throttle=.2 if ac else 0,TrainBrake=.6 if ac else .65,LocoBrake=1,USLead=1)
+                for index,role,goal in ((9,'USFreight',1 if ac else .5),(13,'USLead',0)):
+                    key=lambda: cab.build('opstart',p,d)[index]
+                    action=key().action
+                    self.assertEqual(action,('set',role,goal))
+                    sim.set.reset_mock()
+                    for field,value in (('LocoBrake',.5),('speed',.05),('Throttle',.3),
+                                        ('TrainBrake',.4),('TrainBrake',float('nan'))):
+                        old=d[field]
+                        d[field]=value
+                        ctrl.perform(index,action,d['_id'])
+                        d[field]=old
+                    ctrl.perform(index,('set',role,1-goal if ac or role=='USLead' else 1),d['_id'])
+                    sim.set.assert_not_called()
+                    ctrl.perform(index,action,d['_id'])
+                    self.assertTrue(key().active)
+                    self.assertFalse(key().action)
+                    ctrl.perform(index,action,d['_id'])
+                    d[role]=1 if role=='USFreight' and not ac else .35
+                    self.assertFalse(key().action)
+                    ctrl.perform(index,action,d['_id'])
+                    self.assertEqual(sim.set.call_args_list,[call(role,goal)])
+        self.assertEqual(len(tested),7)
 
     def test_uncertain_power_brake_or_current_cab_disables_the_command(self):
         for short,power,unsafe in (('CTC-3','Throttle',.125),('Arrow III','ArrowHandle',-.4),
@@ -128,11 +165,16 @@ class USStart(TestCase):
                         continue
                     sim,d=fixture(actor,side)
                     node,levels=mapping['Bell']
-                    d.update(Bell=0)
+                    d.update(Bell=0,BellState=0)
                     d['_special']['Bell']=levels
                     d['_nodes']['Bell']=node
                     sim.confirmed.add('Bell')
-                    sim.set.side_effect=lambda n,v:d.update({n:v})
+                    sim.springs.add('Bell')
+                    def tap_bell(name,value,prop='InputValue'):
+                        if prop=='Interacting':
+                            if value:d['BellState']=1-d['BellState']
+                        else:d[name]=value
+                    sim.set.side_effect=tap_bell
                     ctrl=Control(sim,Mock())
                     try:
                         for desired in (1,0):
@@ -144,7 +186,8 @@ class USStart(TestCase):
                             ctrl.perform(15,button.action,d['_id'])
                             # Reusing a stale image must never toggle the bell twice.
                             ctrl.perform(15,button.action,d['_id'])
-                        self.assertEqual(sim.set.call_args_list,[call('Bell',1),call('Bell',0)])
+                        self.assertEqual(sim.set.call_args_list,
+                                         [call('Bell',1,'Interacting'),call('Bell',0,'Interacting')]*2)
                         ctrl.notice.assert_not_called()
                     finally:
                         ctrl.close()

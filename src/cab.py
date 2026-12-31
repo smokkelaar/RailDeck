@@ -34,7 +34,7 @@ def electric_brake(d):
     """Translate a known handle detent to a percentage, separate from pressure."""
     shared=handles.shared_brake(d)
     if shared:
-        return handles.shared_label(shared,handles.brake_index(shared,d.get('Throttle')))
+        return handles.shared_label(shared,handles.brake_index(shared,d.get('Throttle'),d.get('PowerNotch')))
     steps=d.get('_special',{}).get('DynamicBrake',())
     value=d.get('DynamicBrake')
     if (len(steps)<2 or type(value) not in (int,float) or not isfinite(value)
@@ -279,8 +279,9 @@ def security(p,d):
     if s=='Geen':switch=dead=EMPTY
     bell=momentary('Buzzer','Zoemer','bell',kb('Bel','bell','B'))
     has_bell=protection.bell(p['short'],'F') if demo else roles.get('Bell')==(0,1)
-    if has_bell and d.get('Bell') in (0,1):
-        ringing=bool(d['Bell'])
+    bell_value=d.get('Bell') if demo else d.get('BellState')
+    if has_bell and bell_value in (0,1):
+        ringing=bool(bell_value)
         bell=Key('Bel','bell','yellow',('set','Bell',int(not ringing)),
                  'Aan' if ringing else 'Uit',ringing)
     reminder=kb('DRA','reset','PAGEDOWN') if s=='AWS' else EMPTY
@@ -443,7 +444,7 @@ def build(page,p,d,status='Offline',level=65):
     def adj(title,name,up,down):
         if not demo and name=='DynamicBrake' and handles.guarded_power(d.get('class')):
             steps=handles.shared_brake(d)
-            index=handles.brake_index(steps,d.get('Throttle'))
+            index=handles.brake_index(steps,d.get('Throttle'),d.get('PowerNotch'))
             if index is None:
                 detail='Eerst nul' if steps and handles.in_power_range(handles.guarded_power(d['class']),d.get('Throttle')) else 'Geen stand'
                 return [Key(title,icon,'gray',(),detail) for icon in ('minus','plus')]
@@ -675,7 +676,7 @@ def build(page,p,d,status='Offline',level=65):
                        'Aan' if off==0 else 'Uit' if off==1 else 'Onbekend',off==0)
         if page=='opstart' and not demo and protection.startup(p['short']):
             fourth=('USTraction','Tractiestroom','bolt') if p['short']=='Arrow III' else (
-                    'USControl','Regel./pomp' if p['short']=='F40PH' else 'Besturing','power')
+                    'USControl','Regel./pomp' if p['short'] in ('F40PH','SD40 TTC') else 'Besturing','power')
             for idx,(role,label,icon) in enumerate((
                     ('USCutIn','Remkraan','brake'),('USEngineRun','Motor aan','power'),
                     ('USGenerator','Generator','bolt'),fourth),9):
@@ -683,6 +684,22 @@ def build(page,p,d,status='Offline',level=65):
                 on=bool(d[role])
                 out[idx]=Key(label,icon,'green' if on else 'yellow',() if on else ('set',role,1),
                              'Aan' if on else 'Uit',on)
+        if page=='opstart' and not demo and protection.freight_valves(p['short']):
+            for idx,role in ((9,'USFreight'),(13,'USLead')):
+                node,levels=protection.freight_valves(p['short'])[role]
+                if extra.get(role)!=levels or d.get('_nodes',{}).get(role)!=node:continue
+                current=d.get(role)
+                target=protection.freight_target(p['short'],role,current)
+                brake=role=='USFreight'
+                label='Remkraan' if brake else 'MU-2A'
+                active=type(current) in (float,int) and current==(levels[1] if brake else 0)
+                if active:detail='Goederen' if brake and len(levels)==3 else 'Leidend'
+                elif target is not None:detail='Uit' if brake else 'Volgloc'
+                elif brake and current==1:detail='Personen'
+                else:detail='Onbekend'
+                out[idx]=Key(label,'brake' if brake else 'link',
+                             'green' if active else 'yellow' if target is not None else 'gray',
+                             ('set',role,target) if target is not None else (),detail,active)
         if (page=='opstart' and p['short'] in handles.VALVE_STOPS and not demo
                 and 'TrainBrake' in d and 'TrainBrake' in d.get('_handles',{})):
             full=d['_handles']['TrainBrake'][-1]

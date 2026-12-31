@@ -565,7 +565,7 @@ Check the power handle before applying traction. The train brake is a [timed val
 
 **AC4400** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · brake cut-in to Lead · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -578,7 +578,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **AC4400** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · [dynamic brake on the power handle](#us-brakes) · reverser · horn · exterior bell · sander · brake cut-in to Lead · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Desk R · Desk L · Dimmer R · Cab · Gauges · Headlight · Rear light
 - **Shortcuts** — master key `CTRL+W` · wipers +/− `V`/`SHIFT+V`
@@ -591,7 +591,7 @@ In **Systems**, the first step from idle selects **Setup**. The next steps selec
 
 **GP38-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -604,7 +604,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **GP38-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -617,7 +617,7 @@ Use the livery tag to pick this version in Demo. The train and independent brake
 
 **SD40-2** · YN2 · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -630,7 +630,7 @@ Insert the reverser handle before applying power. The [Training Center version](
 
 **SD40-2** · YN3b · Sand Patch Grade · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light · Ditch lights
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -669,7 +669,7 @@ Drive has separate buttons for the manual horn and the crossing sequence. The in
 
 **SD40 TTC** · Training Center · Alerter · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander
+- **Direct driving controls** — power · train brake · independent brake · master key · reverser · horn · exterior bell · sander · engine run · generator field · control and fuel pump · brake cut-in to Freight · MU-2A to Lead
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Cab R · Cab L · Gauges · Steps · Number · Headlight · Rear light
 - **Shortcuts** — wipers +/− `V`/`SHIFT+V`
@@ -699,7 +699,7 @@ Key-out is a position on the reverser. Select full service if the brake starts i
 
 **CTC-5** · Boston Providence Gameplay Pack, Boston – Worcester · 2 cab classes · ACSES · [Service brake positions](#us-brakes)
 
-- **Direct driving controls** — power · train brake · reverser with key-out · horn · exterior bell · sander · wipers
+- **Direct driving controls** — power · train brake · reverser with key-out · horn · exterior bell · sander · brake cut-in button and valve feedback · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Vestibule · Steps · Number · Cab · Gauges · Headlights
 - **Shortcuts** — doors `Y`/`U`
@@ -712,7 +712,7 @@ The reverser includes key-out. Check the selected direction and brake detent aft
 
 **NJT ML** · US Content Pack · ACSES · [Brake valve](#us-brakes)
 
-- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · engine run · generator field · wipers
+- **Direct driving controls** — power · train brake · [dynamic brake on the power handle](#us-brakes) · master key · reverser · horn · exterior bell · brake cut-in button and valve feedback · engine run · generator field · wipers
 - **Direct safety controls** — alerter acknowledge
 - **Direct lights** — Reading · Brightness · Map light · Cab · Gauges · Vestibule · Headlights · Markers
 - **Shortcuts** — doors `Y`/`U`
