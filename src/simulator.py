@@ -175,6 +175,7 @@ class Sim:
         self.online=False
         self.status='Offline'
         self.stop=threading.Event()
+        self.reads=threading.local()
         self.query='?Subscription='+str(7000000+random.randrange(900000))
         self.details='?Subscription='+str(8000000+int(self.query.split('=')[1])%1000000)
         self.detail_at=0
@@ -223,20 +224,52 @@ class Sim:
                     'IncompleteRead','JSONDecodeError'}:raise
                 time.sleep(.035*(attempt+1))
 
+    def _drop_read(self):
+        old=getattr(self.reads,'idle',None)
+        if old:
+            self.reads.idle=None
+            old[0].close()
+
     def _request(self,route,verb,timeout):
+        # TSW will close idle HTTP connections, sometimes within a single frame.
+        # Only adjacent reads in the same worker and cab share a connection.
+        reuse=(verb=='GET' and route.startswith(('get/','list/','subscription?'))
+               and not self.stop.is_set())
+        old=getattr(self.reads,'idle',None)
+        self.reads.idle=None
+        identity=self.identity
+        c=None
+        if old:
+            prior,stamp,cab=old
+            age=time.monotonic()-stamp
+            if reuse and 0<=age<.008 and cab==identity and prior.sock is not None:
+                c=prior
+            else:
+                prior.close()
         # Direct loopback, no system proxy or redirects. Never log the game key.
-        c=http.client.HTTPConnection('127.0.0.1',31270,timeout=timeout)
         try:
-            c.request(verb,'/'+route,headers={'DTGCommKey':self.token,'Connection':'close'})
+            if c is None:
+                c=http.client.HTTPConnection('127.0.0.1',31270,timeout=timeout)
+            else:
+                c.timeout=timeout
+                c.sock.settimeout(timeout)
+            headers={'DTGCommKey':self.token,'Connection':'keep-alive' if reuse else 'close'}
+            c.request(verb,'/'+route,headers=headers)
             resp=c.getresponse()
-            data=json.loads(resp.read())
+            body=resp.read()
+            received=time.monotonic()
+            data=json.loads(body)
             if resp.status!=200 or data.get('Result')=='Error':
                 raise SimError(data.get('errorCode') or data.get('Message','TSW antwoordt niet'))
+            if (reuse and not resp.will_close and c.sock is not None
+                    and self.identity==identity and not self.stop.is_set()):
+                self.reads.idle=(c,received,identity)
+                c=None
             return data
         except (ValueError,OSError,http.client.HTTPException) as e:
             raise SimError(type(e).__name__) from None
         finally:
-            c.close()
+            if c is not None:c.close()
 
     def connect(self):
         self.token=self.filename.read_text(encoding='utf-8-sig').strip()
@@ -348,6 +381,7 @@ class Sim:
         return decode(result['Entries'],self.paths)
 
     def unsubscribe(self):
+        self._drop_read()
         if self.subscribed:
             for query in (self.query,self.details):
                 try:self.request('subscription'+query,'DELETE',.45)
@@ -655,6 +689,7 @@ class Sim:
 
     def close(self):
         self.stop.set()
+        self._drop_read()
         self.wake.set()
         if self.watching:self.watching.join(3.5)
         else:self.unsubscribe()
