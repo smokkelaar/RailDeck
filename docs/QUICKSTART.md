@@ -17,7 +17,7 @@ Download the installer and its matching `.sha256` file from the same release. In
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $installer = 'RailDeck-0.1.5-Windows-x64-Setup.exe'
+    $installer = 'RailDeck-0.1.6-Windows-x64-Setup.exe'
     $expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
     $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
     if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {

@@ -19,7 +19,7 @@ from installer import build, signing
 
 # A synthetic Windows onedir tree. CI needs neither PyInstaller nor NSIS.
 INTERNAL_FILES = (
-    'inventory.json', 'RailDeck.ico', 'README.md', 'docs/QUICKSTART.md',
+    'inventory.json', 'RailDeck.ico', 'LICENSE', 'README.md', 'docs/QUICKSTART.md',
     'docs/TRAINS.md', 'docs/TESTING.md', 'docs/README.nl.md', 'docs/CODE_SIGNING.md',
     'docs/DEVELOPMENT.md', 'docs/assets/deck-en.png', 'docs/assets/doors-en.png',
     'docs/assets/preview.png', 'docs/assets/fleet.png',

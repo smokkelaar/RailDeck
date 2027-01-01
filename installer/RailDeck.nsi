@@ -36,6 +36,7 @@ VIAddVersionKey "LegalCopyright" "RailDeck"
 !define MUI_ABORTWARNING
 !define MUI_LANGDLL_ALLLANGUAGES
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "${PAYLOAD}\_internal\LICENSE"
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TEXT "$(Ready)"
 !insertmacro MUI_PAGE_FINISH

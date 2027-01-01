@@ -21,7 +21,7 @@ SOURCE = ROOT / 'src'
 VERSION=runpy.run_path(str(SOURCE/'release_version.py'))['VERSION']
 WIN_VERSION=VERSION+'.0'
 
-GUIDES = (Path('README.md'), Path('docs/TRAINS.md'), Path('docs/TESTING.md'),
+GUIDES = (Path('LICENSE'), Path('README.md'), Path('docs/TRAINS.md'), Path('docs/TESTING.md'),
           Path('docs/QUICKSTART.md'), Path('docs/README.nl.md'),
           Path('docs/CODE_SIGNING.md'), Path('docs/DEVELOPMENT.md'))
 PICTURES = tuple(Path('docs/assets')/name for name in

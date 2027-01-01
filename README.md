@@ -2,7 +2,7 @@
 
 Developed and maintained by **Sebastiaan Tol** ([smokkelaar](https://github.com/smokkelaar)).
 
-RailDeck is free to use for personal, non-commercial simulation. Commercial reuse, resale and inclusion in commercial products or services are prohibited. The source is public for review. A licence for distributing modified versions is being prepared.
+Copyright (C) 2026-2027 Sebastiaan Tol. RailDeck is free software under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only), without warranty. Commercial use and resale are allowed. When distributing modified versions, keep them under GPLv3 and provide corresponding source as required by the license. Third-party components retain their own licenses. [Source and installers](https://github.com/smokkelaar/RailDeck/releases).
 
 [![Windows checks](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml)
 
