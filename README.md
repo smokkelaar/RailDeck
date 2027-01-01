@@ -1,5 +1,9 @@
 # RailDeck
 
+Developed and maintained by **Sebastiaan Tol** ([smokkelaar](https://github.com/smokkelaar)).
+
+RailDeck is free to use for personal, non-commercial simulation. Commercial reuse, resale and inclusion in commercial products or services are prohibited. The source is public for review. A licence for distributing modified versions is being prepared.
+
 [![Windows checks](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/smokkelaar/RailDeck/actions/workflows/windows.yml)
 
 **Drive Train Sim World 7 with a Stream Deck XL (2022), a TSC-X or both.** RailDeck switches controls when you change trains. Try the entire fleet with a mouse in the offline demo.

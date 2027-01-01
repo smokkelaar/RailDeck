@@ -14,6 +14,8 @@ Configure one provider. If you switch providers, start a fresh session without t
 $env:RAILDECK_CERT_SHA1 = (Read-Host 'Public certificate thumbprint') -replace '\s',''
 ```
 
+**Certum SimplySign.** Confirm eligibility with Certum before buying a certificate. A public repository alone does not establish eligibility for the [Open Source certificate](https://support.certum.eu/en/code-signing-required-documents/). Disclose the commercial use restriction when asking. After issuance, connect the virtual card in SimplySign Desktop, then check the Windows certificate store as described above. Verify the subject, issuer and validity dates before selecting a thumbprint. Use the Windows store configuration only. Keep the phone confirmation and PIN on the signer's own devices. Disconnect the card after signing.
+
 **Azure Artifact Signing.** Check [Microsoft’s current eligibility rules](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) first. Use a public trust profile with a validated publisher and the Certificate Profile Signer role.
 
 Install the [Microsoft signing client and matching x64 tools](https://learn.microsoft.com/en-us/azure/trusted-signing/how-to-signing-integrations). For signing, authenticate through a supported identity such as a signed-in Azure CLI account or a managed identity.

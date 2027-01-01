@@ -1,5 +1,9 @@
 # RailDeck
 
+Ontwikkeld en onderhouden door **Sebastiaan Tol** ([smokkelaar](https://github.com/smokkelaar)).
+
+RailDeck is gratis voor persoonlijk, niet-commercieel gebruik. Commercieel hergebruik, doorverkoop en opname in commerciële producten of diensten zijn verboden. De broncode is openbaar ter inzage. De licentie voor het verspreiden van aangepaste versies is in voorbereiding.
+
 Een bedieningspaneel voor Train Sim World 7 op Windows. Je kunt rijden met een Stream Deck XL, een TSC-X, beide apparaten samen of een muis in de offline demo.
 
 [**Download voor Windows x64**](https://github.com/smokkelaar/RailDeck/releases/latest) · [English overview](../README.md) · [Engelse snelstartgids](QUICKSTART.md) · [Treinlijst](TRAINS.md) · [Proeven in TSW](TESTING.md)
