@@ -273,10 +273,12 @@ def for_cab(actor, cab):
             controls['USCutInButton'] = ('BrakeCut-InButton', _BUTTON)
             controls['Wipers'] = ('WiperRight', (0, .5, 1))
     elif train == 'ALP-46' and end:
+        controls['USCutInButton'] = ('BrakeCutIn_B' if end == '_B' else 'BrakeCutIn', _BUTTON)
         controls['AlertAck'] = ('AlerterAcknowledge' + end, _BUTTON)
         controls['Wipers'] = ('WindshieldWiperRight' + end, (0, .333, .666, 1))
     elif train == 'ALP-45DP':
         controls['USCutInButton'] = ('BrakesCutIn', _BUTTON)
+        controls['PantoSwitch'] = ('PantographSwitch', (0,.5,1))
         controls['Wipers'] = ('WiperControlOperatorSide', (0, .333, .666, 1))
     elif train == 'HSP46':
         controls['AlertAck'] = ('ResetAlerter', _BUTTON)

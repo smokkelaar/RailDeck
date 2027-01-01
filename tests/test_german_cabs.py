@@ -350,17 +350,150 @@ class GermanCabs(TestCase):
             self.assertTrue(gc.check_action(sim,row[22].action))
             d[field]=previous
 
-    def test_363_has_no_fake_power_or_emergency_notch(self):
+    def test_363_measured_power_direction_and_desk(self):
         for actor in SHUNTERS:
-            sim, d = fixture(actor, 'R', Valve363=.41)
-            self.assertIsNone(gc.power_keys(d))
-            row = gc.notch_keys(d)
-            self.assertEqual([k.action[2] for k in row.values()], [.25, .57, .73])
-            self.assertFalse(gc.check_action(sim, row[20].action))
-            self.assertTrue(gc.check_action(sim, ('set', 'Valve363', 1.)))
-            d['Valve363'] = 1.
-            self.assertFalse(gc.notch_keys(d))
-            self.assertTrue(gc.check_action(sim, row[20].action))
+            for side in 'LR':
+                sim, d = fixture(actor, side, Valve363=.41, Loco363=0., Reverser363=.5, hand=0.,
+                                 BrakeCylinder1=3.6, Direction363={'Direction':1,'IsActive':True}, Desk363=False)
+                self.assertEqual(gc.power_reference(d), ('Power363', (0., .33, .67, 1.)))
+                self.assertEqual([k.action for k in gc.power_keys(d)],
+                                 [('hold','Power363',.33,.67), ('hold','Power363',1.,.67), ('set','Power363',0.)])
+                row = gc.notch_keys(d)
+                self.assertEqual({i:k.action for i,k in row.items()}, {
+                    8:('set','Power363',0.), 9:('hold','Power363',.33,.67), 10:('set','Power363',.67),
+                    11:('hold','Power363',1.,.67), 12:('hold','Panel363',1,0),
+                    13:('hold','Reverser363',1.,.5), 14:('hold','Reverser363',0.,.5),
+                    19:('set','Valve363',.25), 20:('set','Valve363',.57), 21:('set','Valve363',.73),
+                    22:('hold','Loco363',-1.,0.), 23:('hold','Loco363',1.,0.)})
+                self.assertTrue(row[13].active)
+                self.assertFalse(row[14].active)
+                for i,key in row.items():
+                    # The reverser does nothing until this desk is switched on.
+                    self.assertEqual(gc.check_action(sim, key.action), 'Paneel' if i in (13,14) else '')
+                d['Desk363'] = True
+                on = gc.notch_keys(d)[12]
+                self.assertTrue(on.active)
+                self.assertEqual(on.action, ())
+                self.assertTrue(gc.check_action(sim, row[12].action))
+                for i in (13,14):self.assertFalse(gc.check_action(sim, row[i].action))
+                self.assertTrue(gc.check_action(sim, ('set','Valve363',1.)))
+                self.assertTrue(gc.check_action(sim, ('hold','Power363',1.,1.)))
+                for index, field, value, notice in (
+                        (12,'speed',.2,'Sta stil'), (13,'speed',.2,'Sta stil'), (14,'Power363',.67,'Eerst nul'),
+                        (12,'Power363',.67,'Eerst nul'), (12,'BrakeCylinder1',.3,'Rem'),
+                        (11,'Direction363',{'Direction':0,'IsActive':True},'Richting'),
+                        (11,'Direction363',None,'Richting')):
+                    with self.subTest(actor=actor,side=side,index=index,field=field):
+                        previous = d[field]
+                        d[field] = value
+                        d['Desk363'] = index!=12
+                        self.assertEqual(gc.check_action(sim, row[index].action), notice)
+                        d['Desk363'] = True
+                        d[field] = previous
+                sim.confirmed.discard('Power363')
+                self.assertEqual(gc.check_action(sim, row[13].action), 'Eerst nul')
+                sim.confirmed.add('Power363')
+                d['Valve363'] = 1.
+                self.assertTrue(gc.check_action(sim, row[20].action))
+                # Without usable throttle feedback the original keys remain.
+                d.update(Valve363=.41, Power363=.5)
+                self.assertIsNone(gc.power_keys(d))
+                self.assertEqual(sorted(gc.notch_keys(d)), [19,20,21])
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_ice3m_power_preset_passes_min_only_with_the_brake_released(self,sleep,focus):
+        for fault,times in (('',2),('brake',1),('lock',1),('focus',1),('cab',1),('direct',1)):
+            with self.subTest(fault=fault):
+                sim,d=fixture('RVM_KAH_DB_ICE3M_EndCar-0_C','F',Reverser=1,lock=False,Throttle=0.,TrainBrake=0.)
+                vehicle=d['_id']
+                ctrl=Control(sim,Mock())
+                self.addCleanup(ctrl.close)
+                focus.return_value=True
+                def move(name,value):
+                    d[name]=.1 if sim.set.call_count==1 and fault!='direct' else value
+                    if fault=='brake':d['TrainBrake']=.27
+                    if fault=='lock':d['lock']=True
+                    if fault=='focus':focus.return_value=False
+                    if fault=='cab':d['_id']=None
+                sim.set.side_effect=move
+                with patch.object(ctrl.pending,'empty',return_value=True):
+                    ctrl.position(10,'Throttle',.28,vehicle)
+                self.assertEqual(sim.set.call_args_list,[call('Throttle',.28)]*times)
+                self.assertEqual(d['Throttle'],.28 if fault in ('','direct') else .1)
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_363_brake_valve_walks_every_detent(self,sleep,focus):
+        gates=[.25,.41,.57,.73]
+        for start,goal,fault,times in ((.25,.73,'',3),(.41,.73,'',2),(.57,.73,'',1),(.73,.25,'',3),
+                (.25,.57,'',2),(.25,.73,'stuck',1),(.25,.73,'focus',1),(.25,.73,'cab',1),
+                (.25,.73,'emergency',1),(.25,.73,'unknown',1)):
+            with self.subTest(start=start,goal=goal,fault=fault):
+                sim,d=fixture(SHUNTERS[1],'R',Valve363=start,Reverser363=.5)
+                vehicle=d['_id']
+                ctrl=Control(sim,Mock())
+                self.addCleanup(ctrl.close)
+                focus.return_value=True
+                def move(name,value):
+                    at=gates.index(d[name])
+                    if fault!='stuck':d[name]=gates[at+(1 if value>d[name] else -1)]
+                    if fault=='unknown':d[name]=.5
+                    if fault=='focus':focus.return_value=False
+                    if fault=='cab':d['_id']=None
+                    if fault=='emergency':ctrl.cancel_before=10**19
+                sim.set.side_effect=move
+                with patch.object(ctrl,'notice') as notice:
+                    ctrl.position(21,'Valve363',goal,vehicle)
+                self.assertEqual(sim.set.call_args_list,[call('Valve363',goal)]*times)
+                self.assertEqual(notice.called,fault in ('stuck','unknown'))
+                if not fault:self.assertEqual(d['Valve363'],goal)
+
+    @patch('controller.active_game',return_value=True)
+    @patch('controller.time.sleep')
+    def test_363_power_lever_passes_every_detent(self,sleep,focus):
+        gates=[0.,.33,.67,1.]
+        def load(start,**values):
+            sim,d=fixture(SHUNTERS[1],'R',Power363=start,Valve363=.25,Reverser363=.5,
+                          Direction363={'Direction':1,'IsActive':True},**values)
+            def move(name,value,prop='InputValue'):
+                if prop=='InputValue' and name=='Power363':
+                    at=gates.index(d[name])
+                    d[name]=gates[at+(value>d[name])-(value<d[name])]
+            sim.set.side_effect=move
+            sim.springs={'Power363'}
+            ctrl=Control(sim,Mock())
+            self.addCleanup(ctrl.close)
+            return sim,d,ctrl
+        for start,goal in ((0.,.67),(.67,0.),(.33,0.)):
+            sim,d,ctrl=load(start)
+            ctrl.perform(8,('set','Power363',goal),d['_id'])
+            self.assertEqual(d['Power363'],goal)
+        for start in (0.,.33,.67):
+            sim,d,ctrl=load(start)
+            ctrl.perform(25,('hold','Power363',1.,.67),d['_id'])
+            self.assertEqual(d['Power363'],1.)
+            ctrl.release(25)
+            self.assertEqual(d['Power363'],.67)
+        # The emergency key must bring a held run up all the way to zero.
+        sim,d,ctrl=load(.67)
+        ctrl.perform(25,('hold','Power363',1.,.67),d['_id'])
+        with patch('controller.tap') as tap:ctrl.perform(31,('emergency',),d['_id'])
+        tap.assert_called_once_with('BACKSPACE')
+        self.assertEqual(d['Power363'],0.)
+        self.assertFalse(ctrl.active)
+        # No direction selected: no traction at all.
+        sim,d,ctrl=load(0.)
+        d['Direction363']={'Direction':0,'IsActive':True}
+        ctrl.perform(25,('hold','Power363',1.,.67),d['_id'])
+        self.assertEqual(d['Power363'],0.)
+
+    def test_363_emergency_takes_run_up_to_zero(self):
+        active = {1: ('Power363', .67, 'seat'), 2: ('Reverser363', .5, 'seat')}
+        gc.cancel_hold(active, ('emergency',))
+        self.assertEqual(active, {1: ('Power363', 0., 'seat'), 2: ('Reverser363', .5, 'seat')})
+        gc.cancel_hold(active, ('set','Power363',0.))
+        self.assertEqual(active, {2: ('Reverser363', .5, 'seat')})
 
     def test_driver_input_seat_change_before_the_next_dashboard_frame(self):
         from simulator import Sim
@@ -402,6 +535,7 @@ class CabCommands(TestCase):
     def setUp(self):
         # No worker or Windows calls. Invoke the normal dispatch path synchronously.
         self.ctrl = Control.__new__(Control)
+        self.ctrl.keys = {}
         self.ctrl.active, self.ctrl.targets = {}, {}
         self.ctrl.stopping, self.ctrl.cancel_before = False, 0
         self.ctrl.notice = Mock()

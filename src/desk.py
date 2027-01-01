@@ -197,7 +197,7 @@ class Desk:
     def up(self,i):
         item=self.held.pop(i,None)
         if self.demo:self.demo.release(i)
-        elif item and item[0][0]=='hold' and self.ctrl:self.ctrl.queue(i,('up',),self.epoch)
+        elif item and item[0][0] in ('hold','press') and self.ctrl:self.ctrl.queue(i,('up',),self.epoch)
 
     def switch(self,role,down):
         if role not in TSC_MAP:return

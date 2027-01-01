@@ -15,9 +15,9 @@ class USStart(TestCase):
         self.focus=self.enterContext(patch('controller.active_game',return_value=True))
         self.enterContext(patch('controller.tap',side_effect=AssertionError('unexpected key')))
 
-    def bench(self,actor):
-        sim,d=fixture(actor,'',TrainBrake=.65,Throttle=0,ArrowHandle=0)
-        for k,(node,levels) in for_cab(actor,'').items():
+    def bench(self,actor,side=''):
+        sim,d=fixture(actor,side,TrainBrake=.65,Throttle=0,ArrowHandle=0)
+        for k,(node,levels) in for_cab(actor,side).items():
             d[k]=levels[0]
             d['_special'][k]=levels
             d['_nodes'][k]=node
@@ -184,24 +184,63 @@ class USStart(TestCase):
                     ctrl.release(idx)
                     self.assertEqual(sim.set.call_args_list,[call(role,1),call(role,0)])
 
-    def test_inserted_hsp46_handle_can_still_be_locked(self):
+    def test_ctc5_selector_is_released_after_power(self):
+        for speed,settles in ((0.,1),(1.,0)):
+            sim,d,ctrl=self.bench('RVM_BOW_MBTA_DoubleDeckCars_CabCar_C')
+            d.update(Reverser=.66,Throttle=0,speed=speed,locked=True)
+            sim.set.side_effect=lambda n,v:None if n=='Reverser' and d['locked'] else d.update({n:v})
+            sim.settle_power.side_effect=lambda:d.update(locked=False)
+            ctrl.position(17,'Reverser',.33,d['_id'])
+            self.assertEqual(sim.settle_power.call_count,settles)
+            self.assertEqual(d['Reverser'],.33 if settles else .66)
+            self.assertEqual(ctrl.notice.call_args_list,[] if settles else [call(17,'Controleer')])
+
+    def hsp46(self,**values):
         sim,d,ctrl=self.bench('RVM_BOW_MBTA_HSP46_C')
-        d.update(MasterKey=1,Reverser=.5,DirectionEnabled=False)
-        key=cab.build('rijden',sim.profile,d)[16]
-        self.assertEqual(key.detail,'Geblokkeerd')
-        self.assertEqual(key.action,('set','Reverser',1))
-        ctrl.perform(16,key.action,d['_id'])
-        ctrl.notice.assert_called_once_with(16,'Geblokkeerd')
-        sim.set.assert_not_called()
-        # A fresh cab reading takes precedence over a stale key image.
-        d['DirectionEnabled']=True
-        ctrl.perform(16,key.action,d['_id'])
-        sim.set.assert_called_once_with('Reverser',1)
-        self.assertTrue(cab.build('rijden',sim.profile,d)[16].active)
-        sim.set.reset_mock()
-        sim.read.side_effect=lambda field:False if field=='DirectionEnabled' else d[field]
-        ctrl.perform(17,('set','Reverser',.5),d['_id'])
-        sim.set.assert_not_called()
+        d.update({'MasterKey':1,'Reverser':.5,'DirectionEnabled':False,**values})
+        def write(name,value):
+            # Behaviour measured in TSW 7.
+            if name=='MasterKey' and d['Reverser']==.5:
+                d['DirectionEnabled']=value==0
+            elif name=='Reverser':
+                if d['Reverser']==.5 and not d['DirectionEnabled']:return
+                d['DirectionEnabled']=d['MasterKey']==1
+            d[name]=value
+        sim.set.side_effect=write
+        return sim,d,ctrl
+
+    def test_hsp46_chooses_the_first_direction_with_the_handle_out(self):
+        sim,d,ctrl=self.hsp46()
+        for index,goal in ((16,1),(17,.5),(18,0),(16,1),(17,.5)):
+            key=cab.build('rijden',sim.profile,d)[index]
+            self.assertEqual(key.action,('set','Reverser',goal))
+            ctrl.perform(index,key.action,d['_id'])
+            self.assertEqual((d['Reverser'],d['MasterKey']),(goal,1))
+            self.assertTrue(cab.build('rijden',sim.profile,d)[index].active)
+        ctrl.notice.assert_not_called()
+        self.assertEqual(sim.set.call_args_list,[
+            call('MasterKey',0),call('Reverser',1),call('MasterKey',1),
+            *(call('Reverser',v) for v in (.5,0,1,.5))])
+
+    def test_hsp46_direction_needs_handle_idle_and_standstill(self):
+        for changed,text in (({'MasterKey':0},'Sleutel'),({'Throttle':.125},'Eerst nul'),({'speed':1.},'Sta stil')):
+            sim,d,ctrl=self.hsp46(**changed)
+            ctrl.perform(16,('set','Reverser',1),d['_id'])
+            ctrl.notice.assert_called_once_with(16,text)
+            sim.set.assert_not_called()
+
+    def test_hsp46_puts_the_handle_back_after_a_failed_selection(self):
+        for fault in ('locked','lost'):
+            sim,d,ctrl=self.hsp46()
+            def write(name,value):
+                if name=='Reverser':
+                    if fault=='lost':raise SimError('lost')
+                    return
+                d[name]=value
+            sim.set.side_effect=write
+            ctrl.perform(16,('set','Reverser',1),d['_id'])
+            ctrl.notice.assert_called_once_with(16,'Controleer')
+            self.assertEqual((d['Reverser'],d['MasterKey']),(.5,1))
 
     def test_gp38_signed_notches_are_not_the_normalised_hud_positions(self):
         for actor in ('GP38-2_RVM_C','RVM_GP38-2_YN2_C'):
@@ -343,15 +382,28 @@ class USStart(TestCase):
             local.press(22,('setup',))
             self.assertEqual(local.snapshot['Bell'],0)
 
+    def test_brake_valve_key_leaves_all_power_keys(self):
+        sim,d,ctrl=self.bench('RVM_MRT_NJT_ALP45DP_C')
+        d.update(USCutInButton=0,BrakeOut=1,PantoSwitch=.5)
+        keys=cab.build('opstart',sim.profile,d)
+        self.assertEqual([k.label for k in keys[9:14]],['Remkraan','Panto +','Panto –','HS +','HS –'])
+        self.assertEqual(keys[10].action,('hold','PantoSwitch',1,.5))
+        self.assertEqual(keys[11].action,('hold','PantoSwitch',0,.5))
+        ctrl.perform(10,keys[10].action,d['_id'])
+        self.assertEqual(d['PantoSwitch'],1)
+        ctrl.release(10)
+        self.assertEqual(d['PantoSwitch'],.5)
+
     def test_cab_cars_show_valve_feedback_when_the_button_springs_back(self):
         for actor,full in [('RVM_BPE_MBTA_DoubleDeckCars_CabCar_C',.65),
                            ('RVM_BOW_MBTA_DoubleDeckCars_CabCar_C',.65),
-                           ('RVM_MRT_NJT_ALP45DP_C',.6),
+                           ('RVM_MRT_NJT_ALP45DP_C',.6),('RVM_MRT_NJT_ALP-46_C',.6),
                            ('RVM_TTC_NJT_BiLevels_CabCar_C',.6)]:
-            sim,d,ctrl=self.bench(actor)
+            sim,d,ctrl=self.bench(actor,'F' if 'ALP-46' in actor else '')
             d['TrainBrake']=full
-            alp=sim.profile['short']=='ALP-45DP'
-            if alp:d.update(LocoBrake=1,MasterKey=1,Reverser=.66)
+            alp=sim.profile['short'] in ('ALP-45DP','ALP-46')
+            if sim.profile['short']=='ALP-46':d['Throttle']=.51
+            if alp:d.update(LocoBrake=1,MasterKey=1,Reverser=.666 if d.get('Throttle')==.51 else .66)
             role='USCutInButton'
             d[role]=0
             def key():return cab.build('opstart',sim.profile,d)[9]

@@ -258,6 +258,9 @@ class LivePages(unittest.TestCase):
                                             self.assertTrue(set(a[2:]) <= set(values), a)
                                             continue
                                         expected = values if len(values)>1 else (*values, lamps.rest(node))
+                                        if a[1]=='PantoSwitch':
+                                            self.assertIn(a[2:], ((1,.5),(0,.5)))
+                                            continue
                                         self.assertEqual(a[2:], expected)
                                     else:
                                         targets = a[2] if a[0] == 'step' else (a[2],)

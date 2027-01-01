@@ -239,6 +239,14 @@ def describe(p, actor, side):
             direct.append("traction lock release")
         if "Valve363" in roles:
             direct.append("driver's brake valve on Notches")
+        if "Power363" in roles:
+            direct.append("power handle with run-up and hold")
+        if "Reverser363" in roles:
+            direct.append("spring-centred reverser")
+        if "Panel363" in roles:
+            direct.append("control stand switch")
+        if "Loco363" in roles:
+            direct.append("independent brake")
         if "TrainBrake" in roles:
             direct.append("train brake")
         if "BrakeRocker" in roles:
@@ -423,8 +431,10 @@ NOTES = {
         "**Systems** when both contacts are available."
     ),
     "BR 363": (
-        "Power and braking use step keys. When TSW identifies the left or right desk, check "
-        "**Notches** for the separate driver’s brake valve. The six front and rear lamps are mapped separately."
+        "When TSW identifies the left or right desk, **Notches** shows its direct controls. Press **Panel** "
+        "once before choosing a direction. It lights up while that desk is active. Hold **Power +** to run up. "
+        "Releasing it holds the power. The independent brake keeps its pressure until you hold **Loco brake −**. "
+        "Without an identified desk, power and braking use step keys. The six front and rear lamps are mapped separately."
     ),
     "BR 294": (
         "The driving strip uses step keys. On **Notches**, check the side shown on **Panel**. "

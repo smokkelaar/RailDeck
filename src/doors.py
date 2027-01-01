@@ -7,6 +7,7 @@ RELEASE=('ReleaseLeft','ReleaseRight')
 SIDED_CLOSE=('CloseLeft','CloseRight')
 BUTTONS=(*RELEASE,*SIDED_CLOSE,'DoorClose')
 ENDS=('FL','BL','FR','BR')
+PAGE_KEYS=(4,5)
 
 
 def controls(train,side):
@@ -42,7 +43,7 @@ def positions(train,side,read):
     return opened[::-1] if train.startswith('153') and side=='S' else opened
 
 
-def pair(train,d):
+def pair(train,d,page=''):
     """Return two (function, active) pairs or leave the keyboard controls."""
     if d.get('demo') or type(d.get('DoorInterlock')) is not bool:return None
     seat=d.get('_id')
@@ -56,6 +57,10 @@ def pair(train,d):
     if train in INTERCITY:
         # A release at the other platform must not accompany a close.
         return tuple((name if active else None,active) for name,active in zip(SIDED_CLOSE,sides))
+    if page=='deuren' and any(sides):
+        # TSW can start a service with the wrong side reported open. Only this
+        # page still offers the closed side. Rijden and TSC-X keep closing.
+        return tuple(('DoorClose' if active else name,active) for name,active in zip(RELEASE,sides))
     return tuple(('DoorClose',active) for active in sides)
 
 

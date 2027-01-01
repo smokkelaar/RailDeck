@@ -148,3 +148,35 @@ class PassengerDoors(TestCase):
                         sim.set.reset_mock()
                 finally:
                     ctrl.close()
+
+    @patch('controller.active_game',return_value=True)
+    def test_sprinter_releases_the_closed_side_only_from_the_doors_page(self,focus):
+        for p,actor,side,d in self.desks():
+            if p['short'] not in doors.SPRINTERS:continue
+            with self.subTest(actor=actor,side=side):
+                d['DoorInterlock']=False
+                d['DoorFR']=d['DoorBR']=1
+                opened=int(side!='S')
+                role=doors.RELEASE[1-opened]
+                release=('hold',role,1,0)
+                page=cab.build('deuren',p,d)
+                self.assertEqual(page[4+opened].action,('hold','DoorClose',1,0))
+                self.assertEqual(page[5-opened].action,release)
+                for key in cab.build('rijden',p,d)[8:10]:
+                    self.assertEqual(key.action,('hold','DoorClose',1,0))
+                sim=Mock(profile=p,snapshot=d,springs=set(),nodes=d['_nodes'])
+                sim.valid.return_value=True
+                sim.read.side_effect=lambda n:d[n]
+                ctrl=Control(sim,Mock())
+                try:
+                    ctrl.perform(9-opened,release,d['_id'])
+                    ctrl.perform(4+opened,('hold',doors.RELEASE[opened],1,0),d['_id'])
+                    d['speed']=.08
+                    ctrl.perform(5-opened,release,d['_id'])
+                    sim.set.assert_not_called()
+                    d['speed']=0
+                    ctrl.perform(5-opened,release,d['_id'])
+                    sim.set.assert_called_once_with(role,1)
+                    ctrl.release(5-opened)
+                finally:
+                    ctrl.close()

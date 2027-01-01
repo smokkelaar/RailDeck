@@ -64,11 +64,27 @@ def _send(names,up):
     if user.SendInput(len(names),actions,C.sizeof(Input))!=len(names):
         raise OSError('Toets geweigerd door Windows')
 
+def _free_keys(binding):
+    # Never release a modifier already held on the user's own keyboard.
+    return [k for k in binding.split('+') if k not in ('CTRL','SHIFT') or not (user.GetAsyncKeyState({'CTRL':17,'SHIFT':16}[k])&0x8000)]
+
+def key_down(binding):
+    """Hold a game key. The caller must pass the result to key_up."""
+    if not active_game():return None
+    keys=_free_keys(binding)
+    try:_send(keys,False)
+    except OSError:
+        key_up(keys)
+        raise
+    return keys
+
+def key_up(keys):
+    """Always allowed, also without focus: a key must never stay down."""
+    _send(keys[::-1],True)
+
 def tap(binding):
     if not active_game():return False
-    keys=binding.split('+')
-    # Never release a modifier already held on the user's own keyboard.
-    keys=[k for k in keys if k not in ('CTRL','SHIFT') or not (user.GetAsyncKeyState({'CTRL':17,'SHIFT':16}[k])&0x8000)]
+    keys=_free_keys(binding)
     try:
         _send(keys,False)
         time.sleep(.095)
