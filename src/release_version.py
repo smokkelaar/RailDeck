@@ -1,2 +1,2 @@
 """Version shared by the Windows application and installer."""
-VERSION = '0.1.6'
+VERSION = '0.1.7'

@@ -23,6 +23,9 @@ class FinderWindow:
         self.render=render
         self.generation=desk.generation
         self.items=finder.entries(desk.p,desk.d,desk.sim.status if desk.sim else 'Demo',desk.level)
+        if hasattr(desk,'sheets'):
+            from xl_panel import locations
+            self.items=locations(desk,self.items)
         plus={e.label for e in self.items if e.key.icon in ('plus','brake+')}
         minus={e.label for e in self.items if e.key.icon in ('minus','brake-')}
         self.pairs=plus & minus
@@ -131,7 +134,7 @@ class FinderWindow:
             self.where.configure(text='')
             return
         k=item.key
-        tile=self.render(tr(k.label),k.icon,k.tone,tr(k.detail),k.active,False,False)
+        tile=self.render(tr(k.label),k.icon,k.tone,tr(k.detail),k.active,False,False,k.navigation)
         self.image=ImageTk.PhotoImage(tile,master=self.window)
         self.tile.configure(image=self.image)
         self.where.configure(text=f"{tr('Rij')} {item.index//8+1}    ·    {tr('Kolom')} {item.index%8+1}")

@@ -41,8 +41,19 @@ class Key:
     action: tuple=()
     detail: str=''
     active: bool=False
+    @property
+    def navigation(self):
+        return bool(self.action and self.action[0] in ('page','sheet','region','fleet','config','pick','auto'))
+    def display_artwork(self,pressed=False):
+        from i18n import tr
+        art=self.artwork(pressed)
+        if self.action and self.action[0]=='language':
+            return art
+        label,icon,tone,detail,*flags=art
+        return (tr(label),icon,tone,tr(detail),*flags)
+
     def artwork(self,pressed=False):
-        return (self.label,self.icon,self.tone,self.detail,self.active,pressed,False)
+        return (self.label,self.icon,self.tone,self.detail,self.active,pressed,False,self.navigation)
 
 def nav(label,icon,dest,tone='blue',active=False,detail=''):
     return Key(label,icon,tone,('page',dest),detail,active)

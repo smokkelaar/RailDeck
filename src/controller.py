@@ -1362,6 +1362,16 @@ class Control:
                     sim.set(name,.8)
                     self.targets[name]=(vehicle,.8,time.monotonic())
                 return
+            # Fine adjustments must stay on the side of the lever that was
+            # displayed at key-down, even after a queued crossing of coast.
+            if len(values)>=76 and name in ('CombinedHandle','TrainBrake','Throttle'):
+                if (observed is not None and not min(values)-.0001<=observed<=max(values)+.0001):
+                    self.notice(i,'Controleer')
+                    return
+                if (type(current) not in (int,float) or not isfinite(current)
+                        or not min(values)-.0001<=current<=max(values)+.0001):
+                    self.notice(i,'Controleer')
+                    return
             k=closest(current,values)+delta
             k=k%len(values) if wrap else max(0,min(len(values)-1,k))
             if abs(values[k]-current)<.001:return

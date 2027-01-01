@@ -29,3 +29,4 @@ metadata.json
 *.exe
 *.msi
 *.sha256
+/print-xl/

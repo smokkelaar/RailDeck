@@ -263,8 +263,10 @@ class Virtual:
                'hover' if name==self._hover else 'up')
         self.canvas.itemconfigure(self._buttons[name],image=self._assets[name][state])
 
-    def show(self,axes,pressed,enabled=True):
+    def show(self,axes,pressed,enabled=True,locked=()):
         """Display external state without feeding it back into the callbacks."""
+        self.locked=frozenset(locked)
+        if self._drag in self.locked:self._drag=None
         changed=set(pressed)^self._pressed
         self._pressed=set(pressed)
         if self.enabled!=enabled:
@@ -289,7 +291,7 @@ class Virtual:
                 return name if self.enabled or name=='config' else None
         if self.enabled and _TOP-13<=y<=_BOTTOM+13:
             for role,_,cx,_ in _AXES:
-                if abs(cx-x)<=46:return role
+                if abs(cx-x)<=46 and role not in getattr(self,'locked',()):return role
         return None
 
     def _highlight(self,name):

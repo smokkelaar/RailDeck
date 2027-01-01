@@ -72,7 +72,7 @@ def fleet(region,selection):
     out[6]=Key('Auto','link','green',('auto',),'TSW 7')
     out[7]=Key('TSC-X','levers','purple',('config',),'Instellen')
     for i,p in enumerate((p for p in CATALOG if p['region']==region),8):
-        out[i]=Key(p['short'],'train',TONES[region],('pick',p['name']),p['tag'],p is selection)
+        out[i]=Key(p['short'],'fleet:'+p['name'],TONES[region],('pick',p['name']),p['tag'],p is selection)
     out[31]=Key('Demo','play','yellow',('pick',selection['name']),'Herstart')
     return out
 

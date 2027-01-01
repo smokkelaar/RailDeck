@@ -426,16 +426,14 @@ def _strip(detail, ink, bg, script=''):
 
 
 @lru_cache(maxsize=96)
-def _face(label, icon, bg, ink, fg, detail, script=''):
+def _face(label, icon, bg, ink, fg, detail, script='', navigation=False):
     """Reuse the pictogram and caption when only a gauge value changes."""
     out = Image.new('RGB', (96 * _S, 96 * _S), bg)
     d = ImageDraw.Draw(out)
     lines = _lines(label, script)
     if not lines and not icon and not detail:
         return out.resize((96, 96))
-    if not detail:
-        d.rectangle((0, 0, 96*_S, 4*_S), fill=ink)
-    top, bottom = (1, 69) if detail else (6, 93)
+    top, bottom = (6 if navigation else 1, 69) if detail else (6, 93)
     height = bottom - top
     gap = 20 if detail else 24
     size = 22 if detail else 26
@@ -456,7 +454,7 @@ def _face(label, icon, bg, ink, fg, detail, script=''):
 
 
 def render(label, icon='', tone='blue', detail='', active=False,
-           pressed=False, disabled=False):
+           pressed=False, disabled=False, navigation=False):
     """Return one upright 96 × 96 RGB key bitmap."""
     if label == '' and not icon and not detail:
         return Image.new('RGB', (96, 96), 'black')
@@ -468,6 +466,22 @@ def render(label, icon='', tone='blue', detail='', active=False,
         bg, ink, fg = _WHITE, _DARK, _DARK
     elif active:
         bg, ink, fg = ink, _DARK, _DARK
+    if icon.startswith('fleet:'):
+        from train_art import portrait
+        result = Image.new('RGB',(96,96),bg)
+        art = portrait(icon[6:]).copy()
+        pen = ImageDraw.Draw(art)
+        tag = str(detail).upper()
+        font = _fit((tag,), 11, 42)
+        width = round(font.getlength(tag))
+        pen.rounded_rectangle((376-width-20,6,382,62),radius=10,fill='#081b30')
+        pen.text((369,34),tag,fill=_WHITE,font=font,anchor='rm')
+        result.paste(art.resize((96,64),Image.Resampling.LANCZOS),(0,5))
+        result.paste(_strip(label.upper(),fg,bg,''),(0,70))
+        if navigation:result.paste(ink,(0,0,96,4))
+        if active or pressed:
+            ImageDraw.Draw(result).rectangle((0,3,95,95),outline='#ffcf21' if active else _WHITE,width=2)
+        return result
     label = normalize('NFC', str(label).strip().upper())
     detail = normalize('NFC', str(detail).strip().upper()) if detail is not None else ''
     digits = label.replace(',', '.').replace('.', '', 1)
@@ -481,9 +495,11 @@ def render(label, icon='', tone='blue', detail='', active=False,
             out.paste(fg, (left, 0, left + mask.width, 71), mask)
             x += cell
     else:
-        out = _face(label, icon, bg, ink, fg, bool(detail), _script(label)).copy()
+        out = _face(label, icon, bg, ink, fg, bool(detail), _script(label), navigation).copy()
     if detail:
         out.paste(_strip(detail, ink, bg, _script(detail)), (0, 71))
+    if navigation:
+        out.paste(ink,(0,0,96,4))
     return out
 
 

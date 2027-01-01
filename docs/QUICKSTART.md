@@ -17,7 +17,7 @@ Download the installer and its matching `.sha256` file from the same release. In
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $installer = 'RailDeck-0.1.6-Windows-x64-Setup.exe'
+    $installer = 'RailDeck-0.1.7-Windows-x64-Setup.exe'
     $expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+')[0]
     $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
     if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {
@@ -33,7 +33,7 @@ Download the installer and its matching `.sha256` file from the same release. In
 Open **RailDeck Demo** from the Windows Start menu. You only need a mouse. The Koploper is ready to drive.
 
 1. Drag **Power** upwards on the right. Watch the speed on the second key.
-2. Press **Idle**, then drag **Train brake** upwards. Once stopped, press **Release** on the XL’s bottom row (key 30). On the Koploper, the TSC-X button labelled **Release** resets ATB.
+2. Open **Drive** (F1) and press **Idle**, then drag **Train brake** upwards. Once stopped, press **Release** at C3 on the first Drive page. On the Koploper, the TSC-X button labelled **Release** resets ATB.
 3. Choose **Trains**, a country and another train. **Restart** starts a fresh run.
 
 The demo uses a fictional route and simplified train protection. Camera and HUD keys give feedback in the demo. They operate the game in Auto mode.
@@ -47,6 +47,14 @@ Search follows the active train and the controls available when you open it. Ope
 Press **Menu** or **Esc** in RailDeck to return home. Open **Drive** for doors, direction and horn, **Lights** for cab and passenger lighting, **Safety** for the selected train's systems or **Gauges** for instrument readings.
 
 Select **Language** in the window or **Menu → Deck → Language** on the XL. RailDeck remembers your choice. Install the corresponding Windows fonts for Chinese or Japanese if characters are missing.
+
+## XL controls and print guides
+
+Press **Menu** at A1 to see the train and start checklist. Each numbered shortcut opens a page. Check the actual cab before operating switches. A bar at the top marks navigation. Use columns F–H for menus. G4 and H4 cycle through sheets when a counter is shown. E1 is the emergency brake.
+
+On **Drive**, row 2 controls traction and row 3 controls the train brake. A continuous range offers fine and coarse taps in percentage points. The centre key returns the lever to idle or release. Detented handles retain their available positions. A physical TSC-X axis takes over once it matches the cab. The corresponding deck buttons then become read-only until the axis is released or disconnected.
+
+Select **Guide** in the desktop window to open a local printable snapshot in your current language. The guide embeds the same full-color key images as the deck, including train pictures and navigation bars. Select color printing to keep the visual cues. Use the print button to print on A4 or save as PDF. The maps use A1 for the top left key and H4 for the bottom right. Follow the button names in order. **Menu (A1) → Next (H4)** opens the second menu page. **Next (H4) ×2** means press Next twice. The sample booklets use a simulated TSW cab and a separate demo section. Generate a fresh guide in the app to reflect the actual cab and controller.
 
 ## Connect your hardware
 
@@ -74,7 +82,7 @@ Open **RailDeck Auto** or select **Auto TSW**. **Start TSW** works with the Stea
 
 At **Pick service**, choose a run and sit in the driver's seat. RailDeck follows the active train. Keep TSW in the foreground and use your physical controls. Virtual levers display available readings.
 
-On the bottom row, a grey **Keyboard** key is an indicator. Press **+** or **−** marked **Key** or **Combined** to change power or braking one step at a time. These buttons use TSW’s default shortcuts. The physical lever and the cab handle can then be in different positions.
+On Drive, a grey **Keyboard** key is an indicator. Press **+** or **−** marked **Key** or **Combined** to change power or braking one step at a time. These buttons use TSW’s default shortcuts. The physical lever and the cab handle can then be in different positions.
 
 ## Cab procedures
 
@@ -159,7 +167,7 @@ On **Drive**, left and right refer to the view from the driver's seat. On the Cl
 
 Some services start with doors already open. If the boarding prompt stays on screen, check the side in TSW's **Tab** menu. **Cab** also has the game's default door shortcuts **Y** and **U**. The conductor may close the doors.
 
-If the front car looks closed but **Interlock** still shows **Unlocked**, choose **Menu → Doors → Scan doors** at a standstill. The top row shows the live interlock. Below it, one key per car shows the last scan in TSW formation order. **Open ×1** means one open door was detected on that car. **Unknown** means a reading was missing or a door was moving. Select **Refresh** for another scan. Check the interlock in the cab before departing.
+If the front car looks closed but **Interlock** still shows **Unlocked**, choose **Menu → Doors → Scan doors** at a standstill. The interlock indicator shows the live state. Below it, one key per car shows the last scan in TSW formation order. **Open ×1** means one open door was detected on that car. **Unknown** means a reading was missing or a door was moving. Select **Refresh** for another scan. Check the interlock in the cab before departing.
 
 The scan checks up to 16 cars, including the driving car and the last car. It takes several seconds. A car can face the other way in a coupled train, so these keys show counts without assigning a platform side. The scan stops when you leave this page or start moving. In Demo, **Doors** shows the two sides of the simulated cab.
 

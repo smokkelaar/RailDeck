@@ -49,7 +49,9 @@ Demo uses simplified physics and a fictional route. Live driving requires TSW 7 
 
 **Looking for a switch?** In the RailDeck window, press **Ctrl+F**, type a name such as **parking brake** or **ATB** and select **Show key**. RailDeck opens the page and outlines the key on the XL and the screen for six seconds. This does not operate the train.
 
-**Menu** takes you back to one home screen. Open **Drive** for direction, doors and horn, **Lights** for the switches available in your cab or **Gauges** for live readings. The bottom row on driving pages keeps power, brakes and emergency braking within reach.
+**Menu** takes you back to one home screen. Open **Drive** for direction, doors and horn, **Lights** for the switches available in your cab or **Gauges** for live readings. On the Stream Deck XL, **Menu** (A1) shows the train and a numbered start guide. A top bar marks navigation. Columns F–H select menus and G4/H4 turn pages. **Emergency** stays at E1. Choose **Guide** in the window for a printable snapshot of the current train in your selected language.
+
+[Download the illustrated guides](https://github.com/smokkelaar/RailDeck/releases/tag/v0.1.7) for 46 train profiles. Choose a language archive (en, nl, de, fr, es, zh or ja) or the complete set of 322 PDFs. Each guide includes a startup walkthrough, illustrated button paths and separate simulated TSW and Demo layouts. Check the actual cab before changing a switch.
 
 In Auto, RailDeck reads the active vehicle through the local TSW API at `127.0.0.1:31270`. It matches the vehicle class, checks the active cab where available and selects the corresponding controls. An unknown train gets basic controls. The connection key stays on your computer.
 

@@ -19,6 +19,7 @@ class Entry:
     detail: str
     _titles: tuple = field(repr=False, compare=False)
     _text: str = field(repr=False, compare=False)
+    sheet: int = 0
 
 
 _EXCLUDE = {'deck', 'fleet', 'lang', 'pis_letters', 'pis_results'}

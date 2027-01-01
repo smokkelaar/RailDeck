@@ -14,6 +14,7 @@ from urllib.parse import quote,unquote
 from profiles import identify, UNKNOWN
 from discover import discover, CAB_PATHS, cab_from_values, get_active_cab, driver_cab, shunter_desk, endpoint_writable, canonical_nodes
 import handles
+import precision
 import lamps
 import protection
 import signals_cab
@@ -418,6 +419,12 @@ class Sim:
 
     def options(self,name):
         if name in self.special:return self.special[name][1]
+        if name in ('Throttle','CombinedHandle') and name in self.handles:
+            normal=self.handles[name][1]
+            train=self.profile['short']
+            if train in precision.CONTINUOUS:
+                levels=precision.inputs(train,name,normal,handles.neutral(self.snapshot.get('class')))
+                if levels:return normal+levels
         if name=='Throttle' and name in self.handles:
             normal=self.handles[name][1]
             return normal+handles.shared_brake(self.snapshot)[1:]

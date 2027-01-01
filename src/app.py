@@ -16,8 +16,8 @@ ROOT=Path(__file__).resolve().parent
 HOME=Path(os.environ.get('LOCALAPPDATA',Path.home()))/'RailDeck'
 if ROOT==HOME:sys.path.insert(0,str(HOME/'lib'))
 from PIL import ImageTk
-from desk import Desk
-from cab import PAGES,normalized,Key
+from xl_panel import Panel as Desk, HINT, feedback
+from cab import PAGES,Key
 from layout import speed_kmh
 from calibration import Calibration
 from tscx import Reader
@@ -101,7 +101,7 @@ class App:
     def __init__(self,auto=False,screen=False):
         self.screen=screen
         self.win=w=tk.Tk()
-        w.title('RailDeck    •    TSW 7    •    '+VERSION)
+        w.title('RailDeck    •    TSW 7    •    '+VERSION+'    •    XL preview')
         w.configure(background=BG)
         w.resizable(False,False)
         if (ROOT/'RailDeck.ico').exists():w.iconbitmap(str(ROOT/'RailDeck.ico'))
@@ -153,7 +153,7 @@ class App:
         self.train=label(header,'',18,62,18 if s>72 else 15,WHITE)
         self.live=label(header,'',width-18,62,13,MUTED,right=True)
         self.navigation={}
-        links=[('Zoeken',self.find),('Taal',lambda:self.go('lang')),('Menu',lambda:self.go('menu')),
+        links=[('Zoeken',self.find),('Boekje',self.booklet),('Taal',lambda:self.go('lang')),('Menu',lambda:self.go('menu')),
                ('Treinen',lambda:self.go('fleet')),('Demo',self.restart),('Auto TSW',self.connect)]
         step=min(94,(width-244)//len(links))
         for i,(name,fn) in enumerate(links):
@@ -170,6 +170,8 @@ class App:
             c.create_rectangle(x-4,y-4,x+s+3,y+s+3,outline='#030812',width=4)
             self.items.append(c.create_image(x,y,anchor='nw'))
         self.panel_size=(vw,dh)
+        self.preview=tk.Label(w,bd=0,highlightthickness=0,bg=BG)
+        self.preview_token=None
         self.v=Virtual(w,vw,dh,self.desk.axis,self.desk.switch,self.configure)
         self.v.canvas.grid(row=1,column=1,padx=(0,18))
         footer=tk.Frame(w,width=width,height=82,bg=BG)
@@ -180,6 +182,7 @@ class App:
         c.bind('<ButtonPress-1>',self.click)
         c.bind('<ButtonRelease-1>',self.release)
         c.bind('<Motion>',self.hover)
+        c.bind('<Leave>',lambda _:setattr(self,'cursor',None))
         w.bind('<Escape>',lambda e:self.go('menu'))
         w.bind('<Control-f>',self.find)
         self.thread=None
@@ -192,6 +195,18 @@ class App:
     def go(self,page):
         self.desk.goto(page)
         self.lastdraw=0
+
+    def booklet(self):
+        from booklet import export
+        if not self.desk.d or self.desk.p is UNKNOWN:
+            self.desk.notify(-1,'Geen rit')
+            return
+        try:
+            path=export(self.desk,HOME/'Guides')
+            os.startfile(str(path))
+        except OSError:
+            logging.exception('Boekje')
+            self.desk.notify(-1,'Controleer')
 
     def find(self,event=None):
         from finder_window import FinderWindow
@@ -208,6 +223,7 @@ class App:
         # A search result is a location, never a stored cab command.
         if not self.desk.d or generation!=self.desk.generation:return
         self.go(item.page)
+        self.desk.sheet=getattr(item,'sheet',0)
         key=self.desk.keys()[item.index]
         if key.action!=item.key.action or key.label!=item.key.label:
             self.desk.notify(-1,'Nogmaals')
@@ -279,8 +295,25 @@ class App:
             self.cursor=i
             self.canvas.configure(cursor='hand2' if i is not None else '')
 
+    def preview_train(self):
+        # Never change the active demo, cab or hardware bindings on hover.
+        key=self.display[self.cursor] if self.desk.page=='fleet' and self.cursor is not None else None
+        name=key.action[1] if key and key.icon.startswith('fleet:') else None
+        token=(name,get_language()) if name else None
+        if token==self.preview_token:return
+        self.preview_token=token
+        if not name:
+            self.preview.grid_forget()
+            return
+        from train_art import card
+        self.preview.image=ImageTk.PhotoImage(card(name,*self.panel_size))
+        self.preview.configure(image=self.preview.image)
+        self.preview.grid(row=1,column=1,padx=(0,18))
+        self.preview.lift()
+
     def touch(self,i):
         if self.display and self.drawn_mode==(self.desk.page,self.desk.generation):
+            if getattr(self,'drawn_sheet',0)!=getattr(self.desk,'sheet',0):return
             self.desk.down(i,self.display[i].action)
             self.priority=(i,)
             self.lastdraw=0
@@ -313,14 +346,15 @@ class App:
         if d.get('warning'):signal='Bevestig de waarschuwing'
         if not demo and not d:signal='Verbinden' if desk.sim.status=='Koppelen' else desk.sim.status
         if desk.until>now:signal=desk.tip
-        info=tr(PAGES[desk.page])+'     '+tr(signal)
+        page_hint=self.display[31].detail if self.display and self.display[31].action[:1]==('sheet',) else ''
+        info=tr(PAGES[desk.page])+' '+page_hint+'     '+tr(signal)
         if self.cursor is not None and self.cursor<len(self.display):
             key=self.display[self.cursor]
             if key.action and key.action[0]=='pick':info=tr(key.action[1])
         note={
             'fleet':'Kies bovenaan een land en klik op een trein. De demo start rijklaar. Auto TSW volgt het spel.',
             'menu':'Sleep de hendels rechts of houd Tractie + ingedrukt. Via Treinen wissel je van demo.',
-            'rijden':'De onderste rij blijft op dezelfde plek. Zet tractie op nul en los de rem om weer op te trekken.',
+            'rijden':tr('Tractie')+'  /  '+tr('Rem')+'     ·     '+tr('Vorige')+'  /  '+tr('Volgende'),
             'licht':'De extra lichtknoppen verschillen per cabine. In Auto verschijnen ze zodra TSW ze bevestigt.',
             'safety':'In de demo oefen je met een vereenvoudigde beveiliging. Bij ingreep eerst stilstaan en vrijgeven.',
             'standen':'Druk op een stand voor de gewenste tractie of remkracht.',
@@ -331,6 +365,7 @@ class App:
             note=('Gebruik de fysieke bediening met TSW op de voorgrond. De virtuele hendels volgen het spel.'
                   if d else desk.connection_hint())
             if d and p is UNKNOWN:note='Onbekend type. Basisbediening via standaardtoetsen. Controleer de indeling in TSW.'
+        if desk.page=='menu' and d and p is not UNKNOWN:note=HINT
         if desk.page=='lang':note='Kies een taal op het deck. RailDeck onthoudt je keuze.'
         if desk.page.startswith('pis'):
             note=('Kies een stel, druk op Wijzigen en selecteer via A – Z en Stations de bestemming.' if demo
@@ -351,11 +386,12 @@ class App:
         desk=self.desk
         self.display=keys=desk.keys()
         self.drawn_mode=(desk.page,desk.generation)
+        self.drawn_sheet=getattr(desk,'sheet',0)
         minimized=self.win.state()=='iconic'
         mark=-1
         if getattr(self,'highlight',None):
             item,generation,until=self.highlight
-            if (self.drawn_mode==(item.page,generation) and now<until
+            if (self.drawn_mode==(item.page,generation) and self.drawn_sheet==getattr(item,'sheet',0) and now<until
                     and item.index not in desk.held and keys[item.index].action==item.key.action
                     and keys[item.index].label==item.key.label):
                 mark=item.index
@@ -366,13 +402,8 @@ class App:
                 msg,until=desk.alerts[i]
                 if until>now:k=Key(msg,'','orange')
             press=i in desk.held or i==self.mouse
-            label,icon,tone,detail,*flags=k.artwork(press)
-            if desk.page=='lang' and k.action and k.action[0]=='language':
-                im=draw(label,icon,tone,detail,*flags)
-            elif i==mark:
-                im=self.highlight_image(tr(label),icon,tone,tr(detail),*flags)
-            else:
-                im=draw(tr(label),icon,tone,tr(detail),*flags)
+            art=k.display_artwork(press)
+            im=self.highlight_image(*art) if i==mark else draw(*art)
             fresh.append(im)
             if minimized or self.prev[i] is im:continue
             pic=im if self.s==96 else im.resize((self.s,self.s))
@@ -383,7 +414,8 @@ class App:
             self.prev[i]=im
         self.frames=DeckFrame(fresh,desk.generation,keys)
         if not minimized:
-            self.v.show({**desk.shadow,**normalized(desk.p,desk.d)},desk.pressed,bool(desk.demo))
+            self.v.show({**desk.shadow,**feedback(desk)},desk.pressed,bool(desk.demo),desk.panel.armed)
+            if hasattr(self,'preview'):self.preview_train()
             self.update_status(now)
         self.lastdraw=now
 
@@ -459,7 +491,7 @@ class App:
 
 def self_test():
     """Check a packaged copy without acquiring USB, sending input or writing settings."""
-    import device, simulator, controller, finder, finder_window
+    import device, simulator, controller, finder, finder_window, booklet
     from i18n import LANGUAGES
     from PIL import features
     if not features.check('jpg') or not (ROOT/'RailDeck.ico').is_file():return 2
@@ -469,14 +501,15 @@ def self_test():
         desk.practice(CATALOG[1])
         for language in LANGUAGES:
             set_language(language)
+            if not booklet.maps(desk.p,desk.d):return 7
             choices=finder.search(finder.entries(desk.p,desk.d,'Demo'),'ATB')
             if not choices or any(not item.key.action for item in choices):return 6
-            for page,index in [('menu',13),('sng',19),('pis',11),('lang',14),('rijden',31)]:
+            for page,index in [('menu',13),('sng',19),('pis',11),('lang',14),('rijden',31),('fleet',18)]:
                 desk.goto(page)
                 keys=desk.keys()
                 if len(keys)!=32:return 4
                 key=keys[index]
-                im=render(tr(key.label),key.icon,key.tone,tr(key.detail),key.active)
+                im=render(tr(key.label),key.icon,key.tone,tr(key.detail),key.active,navigation=key.navigation)
                 if page=='rijden':im=finder_window.outlined(im)
                 if im.size!=(96,96) or not device._jpeg(im.tobytes()):return 5
     finally:desk.close()
